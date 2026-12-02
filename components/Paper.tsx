@@ -105,7 +105,10 @@ export function Paper({ sample }: { sample: Ballot }) {
       <label className="bh-label" htmlFor="pp-address">Your street address</label>
       <div className="pp-ask-row">
         <AddressInput id="pp-address" value={address} onChange={(v) => { setAddress(v); setError(null); }} onPick={(a) => lookup(undefined, a)} />
-        <button className="pp-btn" type="submit" aria-busy={looking} disabled={looking}>{looking ? 'Finding…' : 'See my ballot'}</button>
+        <div className="pp-ask-actions">
+          <button className="pp-btn" type="submit" aria-busy={looking} disabled={looking}>{looking ? 'Finding…' : 'See my ballot'}</button>
+          <button className="pp-sample" type="button" onClick={() => openSample()}>Try the sample</button>
+        </div>
       </div>
       {error && <p className="pp-error" role="alert">{error}{canRetry && <> <button type="submit" className="pp-link">Try again</button></>}</p>}
       <p className="pp-fine pp-privacy">Your address is only used to find your ballot. It isn’t stored.</p>
