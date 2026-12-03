@@ -1,0 +1,35 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { ELECTIONS_2027 } from '../lib/elections-2027';
+import { refTag } from '../lib/ref';
+
+const page = readFileSync('app/next-ballot/page.tsx', 'utf8');
+const sitemap = readFileSync('app/sitemap.ts', 'utf8');
+
+describe('next ballot page', () => {
+  it('has the requested title and canonical URL', () => {
+    expect(page).toContain("const title = \"What's on my next ballot? · Plain Ballot\"");
+    expect(page).toContain('alternates: { canonical: PAGE_NEXT_BALLOT }');
+  });
+
+  it('is listed in the sitemap with a git-derived date', () => {
+    expect(sitemap).toContain('url: PAGE_NEXT_BALLOT');
+    expect(sitemap).toContain("lastChanged(['app/next-ballot/page.tsx'])");
+  });
+
+  it('lists every election from an official source URL', () => {
+    expect(page).toContain('states2027()');
+    expect(page).toContain('href={e.sourceUrl}');
+    for (const election of ELECTIONS_2027) {
+      const host = new URL(election.sourceUrl).hostname;
+      expect(host === 'dcboe.org' || host.endsWith('.gov'), election.sourceUrl).toBe(true);
+    }
+  });
+
+  it('tags every internal link with the page campaign', () => {
+    expect(page).toContain("const ballotLookup = '/?ct=pb-next-ballot'");
+    expect(page.match(/<Link href=/g)).toHaveLength(2);
+    expect(page.match(/<Link href=\{ballotLookup\}/g)).toHaveLength(2);
+    expect(refTag('?ct=pb-next-ballot')).toBe('pb-next-ballot');
+  });
+});

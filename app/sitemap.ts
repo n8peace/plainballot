@@ -6,7 +6,7 @@ import { citablePage, pageUpdated } from '@/lib/citable';
 import { lastChanged, newest } from '@/lib/page-dates';
 import { SITE_URL } from '@/lib/share';
 import { TERMS, termChanged, termExamples, termUrl, termsHubChanged } from '@/lib/terms';
-import { PAGE_2027, changed2027 } from '@/lib/elections-2027';
+import { PAGE_2027, PAGE_NEXT_BALLOT, changed2027 } from '@/lib/elections-2027';
 import { HOME_PAGE_SOURCES } from '@/lib/seo';
 
 // Built once per deploy, while git history is on hand. Every date is read from git history or the data feed, never typed by hand.
@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...statesCovered(contests).map((code) => ({ url: statePageUrl(code), lastModified: statePageChanged(contests, code), changeFrequency: 'monthly' as const, priority: 0.6 })),
     ...(terms.length ? [{ url: `${SITE_URL}/what-is`, lastModified: newest(lastChanged(['app/what-is/page.tsx']), termsHubChanged(terms, contests)), changeFrequency: 'monthly' as const, priority: 0.5 }] : []),
     ...terms.map((t) => ({ url: termUrl(t.slug), lastModified: termChanged(t, contests), changeFrequency: 'monthly' as const, priority: 0.5 })),
+    { url: PAGE_NEXT_BALLOT, lastModified: newest(lastChanged(['app/next-ballot/page.tsx']), changed2027()), changeFrequency: 'weekly', priority: 0.6 },
     { url: PAGE_2027, lastModified: newest(lastChanged(['app/elections/2027/page.tsx']), changed2027()), changeFrequency: 'weekly', priority: 0.6 },
     ...raceEntries(contests),
   ];
