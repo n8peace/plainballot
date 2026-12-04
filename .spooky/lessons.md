@@ -1,0 +1,1 @@
+- 2026-12-04: "Plain Ballot noon work block" (24h, 120m grace) missed its check-in. No workflow or code in this repo sends that ping (only next-elections.yml pings, weekly), so the cause is the external scheduler/job that should run it, not repo code. No code change; check that the job is enabled and its ping URL is configured.
