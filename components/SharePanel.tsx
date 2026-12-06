@@ -9,10 +9,12 @@ import type { Prefs } from '@/lib/types';
 type Mode = 'invite' | 'compare' | 'picks';
 const noop = () => () => {};
 
-export function SharePanel({ picks, prefs, electionDate }: { picks: Pick[]; prefs: Prefs; electionDate: string }) {
+export function SharePanel({ picks, prefs, electionDate, sample = false }: { picks: Pick[]; prefs: Prefs; electionDate: string; sample?: boolean }) {
   const issueCount = prefs.sel.length;
   const [mode, setMode] = useState<Mode>('invite');
-  const generated = mode === 'invite' ? inviteText() : mode === 'compare' ? (issueCount ? compareText(prefs) : 'Set a few dials first, then send them to a friend.') : picksText(picks, electionDate);
+  const date = electionDate ? new Date(`${electionDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  const samplePicks = [`Sample ballot example${date ? ` for ${date}` : ''}. The candidates and races are fictional:`, ...picks.map((p) => `• ${p.office}: ${p.pick ?? 'deciding myself'}`), '', `Find your real ballot: ${SITE_URL}`].join('\n');
+  const generated = mode === 'invite' ? inviteText() : mode === 'compare' ? (issueCount ? compareText(prefs) : 'Set a few dials first, then send them to a friend.') : sample ? samplePicks : picksText(picks, electionDate);
   // Keep the voter's edits until the generated message itself changes.
   const [edit, setEdit] = useState<{ base: string; text: string } | null>(null);
   const text = edit && edit.base === generated ? edit.text : generated;
@@ -41,7 +43,7 @@ export function SharePanel({ picks, prefs, electionDate }: { picks: Pick[]; pref
   return (
     <div className="share">
       <div className="card">
-        <div className="cm">{mode === 'picks' ? 'My ballot' : mode === 'compare' ? 'What I care about' : 'Plain Ballot'} <small>{electionDate ? new Date(`${electionDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''}</small></div>
+        <div className="cm">{mode === 'picks' ? sample ? 'Sample ballot' : 'My ballot' : mode === 'compare' ? 'What I care about' : 'Plain Ballot'} <small>{sample && date ? `Example: ${date}` : date}</small></div>
         {mode === 'compare' ? (
           <>
             <ol>

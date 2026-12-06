@@ -131,6 +131,13 @@ export function nextElection(code: string, today = todayEastern()): NextElection
   return e && e.date >= today ? e : null;
 }
 
+/** The soonest election on any official calendar we list. */
+export function nextUpcomingElection(today = todayEastern()): NextElection | null {
+  return Object.values(NEXT_ELECTIONS)
+    .filter((e): e is NextElection => !!e && e.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
+}
+
 /** "Tuesday, March 7, 2028". Dates are calendar days, so they are read in UTC to avoid a shift. */
 export function electionDay(date: string): string {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });

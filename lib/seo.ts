@@ -9,6 +9,17 @@ export const HOME_TITLE = 'Plain Ballot · Free, nonpartisan voter guide';
 export const SITE_DESCRIPTION =
   'Who’s on your ballot, and where they stand, what each candidate said or did, quoted exactly, with a link to every source. Free, nonpartisan, no account.';
 
+/** Files whose history sets the home page's dateModified and sitemap date. */
+export const HOME_PAGE_SOURCES = [
+  'app/page.tsx',
+  'components/BallotHero.tsx',
+  'components/Paper.tsx',
+  'lib/ballot/sample.ts',
+  'lib/faq.ts',
+  'lib/next-election.ts',
+  'lib/sample-ballot-header.ts',
+];
+
 export const ORGANIZATION = {
   '@type': 'Organization',
   '@id': `${SITE_URL}/#organization`,
@@ -18,7 +29,7 @@ export const ORGANIZATION = {
   sameAs: [GITHUB_URL, DATA_REPO_URL],
 };
 
-export function homeJsonLd() {
+export function homeJsonLd(dateModified?: string) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -30,6 +41,7 @@ export function homeJsonLd() {
         url: SITE_URL,
         description: SITE_DESCRIPTION,
         inLanguage: 'en-US',
+        ...(dateModified ? { dateModified } : {}),
         publisher: { '@id': ORGANIZATION['@id'] },
       },
     ],
