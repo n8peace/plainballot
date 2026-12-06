@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Interpretation } from '@/lib/ai/interpret';
 import type { Importance, IssueId, Position } from '@/lib/issues';
 import { picksFor } from '@/lib/match';
+import { sampleBallotHeader } from '@/lib/sample-ballot-header';
 import { DATA_REPO_URL, decodePrefs, encodePrefs, GITHUB_URL, stateResearchUrl, X_URL } from '@/lib/share';
 import type { Ballot, Prefs } from '@/lib/types';
 import { AddressInput } from './AddressInput';
@@ -146,6 +147,7 @@ export function BallotApp({ initialBallot, friend = null }: { initialBallot: Bal
 
   const researched = ballot.contests.filter((c) => c.researched).length;
   const stateName = ballot.districts?.find((d) => d.key.endsWith('/state'))?.label;
+  const sampleHeader = ballot.sample ? sampleBallotHeader(ballot) : null;
 
   return (
     <>
@@ -154,7 +156,10 @@ export function BallotApp({ initialBallot, friend = null }: { initialBallot: Bal
 
         <header className="mast">
           <div className="mast-top">
-            <span>{ballot.electionName}{ballot.electionDate ? ` · ${longDate(ballot.electionDate)}` : ''}</span>
+            <span className="mast-election">
+              <span>{sampleHeader ? <><b>{sampleHeader.label}</b> · {sampleHeader.example}</> : <>{ballot.electionName}{ballot.electionDate ? ` · ${longDate(ballot.electionDate)}` : ''}</>}</span>
+              {sampleHeader?.next && <span className="sample-next">{sampleHeader.next.text} {sampleHeader.next.href && <Link className="sample-next-link" href={sampleHeader.next.href}>{sampleHeader.next.linkText}</Link>}</span>}
+            </span>
             <span>{days !== null && <><b>{days} {days === 1 ? 'day' : 'days'}</b> to go · </>}Free. No account. No ads.</span>
           </div>
           <h1 className="wordmark">Plain Ballot</h1>
@@ -267,7 +272,7 @@ export function BallotApp({ initialBallot, friend = null }: { initialBallot: Bal
 
         <section className="step" aria-labelledby="s4">
           <div className="step-head"><span className="step-num">4</span><h3 id="s4">Send it to a friend</h3></div>
-          <SharePanel picks={picks} prefs={prefs} electionDate={ballot.electionDate} />
+          <SharePanel picks={picks} prefs={prefs} electionDate={ballot.electionDate} sample={ballot.sample} />
         </section>
 
         <section className="step" aria-labelledby="s5">

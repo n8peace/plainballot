@@ -68,6 +68,9 @@
 .pp-edition-head .pp-headline.sm { margin: 0 0 12px; }
 .pp-meta { font-family: var(--sans); font-size: 14px; line-height: 1.5; color: var(--ink-2); margin: 4px 0 0; text-wrap: pretty; }
 .pp-meta .pp-link, .pp-meta a { color: var(--ink); text-underline-offset: 3px; }
+.pp-meta .pp-link { display: inline-flex; align-items: center; min-height: 44px; }
+.pp-next { margin-top: 0; }
+.pp-next-link { display: inline-flex; align-items: center; min-height: 44px; }
 .pp-kicker { font-family: var(--sans); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); margin: 0; }
 .pp-tools { display: flex; gap: 24px; align-items: center; margin-top: 24px; }
 .pp-switch { font-family: var(--sans); font-size: 14px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -235,14 +238,15 @@
 :root[data-theme="dark"] .bh-sheet { box-shadow: 0 1px 1px rgba(0,0,0,.5), 0 24px 60px -8px rgba(0,0,0,.7); filter: brightness(0.94); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bh-sheet { box-shadow: 0 1px 1px rgba(0,0,0,.5), 0 24px 60px -8px rgba(0,0,0,.7); filter: brightness(0.94); } }
 
-/* Above the perforation (19.2% of the width down the paper): the stub. */
-.bh-stub { height: 19.2cqw; display: flex; flex-direction: column; justify-content: center; padding: 0 11% 0 9%; }
+/* The sample label and its next-election line sit in the paper's top stub. */
+.bh-stub { min-height: 23cqw; display: flex; flex-direction: column; justify-content: center; padding: 2% 11% 2% 9%; }
 .bh-ballot { padding: 3.2cqw 11% 6cqw 9%; }
 .bh-titles { text-align: center; }
 .bh-title { margin: 0; font-family: var(--sans); font-weight: 700; font-size: clamp(18px, 4cqw, 30px); letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.1; }
 .bh-sub { margin: 6px 0 0; font-family: var(--sans); font-size: clamp(12px, 1.8cqw, 14px); color: var(--b-ink-2); line-height: 1.4; }
-.bh-fict { color: var(--b-ink); font-weight: 700; }
-.bh-more { all: unset; cursor: pointer; color: var(--b-ink); text-decoration: underline; text-underline-offset: 3px; padding: 12px 0; margin: -12px 0; }
+.bh-next { margin: 3px 0 0; font-family: var(--sans); font-size: clamp(12px, 1.8cqw, 14px); color: var(--b-ink-2); line-height: 1.4; }
+.bh-next-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--b-ink); text-underline-offset: 3px; }
+.bh-more { all: unset; cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; color: var(--b-ink); text-decoration: underline; text-underline-offset: 3px; }
 .bh-more:focus-visible { outline: 2px solid var(--b-ink); outline-offset: 2px; }
 
 .bh-race + .bh-race { margin-top: 4cqw; }

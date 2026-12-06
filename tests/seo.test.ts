@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HOME_TITLE, SHARE_IMAGE, SITE_DESCRIPTION, homeJsonLd, pageMetadata } from '../lib/seo';
+import { HOME_PAGE_SOURCES, HOME_TITLE, SHARE_IMAGE, SITE_DESCRIPTION, homeJsonLd, pageMetadata } from '../lib/seo';
 import { SITE_URL } from '../lib/share';
 
 describe('search basics', () => {
@@ -17,14 +17,24 @@ describe('search basics', () => {
   });
 
   it('tags the site and the organization behind it', () => {
-    const graph = homeJsonLd()['@graph'];
+    const graph = homeJsonLd('2026-12-06')['@graph'];
     const org = graph.find((n) => n['@type'] === 'Organization')!;
     const site = graph.find((n) => n['@type'] === 'WebSite') as Record<string, unknown>;
     expect(org.url).toBe(SITE_URL);
     expect(org.name).toBe('Plain Ballot');
     expect(site.url).toBe(SITE_URL);
     expect(site.description).toBe(SITE_DESCRIPTION);
+    expect(site.dateModified).toBe('2026-12-06');
     expect(site.publisher).toEqual({ '@id': org['@id'] });
+  });
+
+  it('dates the home page from every file that supplies its visible sample copy', () => {
+    expect(HOME_PAGE_SOURCES).toEqual(expect.arrayContaining([
+      'components/BallotHero.tsx',
+      'components/Paper.tsx',
+      'lib/next-election.ts',
+      'lib/sample-ballot-header.ts',
+    ]));
   });
 
   it('makes no claim of being first, best or endorsed', () => {

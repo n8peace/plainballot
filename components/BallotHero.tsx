@@ -7,9 +7,11 @@
 // The ballot is the fictional sample, and says so. Plays once; Reduce Motion shows it filled.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { issueById, readout, type IssueId, type Position } from '@/lib/issues';
 import { score } from '@/lib/match';
 import { sampleSource } from '@/lib/ballot/sample';
+import { sampleBallotHeader } from '@/lib/sample-ballot-header';
 import type { Ballot, Contest, Prefs } from '@/lib/types';
 
 const SPOTS: Position[] = [-2, -1, 0, 1, 2];
@@ -44,6 +46,7 @@ function offsetIn(el: HTMLElement, root: HTMLElement) {
 }
 
 export function BallotHero({ sample, onOpen }: { sample: Ballot; onOpen: (race?: string) => void }) {
+  const header = sampleBallotHeader(sample);
   const races = useMemo(
     () => HERO_RACES.flatMap(([id, issue]) => {
       const race = sample.contests.find((c) => c.id === id);
@@ -122,8 +125,9 @@ export function BallotHero({ sample, onOpen }: { sample: Ballot; onOpen: (race?:
 
   const title = (
     <div className="bh-titles">
-      <p className="bh-title">Sample ballot</p>
-      <p className="bh-sub"><strong className="bh-fict">Fictional candidates.</strong> General Election, November 3, 2026. <button type="button" className="bh-more" onClick={() => onOpen()}>See the whole sample</button></p>
+      <p className="bh-title">{header.label}</p>
+      <p className="bh-sub">{header.example} <button type="button" className="bh-more" onClick={() => onOpen()}>See the whole sample</button></p>
+      {header.next && <p className="bh-next">{header.next.text} {header.next.href && <Link className="bh-next-link" href={header.next.href}>{header.next.linkText}</Link>}</p>}
     </div>
   );
   let n = 0;

@@ -7,12 +7,13 @@ import { lastChanged, newest } from '@/lib/page-dates';
 import { SITE_URL } from '@/lib/share';
 import { TERMS, termChanged, termExamples, termUrl, termsHubChanged } from '@/lib/terms';
 import { PAGE_2027, changed2027 } from '@/lib/elections-2027';
+import { HOME_PAGE_SOURCES } from '@/lib/seo';
 
 // Built once per deploy, while git history is on hand. Every date is read from git history or the data feed, never typed by hand.
 export const dynamic = 'force-static';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const home = newest(await dataUpdated(), lastChanged(['app/page.tsx', 'components/Paper.tsx', 'lib/faq.ts']));
+  const home = newest(await dataUpdated(), lastChanged(HOME_PAGE_SOURCES));
   const contests = await allContests().catch((err) => {
     console.warn(`sitemap: research data unavailable, race pages left out this deploy: ${err}`);
     return [] as RawContest[];
