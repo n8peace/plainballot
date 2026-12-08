@@ -11,6 +11,7 @@ import { AddressInput } from './AddressInput';
 import { ThemeToggle } from './ThemeToggle';
 import { Dials } from './Dials';
 import { IssuePicker } from './IssuePicker';
+import { LouieCard } from './LouieCard';
 import { ReportForm } from './ReportForm';
 import { WordsInput } from './WordsInput';
 import { BallotHero } from './BallotHero';
@@ -195,6 +196,7 @@ export function Paper({ sample }: { sample: Ballot }) {
         </aside>
       )}
 
+      <LouieCard />
       <footer className="pp-foot">
         <FooterLinks />
         <AgentSetup />

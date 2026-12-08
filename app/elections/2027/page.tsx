@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { LouieCard } from '@/components/LouieCard';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { longDate } from '@/lib/ballot/state-races';
 import { PAGE_2027, anchor2027, changed2027, count2027, faq2027, states2027 } from '@/lib/elections-2027';
@@ -83,6 +84,7 @@ export default function Elections2027() {
         </section>
         <p className="pp-meta">A state is listed only when an official government page prints the date. Each date is rechecked against its source every week.</p>
         <p className="pp-race-return"><Link href="/next-ballot">What&apos;s on my next ballot?</Link></p>
+        <LouieCard />
       </main>
     </div>
   );
