@@ -9,6 +9,8 @@ const config = {
     // robots.txt and sitemap.xml are served by route handlers (app/robots.ts, app/sitemap.ts), not files in this folder.
     'site.robots': false,
     'site.sitemap': false,
+    // security.txt is a static file in public/, outside the built pages this checks (tests/studio.test.ts checks it exists).
+    'site.link.exists': { ignore: ['.well-known/security.txt'] },
   },
 };
 

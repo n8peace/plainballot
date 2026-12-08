@@ -14,13 +14,14 @@ import { IssuePicker } from './IssuePicker';
 import { ReportForm } from './ReportForm';
 import { WordsInput } from './WordsInput';
 import { BallotHero } from './BallotHero';
+import { FooterLinks, StudioLines } from './StudioFooter';
 import { issueById, ISSUES, type Importance, type IssueId, type Position } from '@/lib/issues';
 import { rank, score } from '@/lib/match';
 import { sampleSource } from '@/lib/ballot/sample';
 import { countPull } from '@/lib/pulled';
 import { FAQ } from '@/lib/faq';
 import { CURSOR_INSTALL_URL, SETUP_PROMPT } from '@/lib/setup';
-import { DATA_REPO_URL, GITHUB_URL, raceShareUrl, stateResearchUrl, X_URL } from '@/lib/share';
+import { DATA_REPO_URL, GITHUB_URL, raceShareUrl, stateResearchUrl } from '@/lib/share';
 import type { Interpretation } from '@/lib/ai/interpret';
 import type { Ballot, Choice, Contest, Prefs, Stance } from '@/lib/types';
 import { VOICE_LABEL } from '@/lib/types';
@@ -195,9 +196,9 @@ export function Paper({ sample }: { sample: Ballot }) {
       )}
 
       <footer className="pp-foot">
-        <nav aria-label="About Plain Ballot"><Link href="/methodology">How it works</Link><a href={DATA_REPO_URL}>Open data</a><a href={GITHUB_URL}>Code</a><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><a href={X_URL}>@n8peace</a></nav>
+        <FooterLinks />
         <AgentSetup />
-        <p className="pp-family"><a href="https://bananaintelligence.ai/?ct=ballot">A Banana Intelligence app. See the others.</a> · <a href="https://louietheemail.com/?ct=ballot">A free morning paper, written for you</a></p>
+        <StudioLines />
       </footer>
     </div>
   );
