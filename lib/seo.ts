@@ -27,6 +27,7 @@ export const ORGANIZATION = {
   url: SITE_URL,
   logo: `${SITE_URL}/icon.svg`,
   sameAs: [GITHUB_URL, DATA_REPO_URL],
+  parentOrganization: { '@type': 'Organization', name: 'Banana Intelligence, LLC', url: 'https://bananaintelligence.ai' },
 };
 
 export function homeJsonLd(dateModified?: string) {
