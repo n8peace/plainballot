@@ -28,7 +28,17 @@ describe('ballot words', () => {
     // Same-party finalists outside California are not a California top-two race.
     expect(termsFor({ ...topTwo, division: 'tx/cd-1' })).toEqual([]);
     const spi = race({ division: 'ca/state', office: 'Superintendent of Public Instruction', choices: [{ name: 'A', party: 'Nonpartisan' }, { name: 'B', party: 'Nonpartisan' }] });
-    expect(termsFor(spi)).toEqual([]);
+    expect(termsFor(spi).map((t) => t.slug)).toEqual(['california-superintendent-of-public-instruction']);
+  });
+
+  it('matches each specific measure and office without broadening to unrelated contests', () => {
+    const slugs = (c: ReturnType<typeof race>) => termsFor(c).map((t) => t.slug);
+    expect(slugs(race({ kind: 'measure', summary: 'Continues a local transactions and use tax.' }))).toEqual(['ballot-measure', 'sales-tax-measure']);
+    expect(slugs(race({ kind: 'measure', summary: 'Amends the County Charter.' }))).toEqual(['ballot-measure', 'charter-amendment']);
+    expect(slugs(race({ division: 'ca/state', office: 'Controller' }))).toEqual(['california-controller']);
+    expect(slugs(race({ division: 'ca/state', office: 'Insurance Commissioner' }))).toEqual(['california-insurance-commissioner']);
+    expect(slugs(race({ division: 'nv/state', office: 'Controller' }))).toEqual([]);
+    expect(slugs(race({ division: 'ca/state', office: 'Board of Equalization' }))).toEqual([]);
   });
 
   it('lists statewide races first, then by name with district 2 before 10, and dates the page by its newest change', () => {
@@ -59,5 +69,17 @@ describe('ballot words', () => {
       expect(sourceHost(t.sourceUrl), t.slug).toMatch(/\.gov$/);
     }
     expect(new Set(TERMS.map((t) => t.slug)).size).toBe(TERMS.length);
+  });
+});
+
+describe('term page search tags', () => {
+  it('fit the search limits', async () => {
+    const { searchTitle, searchDescription } = await import('../lib/seo');
+    for (const t of TERMS) {
+      expect(searchTitle(t.q).length).toBeLessThanOrEqual(60);
+      const d = searchDescription(t.answer);
+      expect(d.length).toBeLessThanOrEqual(160);
+      expect(t.answer.startsWith(d.replace(/\.\.\.$/, ''))).toBe(true);
+    }
   });
 });

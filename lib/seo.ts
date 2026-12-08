@@ -63,3 +63,22 @@ export function pageMetadata({ title, description = SITE_DESCRIPTION, path }: { 
     twitter: { card: 'summary_large_image', title, description, creator: '@n8peace', images: [SHARE_IMAGE] },
   };
 }
+
+/** Search title: the page's question, with the site name when it fits in 60 characters. */
+export function searchTitle(q: string): string {
+  const t = `${q} · Plain Ballot`;
+  return t.length <= 60 ? t : q;
+}
+
+/** Search description: whole sentences from the start of the text, up to 160 characters. */
+export function searchDescription(text: string): string {
+  // A sentence ends after a lowercase word, so "U.S." and "USA.gov" never split one.
+  const sentences = text.split(/(?<=[a-z]{2}[.!?])\s+/);
+  let out = '';
+  for (const s of sentences) {
+    const next = (out + s).trim();
+    if (next.length > 160) break;
+    out = next + ' ';
+  }
+  return out.trim() || text.slice(0, 157).replace(/\s+\S*$/, '') + '...';
+}
