@@ -155,6 +155,7 @@ export const ELECTIONS_2027: Election2027[] = [
 ];
 
 export const PAGE_2027 = `${SITE_URL}/elections/2027`;
+export const PAGE_NEXT_BALLOT = `${SITE_URL}/next-ballot`;
 
 /** States with a 2027 election, ordered by their first election day, then by name. */
 export function states2027(list = ELECTIONS_2027): { code: string; elections: Election2027[] }[] {

@@ -5,6 +5,7 @@ describe('refTag', () => {
   it('reads the post tag from the link', () => {
     expect(refTag('?ref=li-pb-note')).toBe('li-pb-note');
     expect(refTag('?x=1&ref=X-1102-2')).toBe('x-1102-2');
+    expect(refTag('?ct=pb-next-ballot')).toBe('pb-next-ballot');
   });
 
   it('counts nothing without a tag or with one that is not ours', () => {

@@ -1,0 +1,73 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { longDate } from '@/lib/ballot/state-races';
+import { PAGE_NEXT_BALLOT, changed2027, count2027, states2027 } from '@/lib/elections-2027';
+import { lastChanged, newest } from '@/lib/page-dates';
+import { electionDay, sourceHost } from '@/lib/next-election';
+import { SITE_URL } from '@/lib/share';
+import { STATES } from '@/lib/states';
+import '../paper.css';
+
+const title = "What's on my next ballot? · Plain Ballot";
+const description = 'Statewide and D.C. elections already set for 2027, listed by state with dates, names and official election office sources.';
+const ballotLookup = '/?ct=pb-next-ballot';
+
+export const metadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: PAGE_NEXT_BALLOT },
+  openGraph: { title, description, url: PAGE_NEXT_BALLOT },
+  twitter: { title, description },
+};
+
+export default function NextBallot() {
+  const states = states2027();
+  // Same date as the sitemap: the newer of this page's last change and the newest election line.
+  const updated = newest(lastChanged(['app/next-ballot/page.tsx']), changed2027())!;
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: "What's on my next ballot?",
+    description,
+    url: PAGE_NEXT_BALLOT,
+    inLanguage: 'en-US',
+    dateModified: updated,
+    isPartOf: { '@type': 'WebSite', name: 'Plain Ballot', url: SITE_URL },
+  };
+
+  return (
+    <div className="paper" id="top">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      <header className="pp-mast">
+        <p className="pp-title"><Link href={ballotLookup}>Plain Ballot</Link></p>
+        <span className="pp-promise">Free, with no ads and no account</span>
+        <ThemeToggle />
+      </header>
+      <main className="pp-edition">
+        <div className="pp-edition-head">
+          <p className="pp-meta">Next ballot · Updated <time dateTime={updated}>{longDate(updated)}</time></p>
+          <h1 className="pp-headline sm">What&apos;s on my next ballot?</h1>
+          <p className="pp-deck sm">
+            This page lists statewide and D.C. elections already set for 2027. Each date and election name comes from an official state, county or D.C. election office page, linked beside it. {count2027(states.map((s) => s.code))} are listed.
+          </p>
+        </div>
+        {states.map((s) => (
+          <section key={s.code} className="pp-state-section">
+            <h2 className="pp-kicker">{STATES[s.code]}</h2>
+            <ul className="pp-state-list pp-elections">
+              {s.elections.map((e) => (
+                <li key={e.date}>
+                  <span>{e.name}, {electionDay(e.date)}</span>
+                  <span className="pp-state-choices">Official source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a></span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <p className="pp-meta">Local and special elections can also be set where you live; your county election office lists them. Look up your address for races on your 2026 or 2028 ballot.</p>
+        <p className="pp-race-return"><Link href={ballotLookup}>Look up my ballot</Link></p>
+      </main>
+    </div>
+  );
+}

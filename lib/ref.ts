@@ -1,10 +1,11 @@
-// Counts visits that came from a tagged link in a post (plainballot.com/?ref=li-1102), so we
-// can see which posts bring people in. The event carries only the tag, never anything else.
+// Counts visits that came from a tagged link (plainballot.com/?ref=li-1102 or ?ct=ballot), so we
+// can see which links bring people in. The event carries only the tag, never anything else.
 import { track } from '@vercel/analytics';
 
 /** The tag from a page's query string, or null when there's none or it isn't one of ours. */
 export function refTag(search: string): string | null {
-  const ref = new URLSearchParams(search).get('ref')?.toLowerCase() ?? '';
+  const params = new URLSearchParams(search);
+  const ref = (params.get('ref') ?? params.get('ct'))?.toLowerCase() ?? '';
   return /^[a-z0-9-]{1,24}$/.test(ref) ? ref : null;
 }
 
