@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { LouieCard } from '@/components/LouieCard';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { longDate } from '@/lib/ballot/state-races';
 import { PAGE_NEXT_BALLOT, changed2027, count2027, states2027 } from '@/lib/elections-2027';
@@ -62,6 +63,7 @@ export default function NextBallot() {
         ))}
         <p className="pp-meta">Local and special elections can also be set where you live; your county election office lists them. Look up your address for races on your 2026 or 2028 ballot.</p>
         <p className="pp-race-return"><Link href={ballotLookup}>Look up my ballot</Link></p>
+        <LouieCard />
       </main>
     </div>
   );

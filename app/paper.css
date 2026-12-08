@@ -111,6 +111,10 @@
 .pp-review { margin-top: 20px; }
 .pp-review a { color: var(--ink); }
 .pp-race-return { margin: 24px 0 0; padding-top: 24px; border-top: 1px solid var(--rule-strong); font-family: var(--sans); font-size: 16px; }
+.louie-card { margin-top: 48px; padding: 20px; border: 1px solid var(--rule); font-family: var(--sans); }
+.louie-card h2 { margin: 0; font-family: var(--serif); font-size: 24px; line-height: 1.2; }
+.louie-card p { margin: 6px 0 16px; color: var(--ink-2); font-size: 15px; }
+.louie-card .pp-btn, .louie-card .pp-btn:hover { display: inline-block; color: var(--paper); text-decoration: none; }
 
 .pp-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 49; }
 .pp-drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: var(--paper); border-left: 1px solid var(--rule-strong); padding: 18px 20px 40px; overflow-y: auto; z-index: 50; box-shadow: -12px 0 30px rgba(0,0,0,0.12); }
