@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { longDate } from '@/lib/ballot/state-races';
 import { PAGE_2027, anchor2027, changed2027, count2027, faq2027, states2027 } from '@/lib/elections-2027';
+import { lastChanged, newest } from '@/lib/page-dates';
 import { electionDay, sourceHost } from '@/lib/next-election';
 import { SITE_URL } from '@/lib/share';
 import { STATES } from '@/lib/states';
@@ -21,7 +22,8 @@ export const metadata: Metadata = {
 
 export default function Elections2027() {
   const states = states2027();
-  const updated = changed2027()!;
+  // Same date as the sitemap: the newer of this page's last change and the newest election line.
+  const updated = newest(lastChanged(['app/elections/2027/page.tsx']), changed2027())!;
   const q = faq2027();
   const ld = [
     {
