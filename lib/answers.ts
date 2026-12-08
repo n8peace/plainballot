@@ -33,8 +33,8 @@ const src = {
   vote411: { name: 'Vote411', url: 'https://www.vote411.org/', what: 'Ballot lookup and candidate answers, from the League of Women Voters Education Fund.' },
   ballotpedia: { name: 'Ballotpedia', url: 'https://ballotpedia.org/Sample_Ballot_Lookup', what: 'Sample ballot lookup by address, and profiles of candidates and measures.' },
   voteSmart: { name: 'Vote Smart', url: 'https://votesmart.org/', what: 'Candidate profiles, key votes and the Political Courage Test questionnaire.' },
-  houseClerk: { name: 'Office of the Clerk, U.S. House', url: 'https://clerk.house.gov/Votes', what: 'Every House roll-call vote.' },
-  senate: { name: 'U.S. Senate', url: 'https://www.senate.gov/legislative/votes_new.htm', what: 'Every Senate roll-call vote.' },
+  houseClerk: { name: 'Office of the Clerk, U.S. House', url: 'https://clerk.house.gov/Votes', what: 'House roll-call votes.' },
+  senate: { name: 'U.S. Senate', url: 'https://www.senate.gov/legislative/votes_new.htm', what: 'Senate roll-call votes.' },
   congress: { name: 'Congress.gov', url: 'https://www.congress.gov/', what: 'Each federal bill, its history and its votes.' },
   usaStates: { name: 'USA.gov: State governments', url: 'https://www.usa.gov/state-governments', what: "Links to each state's official government site, including its legislature." },
 };
@@ -65,7 +65,7 @@ export const ANSWERS: Answer[] = [
     answer: "Start with the list of who is running. Then look at what each candidate has said in their own words, and, for officeholders, how they voted. Compare them on the issues that matter most to you, and check the source behind every claim.",
     body: [
       { h: '1. Get the list of candidates', p: [
-        'Your sample ballot lists every race and candidate. Get it from your election office, or look up your address on Vote411 or Ballotpedia.',
+        'Your sample ballot lists the races and candidates you can vote on. Get it from your election office, or look up your address on Vote411 or Ballotpedia.',
       ] },
       { h: '2. Pick the issues you care about', p: [
         'Two or three issues are enough. A short list makes candidates easier to compare.',
@@ -74,7 +74,7 @@ export const ANSWERS: Answer[] = [
         "Campaign websites, debates, candidate forums, interviews and questionnaires, such as Vote411's and Vote Smart's Political Courage Test, show what candidates say they will do. Note the date: positions can change.",
       ] },
       { h: '4. Check the record', p: [
-        'For current officeholders, votes show what they did. Members of Congress have every recorded vote online.',
+        'For current officeholders, votes show what they did. Recorded votes in Congress are posted online.',
       ] },
       { h: '5. Check the source', p: [
         'When a guide, ad or post says where a candidate stands, look for the quote or vote it is based on. If there is none, treat it as a claim, not a fact.',
@@ -92,10 +92,10 @@ export const ANSWERS: Answer[] = [
         "USA.gov describes voter guides as background on the candidates and ballot measures: who you can vote for, each candidate's experience and goals, and what each measure would do.",
       ] },
       { h: 'What makes one nonpartisan', p: [
-        'It covers every candidate in a race, not only some. It asks each candidate the same questions, or applies the same rules to each. It does not endorse. It says where each fact came from, so you can check it. And it says who made it.',
+        'It includes every candidate in a race, or says why one is missing. It asks each candidate the same questions, or applies the same rules to each. It does not endorse. It says where each fact came from, so you can check it. And it says who made it.',
       ] },
       { h: 'Nonpartisan is not the same as complete', p: [
-        'A guide can be fair and still miss races or candidates. Guides from parties, campaigns and advocacy groups can be useful, but they are written to support a side. Many voters use more than one guide.',
+        'A guide can be fair and still miss races or candidates. Guides from parties and campaigns are written to support a side. Many voters use more than one guide.',
       ] },
       { h: 'Where to find them', p: [
         'Vote411, from the League of Women Voters Education Fund, Ballotpedia and Vote Smart all publish nonpartisan information about candidates.',
@@ -110,7 +110,7 @@ export const ANSWERS: Answer[] = [
     answer: "Look for what the candidate has said in their own words: their campaign website, debates and forums, interviews and answers to nonpartisan questionnaires. For officeholders, their votes show what they did. Check the date and the source of every position you find.",
     body: [
       { h: 'Where candidates state positions', p: [
-        'Most campaigns list their positions on an issues page. Debates and candidate forums show candidates answering the same questions. Vote411 and Vote Smart send every candidate the same questionnaire and post the answers they get.',
+        'Most campaigns list their positions on an issues page. Debates and candidate forums show candidates answering the same questions. Vote411 and Vote Smart send candidates in the races they cover the same questions and post the answers they get.',
       ] },
       { h: 'Read the exact words', p: [
         'A summary can shift the meaning. When a guide or article says where a candidate stands, find the quote it is based on and read it in full.',
@@ -150,16 +150,16 @@ export const ANSWERS: Answer[] = [
   {
     slug: 'how-to-look-up-a-candidates-voting-record',
     q: "How do I look up a candidate's voting record?",
-    answer: "Votes in Congress are public on official sites: the House Clerk and the U.S. Senate post every roll-call vote. State legislatures post their own records, and how differs by state. Vote Smart collects key votes in one place.",
+    answer: "Votes in Congress are public on official sites: the House Clerk and the U.S. Senate post roll-call votes. State legislatures post their own records, and how differs by state. Vote Smart collects key votes in one place.",
     body: [
       { h: 'Members of Congress', p: [
-        "The Office of the Clerk of the House posts every House roll-call vote, and the U.S. Senate posts every Senate roll-call vote. Congress.gov shows each bill's history, including its votes.",
+        "The Office of the Clerk of the House posts House roll-call votes, and the U.S. Senate posts Senate roll-call votes. Congress.gov shows each bill's history, including its votes.",
       ] },
       { h: 'State legislators', p: [
         "Each state legislature posts its own bills and votes. Find your state's official site through USA.gov's list of state governments, or ask your state's official election office.",
       ] },
       { h: 'Local officials', p: [
-        'City councils, county boards and school boards often publish meeting minutes, which record how members voted.',
+        'City councils, county boards and school boards often publish agendas, minutes and recordings of their meetings. Minutes show the actions taken, and, for roll-call votes, how each member voted.',
       ] },
       { h: 'Read a vote in context', p: [
         'A vote can be on an amendment, a procedural motion or a final bill. Read what the vote was on before deciding what it means.',
@@ -196,7 +196,7 @@ export const ANSWERS: Answer[] = [
         "Start with the candidate's website and public social media. Local newspapers, radio and TV often cover local races. Civic groups, including local Leagues of Women Voters, often hold candidate forums, and Vote411 posts answers from candidates in many local races.",
       ] },
       { h: 'Public records', p: [
-        'If a candidate has served on a council, board or commission, its meeting minutes and recordings show how they voted and what they said.',
+        'If a candidate has served on a council, board or commission, its minutes show the actions taken, and meeting recordings, where they exist, show what members said.',
       ] },
       { h: 'Ask them', p: [
         'Local candidates often answer email and phone calls. Ask each candidate in the race the same question, so the answers compare.',
