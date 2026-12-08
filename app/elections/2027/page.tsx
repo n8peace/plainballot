@@ -4,21 +4,16 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { longDate } from '@/lib/ballot/state-races';
 import { PAGE_2027, anchor2027, changed2027, count2027, faq2027, states2027 } from '@/lib/elections-2027';
 import { lastChanged, newest } from '@/lib/page-dates';
+import { pageMetadata } from '@/lib/seo';
 import { electionDay, sourceHost } from '@/lib/next-election';
 import { SITE_URL } from '@/lib/share';
 import { STATES } from '@/lib/states';
 import '../../paper.css';
 
 const title = 'Which states vote in 2027? · Plain Ballot';
-const description = 'Every 2027 election that covers a whole state or D.C., from official election calendars, with what is on the ballot when the source says, and a link to each source.';
+const description = 'Every 2027 election for a whole state or D.C., from official calendars, with what is on the ballot when the source says and a link to each source.';
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: PAGE_2027 },
-  openGraph: { title, description, url: PAGE_2027 },
-  twitter: { title, description },
-};
+export const metadata: Metadata = pageMetadata({ title, description, path: '/elections/2027' });
 
 export default function Elections2027() {
   const states = states2027();

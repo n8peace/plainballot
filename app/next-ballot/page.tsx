@@ -4,22 +4,17 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { longDate } from '@/lib/ballot/state-races';
 import { PAGE_NEXT_BALLOT, changed2027, count2027, states2027 } from '@/lib/elections-2027';
 import { lastChanged, newest } from '@/lib/page-dates';
+import { pageMetadata } from '@/lib/seo';
 import { electionDay, sourceHost } from '@/lib/next-election';
 import { SITE_URL } from '@/lib/share';
 import { STATES } from '@/lib/states';
 import '../paper.css';
 
 const title = "What's on my next ballot? · Plain Ballot";
-const description = 'Statewide and D.C. elections already set for 2027, listed by state with dates, names and official election office sources.';
+const description = 'Your next ballot: statewide and D.C. elections already set for 2027, listed by state with dates, names and official election office sources.';
 const ballotLookup = '/?ct=pb-next-ballot';
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: PAGE_NEXT_BALLOT },
-  openGraph: { title, description, url: PAGE_NEXT_BALLOT },
-  twitter: { title, description },
-};
+export const metadata: Metadata = pageMetadata({ title, description, path: '/next-ballot' });
 
 export default function NextBallot() {
   const states = states2027();
