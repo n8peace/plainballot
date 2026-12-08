@@ -43,7 +43,7 @@ export const ANSWERS: Answer[] = [
   {
     slug: 'how-to-find-whats-on-my-ballot',
     q: "How do I find out what's on my ballot?",
-    answer: "Your state or local election office publishes what is on your ballot before each election, usually as a sample ballot. What you see depends on where you live, so start from your home address. Timing and rules differ by state, so check your state's official election office.",
+    answer: "Your state or local election office is the official source for what is on your ballot, and many publish a sample ballot before an election. What you see depends on where you live, so start from your home address. Timing and rules differ by state, so check your state's official election office.",
     body: [
       { h: 'Start with your election office', p: [
         'Every state has an official election office, and many counties and cities run their own elections too. USA.gov keeps a list of every state and territory office.',
@@ -128,7 +128,7 @@ export const ANSWERS: Answer[] = [
   {
     slug: 'how-to-tell-if-a-voter-guide-is-biased',
     q: 'How do I know if a voter guide is biased?',
-    answer: "To judge a voter guide, check who made it, whether it covers every candidate, whether it treats each one by the same rules, and whether every claim has a source. A guide that tells you who to vote for is an endorsement, not a neutral guide.",
+    answer: "To judge a voter guide, check who made it, whether it covers every candidate, whether it treats each the same, and whether every claim has a source. A guide that tells you who to vote for is an endorsement, not a neutral guide.",
     body: [
       { h: 'Five questions to ask', p: [
         '1. Who made it, and who pays for it? A good guide says so.',
@@ -172,7 +172,7 @@ export const ANSWERS: Answer[] = [
   {
     slug: 'where-to-get-a-sample-ballot',
     q: 'Where can I get a sample ballot?',
-    answer: "From your state or local election office, which publishes sample ballots before each election. Nonprofit sites such as Vote411 and Ballotpedia also show sample ballots by address. Timing and format differ by state, so check your state's official election office.",
+    answer: "From your state or local election office: many publish sample ballots before an election, by mail or online. Nonprofit sites such as Vote411 and Ballotpedia also show sample ballots by address. Timing and format differ by state, so check your state's official election office.",
     body: [
       { h: 'What a sample ballot is', p: [
         'USA.gov says sample ballots show the elections, candidates and ballot measures that will be on your real ballot, and that your state may mail you one or let you download one from its election site.',
@@ -229,13 +229,13 @@ export const ANSWERS: Answer[] = [
   {
     slug: 'where-to-find-local-ballot-measures',
     q: 'Where do I find local ballot measures?',
-    answer: "On the sample ballot from your county or city election office, which lists the measures for your address. Ballotpedia and Vote411 list many local measures too. Rules for local measures differ by state, so start with your state's official election office.",
+    answer: "Your county or city election office lists the measures for your address, often on a sample ballot. Ballotpedia and Vote411 list many local measures too. Rules for local measures differ by state, so start with your state's official election office.",
     body: [
       { h: 'Start with the election office', p: [
-        'Your county or city election office lists the measures on your ballot, usually on your sample ballot. USA.gov keeps a list of state and local election offices.',
+        'Your county or city election office lists the measures on your ballot, often on a sample ballot. USA.gov keeps a list of state and local election offices.',
       ] },
       { h: 'Read the full text, not only the title', p: [
-        'The words on the ballot are a short summary. The full text says exactly what would change. The election office or the city, county or district that placed the measure usually posts it.',
+        'The words on the ballot are often a short summary. The full text says exactly what would change. The election office or the city, county or district that placed the measure usually posts it.',
       ] },
       { h: 'What yes and no mean', p: [
         'Read what a yes vote does and what a no vote does before you decide. Some places publish an impartial analysis or a cost estimate with each measure; ask your election office what it provides.',
@@ -258,7 +258,8 @@ export function answerTitle(a: Answer): string {
 
 /** Search description: whole sentences of the answer, up to 160 characters. */
 export function answerDescription(a: Answer): string {
-  const sentences = a.answer.match(/[^.!?]+[.!?]+/g) ?? [a.answer];
+  // A sentence ends after a lowercase word, so "U.S." and "USA.gov" never split one.
+  const sentences = a.answer.split(/(?<=[a-z]{2}[.!?])\s+/);
   let out = '';
   for (const s of sentences) {
     const next = (out + s).trim();
@@ -273,7 +274,7 @@ export const answerUrl = (slug: string) => `${SITE_URL}/${slug}`;
 /** Files whose last change dates every answer page. */
 export const ANSWER_FILES = ['lib/answers.ts', 'app/[answer]/page.tsx'];
 
-export function answerJsonLd(a: Answer, updated: string) {
+export function answerJsonLd(a: Answer, updated: string | undefined) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
@@ -281,7 +282,7 @@ export function answerJsonLd(a: Answer, updated: string) {
     description: a.answer,
     url: answerUrl(a.slug),
     inLanguage: 'en-US',
-    dateModified: updated,
+    ...(updated ? { dateModified: updated } : {}),
     isPartOf: { '@type': 'WebSite', name: 'Plain Ballot', url: SITE_URL },
     mainEntity: { '@type': 'Question', name: a.q, acceptedAnswer: { '@type': 'Answer', text: a.answer } },
     citation: a.sources.map((s) => ({ '@type': 'WebPage', name: s.name, url: s.url })),

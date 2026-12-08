@@ -52,6 +52,9 @@ describe('answer page search tags', () => {
       const d = answerDescription(a);
       expect(d.length).toBeGreaterThan(50);
       expect(d.length).toBeLessThanOrEqual(160);
+      // Whole sentences from the start of the answer, never cut inside "U.S." or "USA.gov".
+      expect(a.answer.startsWith(d)).toBe(true);
+      expect(d).not.toMatch(/\b(U\.|U\.S\.|USA\.)$/);
     }
   });
 });
