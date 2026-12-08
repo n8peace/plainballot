@@ -56,7 +56,7 @@ export const ELECTIONS_2027: Election2027[] = [
     offices: ['At-Large Member of the D.C. Council'],
     officesSourceUrl: 'https://dcboe.org/elections/at-large_member_of_the_council_special_election',
     officesSnippets: ['At-Large Member of the D.C. Council Special Election'],
-    ...ON,
+    ...ON, checked: '2026-12-07',
   },
   {
     // The state's own page (elections.wi.gov) turns automated readers away, so the weekly check
