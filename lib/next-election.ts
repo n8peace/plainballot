@@ -44,8 +44,8 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
     date: '2027-04-06',
     name: 'Special Election for At-Large Member of the D.C. Council',
     sourceUrl: 'https://dcboe.org/elections/at-large_member_of_the_council_special_election',
-    snippet: 'April 6, 2027 Special Election At-Large Member of the D.C. Council Special Election',
-    checked: '2026-11-17',
+    snippet: 'Tuesday, April 6, 2027 - Special Election At-Large Member of the D.C. Council Special Election',
+    checked: '2026-12-07',
     since: '2026-11-17',
   },
   fl: {

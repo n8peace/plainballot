@@ -52,7 +52,7 @@ export const ELECTIONS_2027: Election2027[] = [
   {
     state: 'dc', date: '2027-04-06', name: 'Special Election',
     sourceUrl: 'https://dcboe.org/elections/at-large_member_of_the_council_special_election',
-    snippet: 'April 6, 2027 Special Election At-Large Member of the D.C. Council Special Election',
+    snippet: 'Tuesday, April 6, 2027 - Special Election At-Large Member of the D.C. Council Special Election',
     offices: ['At-Large Member of the D.C. Council'],
     officesSourceUrl: 'https://dcboe.org/elections/at-large_member_of_the_council_special_election',
     officesSnippets: ['At-Large Member of the D.C. Council Special Election'],
