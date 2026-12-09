@@ -28,6 +28,10 @@ export type Term = {
 };
 
 const state = (c: RawContest) => String(c.division ?? '').split('/')[0];
+const localDivision = (c: RawContest) => {
+  const division = String(c.division ?? '');
+  return division.includes('/') && !division.endsWith('/state');
+};
 const choices = (c: RawContest) => (Array.isArray(c.choices) ? (c.choices as { name?: unknown; party?: unknown }[]) : []);
 // The id is the measure's title as a slug ("proposition-1-authorizes-bonds-for-..."), so it counts too.
 const text = (c: RawContest) => `${String(c.id ?? '').replace(/-/g, ' ')} ${String(c.office ?? '')} ${String(c.summary ?? '')}`;
@@ -83,6 +87,66 @@ export const TERMS: Term[] = [
     since: '2026-11-17',
     examplesTitle: 'Bond measures on Plain Ballot',
     shows: (c) => c.kind === 'measure' && /\bbonds?\b/i.test(text(c)),
+  },
+  {
+    slug: 'sales-tax-measure',
+    q: 'What is a local sales tax measure?',
+    name: 'Local sales tax measure',
+    answer: 'A local sales tax measure asks voters whether to approve a local transactions and use tax. In California, these district taxes are imposed by cities, counties and other local jurisdictions on the sale or use of merchandise.',
+    sourceUrl: 'https://cdtfa.ca.gov/industry/local-jurisdictions-and-districts/implementing-new-local-jurisdictions-district-taxes.htm',
+    snippet: 'District taxes are transactions (sales) and use taxes imposed by certain cities, counties, and other local jurisdictions on the sale or use of tangible personal property (merchandise).',
+    checked: '2026-12-08',
+    since: '2026-12-08',
+    examplesTitle: 'Local sales tax measures on Plain Ballot',
+    shows: (c) => c.kind === 'measure' && localDivision(c) && /\bsales tax\b|\btransactions? and use tax\b/i.test(text(c)),
+  },
+  {
+    slug: 'charter-amendment',
+    q: 'What is a charter amendment?',
+    name: 'Charter amendment',
+    answer: 'A charter amendment changes the organizing charter of a city or county. That charter is the written document that defines the laws and regulations of that local government.',
+    sourceUrl: 'https://elections.cdn.sos.ca.gov/ccrov/2024/april/24086dd.pdf',
+    snippet: 'An amendment to a written document that has been adopted by a legislative authority, such as a City of County, that modifies its organizing charter.',
+    checked: '2026-12-08',
+    since: '2026-12-08',
+    examplesTitle: 'Charter amendments on Plain Ballot',
+    shows: (c) => c.kind === 'measure' && /\bcharter amendments?\b|\bamend(?:s|ing)?\b[^.]{0,60}?\bcharter\b(?!\s+schools?\b)/i.test(text(c)),
+  },
+  {
+    slug: 'california-controller',
+    q: 'What does the California State Controller do?',
+    name: 'California State Controller',
+    answer: 'The California State Controller receives and disburses public funds and reports on the financial condition of state and local governments. The office also administers certain tax laws, collects money due to the state and enforces unclaimed property laws.',
+    sourceUrl: 'https://lao.ca.gov/analysis_2003/general_govt/gen_12_0840_anl03.htm',
+    snippet: 'The State Controller is responsible for (1) the receipt and disbursement of public funds, (2) reporting on the financial condition of the state and local governments, (3) administering certain tax laws and collecting amounts due the state, and (4) enforcing unclaimed property laws.',
+    checked: '2026-12-08',
+    since: '2026-12-08',
+    examplesTitle: 'California State Controller races on Plain Ballot',
+    shows: (c) => state(c) === 'ca' && c.kind === 'candidate' && /^controller$/i.test(String(c.office ?? '').trim()),
+  },
+  {
+    slug: 'california-insurance-commissioner',
+    q: 'What does the California Insurance Commissioner do?',
+    name: 'California Insurance Commissioner',
+    answer: 'The California Insurance Commissioner leads the Department of Insurance. The department regulates the insurance industry, oversees whether insurers can pay claims, licenses agents and brokers, reviews insurers\' conduct, resolves consumer complaints and investigates insurance fraud.',
+    sourceUrl: 'https://www.insurance.ca.gov/0500-about-us/02-department/',
+    snippet: 'Under the Commissioner’s direction, the Department uses its authority to protect Californians from insurance rates that are excessive, inadequate, or unfairly discriminatory, oversee insurer solvency to pay claims, set standards for agents and broker licensing, perform market conduct reviews of insurance companies, resolve consumer complaints, and investigate and prosecute insurance fraud.',
+    checked: '2026-12-08',
+    since: '2026-12-08',
+    examplesTitle: 'California Insurance Commissioner races on Plain Ballot',
+    shows: (c) => state(c) === 'ca' && c.kind === 'candidate' && /^insurance commissioner$/i.test(String(c.office ?? '').trim()),
+  },
+  {
+    slug: 'california-superintendent-of-public-instruction',
+    q: "What is California's Superintendent of Public Instruction?",
+    name: 'California Superintendent of Public Instruction',
+    answer: 'The California Superintendent of Public Instruction heads the California Department of Education. The office implements education laws and programs and manages the department, which administers federal and state education programs, allocates funding, collects data and monitors school districts\' compliance with laws.',
+    sourceUrl: 'https://lao.ca.gov/Publications/Report/5165',
+    snippet: 'The Superintendent of Public Instruction (SPI) is an elected official who implements laws and programs as head of the California Department of Education (CDE).',
+    checked: '2026-12-08',
+    since: '2026-12-08',
+    examplesTitle: 'California Superintendent of Public Instruction races on Plain Ballot',
+    shows: (c) => state(c) === 'ca' && c.kind === 'candidate' && /^superintendent of public instruction$/i.test(String(c.office ?? '').trim()),
   },
 ];
 

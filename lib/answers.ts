@@ -5,6 +5,7 @@
 //   state's official election office through USA.gov or Vote.gov (STATE_OFFICES), and says only
 //   what a named source says.
 // - Every source is named, and every page links to the ballot guide and to /methodology.
+import { searchDescription, searchTitle } from './seo';
 import { SITE_URL } from './share';
 
 export type Source = { name: string; url: string; what: string };
@@ -250,24 +251,9 @@ export function answer(slug: string): Answer | undefined {
   return ANSWERS.find((a) => a.slug === slug);
 }
 
-/** Search title: the question, with the site name when it fits in 60 characters. */
-export function answerTitle(a: Answer): string {
-  const t = `${a.q} · Plain Ballot`;
-  return t.length <= 60 ? t : a.q;
-}
-
-/** Search description: whole sentences of the answer, up to 160 characters. */
-export function answerDescription(a: Answer): string {
-  // A sentence ends after a lowercase word, so "U.S." and "USA.gov" never split one.
-  const sentences = a.answer.split(/(?<=[a-z]{2}[.!?])\s+/);
-  let out = '';
-  for (const s of sentences) {
-    const next = (out + s).trim();
-    if (next.length > 160) break;
-    out = next + ' ';
-  }
-  return out.trim() || a.answer.slice(0, 157).replace(/\s+\S*$/, '') + '...';
-}
+/** Search title and description for an answer page (limits in lib/seo.ts). */
+export const answerTitle = (a: Answer) => searchTitle(a.q);
+export const answerDescription = (a: Answer) => searchDescription(a.answer);
 
 export const answerUrl = (slug: string) => `${SITE_URL}/${slug}`;
 

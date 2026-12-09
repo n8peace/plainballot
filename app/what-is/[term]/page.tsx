@@ -7,7 +7,8 @@ import { allContests } from '@/lib/ballot/data';
 import { longDate } from '@/lib/ballot/state-races';
 import { sourceHost } from '@/lib/next-election';
 import { STATES } from '@/lib/states';
-import { TERMS, term, termChanged, termExamples, termJsonLd, termUrl } from '@/lib/terms';
+import { pageMetadata, searchDescription, searchTitle } from '@/lib/seo';
+import { TERMS, term, termChanged, termExamples, termJsonLd } from '@/lib/terms';
 import '../../paper.css';
 
 export function generateStaticParams() {
@@ -28,10 +29,7 @@ const load = cache(async (slug: string) => {
 export async function generateMetadata({ params }: PageProps<'/what-is/[term]'>): Promise<Metadata> {
   const page = await load((await params).term);
   if (!page) return { title: 'Not found · Plain Ballot', robots: { index: false } };
-  const title = `${page.t.q} · Plain Ballot`;
-  const description = page.t.answer;
-  const url = termUrl(page.t.slug);
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url }, twitter: { title, description } };
+  return pageMetadata({ title: searchTitle(page.t.q), description: searchDescription(page.t.answer), path: `/what-is/${page.t.slug}` });
 }
 
 export default async function TermPage({ params }: PageProps<'/what-is/[term]'>) {

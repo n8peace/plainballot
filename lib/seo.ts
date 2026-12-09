@@ -63,3 +63,27 @@ export function pageMetadata({ title, description = SITE_DESCRIPTION, path }: { 
     twitter: { card: 'summary_large_image', title, description, creator: '@n8peace', images: [SHARE_IMAGE] },
   };
 }
+
+/** Search title: the page's question, with the site name when it fits in 60 characters. */
+export function searchTitle(q: string): string {
+  const t = `${q} · Plain Ballot`;
+  if (t.length <= 60) return t;
+  if (q.length <= 60) return q;
+  const cut = q.slice(0, 57);
+  const prefix = /\s/.test(q[57]) ? cut.trimEnd() : cut.match(/^(.*)\s+\S*$/)?.[1].trimEnd() ?? '';
+  return `${prefix}...`;
+}
+
+/** Search description: whole sentences from the start of the text, up to 160 characters. */
+export function searchDescription(text: string): string {
+  const abbreviation = /(?:\b(?:inc|co|corp|st|no|dr|mr|ms)|\bu\.s|\be\.g|\bi\.e)\.$/i;
+  let end = 0;
+  for (const match of text.matchAll(/[.!?](?:["'”’])?(?=\s|$)/g)) {
+    const next = match.index + match[0].length;
+    const beforeClosingQuote = text.slice(0, next).replace(/["'”’]$/, '');
+    if (abbreviation.test(beforeClosingQuote)) continue;
+    if (next > 160) break;
+    end = next;
+  }
+  return text.slice(0, end).trim() || text.slice(0, 157).replace(/\s+\S*$/, '') + '...';
+}
