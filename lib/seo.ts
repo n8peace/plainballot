@@ -67,18 +67,23 @@ export function pageMetadata({ title, description = SITE_DESCRIPTION, path }: { 
 /** Search title: the page's question, with the site name when it fits in 60 characters. */
 export function searchTitle(q: string): string {
   const t = `${q} · Plain Ballot`;
-  return t.length <= 60 ? t : q;
+  if (t.length <= 60) return t;
+  if (q.length <= 60) return q;
+  const cut = q.slice(0, 57);
+  const prefix = /\s/.test(q[57]) ? cut.trimEnd() : cut.match(/^(.*)\s+\S*$/)?.[1].trimEnd() ?? '';
+  return `${prefix}...`;
 }
 
 /** Search description: whole sentences from the start of the text, up to 160 characters. */
 export function searchDescription(text: string): string {
-  // A sentence ends after a lowercase word, so "U.S." and "USA.gov" never split one.
-  const sentences = text.split(/(?<=[a-z]{2}[.!?])\s+/);
-  let out = '';
-  for (const s of sentences) {
-    const next = (out + s).trim();
-    if (next.length > 160) break;
-    out = next + ' ';
+  const abbreviation = /(?:\b(?:inc|co|corp|st|no|dr|mr|ms)|\bu\.s|\be\.g|\bi\.e)\.$/i;
+  let end = 0;
+  for (const match of text.matchAll(/[.!?](?:["'”’])?(?=\s|$)/g)) {
+    const next = match.index + match[0].length;
+    const beforeClosingQuote = text.slice(0, next).replace(/["'”’]$/, '');
+    if (abbreviation.test(beforeClosingQuote)) continue;
+    if (next > 160) break;
+    end = next;
   }
-  return out.trim() || text.slice(0, 157).replace(/\s+\S*$/, '') + '...';
+  return text.slice(0, end).trim() || text.slice(0, 157).replace(/\s+\S*$/, '') + '...';
 }

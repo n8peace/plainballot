@@ -34,7 +34,22 @@ describe('ballot words', () => {
   it('matches each specific measure and office without broadening to unrelated contests', () => {
     const slugs = (c: ReturnType<typeof race>) => termsFor(c).map((t) => t.slug);
     expect(slugs(race({ kind: 'measure', summary: 'Continues a local transactions and use tax.' }))).toEqual(['ballot-measure', 'sales-tax-measure']);
-    expect(slugs(race({ kind: 'measure', summary: 'Amends the County Charter.' }))).toEqual(['ballot-measure', 'charter-amendment']);
+    expect(slugs(race({ kind: 'measure', division: 'ca/state', summary: 'Changes the statewide sales tax.' }))).toEqual(['ballot-measure']);
+    for (const summary of [
+      'amends the City Charter to',
+      'amends the City of Roseville charter to',
+      'amends the Los Angeles County Charter to',
+      'amends the Charter to establish',
+      "amends Oakland's City Charter to",
+      'amends Placer County Charter Section 206',
+      'amends the County Charter preamble',
+      'amends the Oceanside city charter',
+    ]) {
+      expect(slugs(race({ kind: 'measure', summary }))).toEqual(['ballot-measure', 'charter-amendment']);
+    }
+    for (const summary of ['Amends state law governing charter schools', 'adopts a proposed charter for the City of Orange']) {
+      expect(slugs(race({ kind: 'measure', summary }))).toEqual(['ballot-measure']);
+    }
     expect(slugs(race({ division: 'ca/state', office: 'Controller' }))).toEqual(['california-controller']);
     expect(slugs(race({ division: 'ca/state', office: 'Insurance Commissioner' }))).toEqual(['california-insurance-commissioner']);
     expect(slugs(race({ division: 'nv/state', office: 'Controller' }))).toEqual([]);

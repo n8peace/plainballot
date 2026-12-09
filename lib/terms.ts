@@ -28,6 +28,10 @@ export type Term = {
 };
 
 const state = (c: RawContest) => String(c.division ?? '').split('/')[0];
+const localDivision = (c: RawContest) => {
+  const division = String(c.division ?? '');
+  return division.includes('/') && !division.endsWith('/state');
+};
 const choices = (c: RawContest) => (Array.isArray(c.choices) ? (c.choices as { name?: unknown; party?: unknown }[]) : []);
 // The id is the measure's title as a slug ("proposition-1-authorizes-bonds-for-..."), so it counts too.
 const text = (c: RawContest) => `${String(c.id ?? '').replace(/-/g, ' ')} ${String(c.office ?? '')} ${String(c.summary ?? '')}`;
@@ -94,7 +98,7 @@ export const TERMS: Term[] = [
     checked: '2026-12-08',
     since: '2026-12-08',
     examplesTitle: 'Local sales tax measures on Plain Ballot',
-    shows: (c) => c.kind === 'measure' && /\bsales tax\b|\btransactions? and use tax\b/i.test(text(c)),
+    shows: (c) => c.kind === 'measure' && localDivision(c) && /\bsales tax\b|\btransactions? and use tax\b/i.test(text(c)),
   },
   {
     slug: 'charter-amendment',
@@ -106,7 +110,7 @@ export const TERMS: Term[] = [
     checked: '2026-12-08',
     since: '2026-12-08',
     examplesTitle: 'Charter amendments on Plain Ballot',
-    shows: (c) => c.kind === 'measure' && /\bcharter amendment\b|\bamend(?:s|ed|ing)?\b.{0,80}\bcharter\b|\bcharter\b.{0,80}\bamend(?:s|ed|ing)?\b/i.test(text(c)),
+    shows: (c) => c.kind === 'measure' && /\bcharter amendments?\b|\bamend(?:s|ing)?\b[^.]{0,60}?\bcharter\b(?!\s+schools?\b)/i.test(text(c)),
   },
   {
     slug: 'california-controller',

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HOME_PAGE_SOURCES, HOME_TITLE, SHARE_IMAGE, SITE_DESCRIPTION, homeJsonLd, pageMetadata } from '../lib/seo';
+import { HOME_PAGE_SOURCES, HOME_TITLE, SHARE_IMAGE, SITE_DESCRIPTION, homeJsonLd, pageMetadata, searchDescription, searchTitle } from '../lib/seo';
 import { SITE_URL } from '../lib/share';
 
 describe('search basics', () => {
@@ -10,6 +10,27 @@ describe('search basics', () => {
     expect(HOME_TITLE.toLowerCase()).toContain('voter guide');
     expect(HOME_TITLE.length).toBeLessThanOrEqual(60);
   });
+
+  it('truncates a long search title at a word boundary within 60 characters', () => {
+    const title = searchTitle('What does this unusually detailed ballot question mean for local voters?');
+    expect(title).toBe('What does this unusually detailed ballot question mean...');
+    expect(title.length).toBeLessThanOrEqual(60);
+  });
+
+  it('recognizes a sentence end followed by a closing quote', () => {
+    const first = 'The official summary says, "The measure raises local funds."';
+    const second = 'This second sentence is deliberately long enough that including it would push the complete description beyond the search result limit of 160 characters.';
+    expect(searchDescription(`${first} ${second}`)).toBe(first);
+  });
+
+  it.each(['Inc.', 'Co.', 'Corp.', 'St.', 'No.', 'U.S.', 'e.g.', 'i.e.', 'Dr.', 'Mr.', 'Ms.'])(
+    'does not treat %s as a sentence end',
+    (abbreviation) => {
+      const text = `The official name includes ${abbreviation} ${'additional identifying words '.repeat(7)}before the sentence ends.`;
+      expect(searchDescription(text)).not.toBe(`The official name includes ${abbreviation}`);
+      expect(searchDescription(text)).toMatch(/\.\.\.$/);
+    },
+  );
 
   it('home page has a canonical link and the layout does not', () => {
     expect(readFileSync('app/page.tsx', 'utf8')).toContain("pageMetadata({ title: HOME_TITLE, path: '/' })");
