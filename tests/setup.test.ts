@@ -1,13 +1,15 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RULES } from '../lib/agent-rules';
 import { ISSUES } from '../lib/issues';
+import { LLMS_TXT } from '../lib/llms';
 import { CURSOR_INSTALL_URL, MCP_URL, SETUP_MD, SETUP_PROMPT, SETUP_URL } from '../lib/setup';
 import { GET } from '../app/setup.md/route';
 
+vi.mock('next/server', () => ({ after: (callback: () => unknown) => callback() }));
+
 describe('setup guide', () => {
   it('is served as markdown at /setup.md', async () => {
-    const res = GET();
+    const res = GET(new Request('https://plainballot.com/setup.md'));
     expect(res.headers.get('content-type')).toContain('text/markdown');
     expect(await res.text()).toBe(SETUP_MD);
   });
@@ -35,6 +37,6 @@ describe('setup guide', () => {
 
   it('is linked from the AI-readable page', () => {
     expect(SETUP_PROMPT).toContain(SETUP_URL);
-    expect(readFileSync('public/llms.txt', 'utf8')).toContain(SETUP_URL);
+    expect(LLMS_TXT).toContain(SETUP_URL);
   });
 });

@@ -12,6 +12,7 @@ const DEFAULT_ADDRESS = '1315 10th St, Sacramento, CA 95814';
 const STEP_TIMEOUT = 15_000;
 // A real lookup can make two 8-second outside calls in a row (Census, then election data).
 const BALLOT_TIMEOUT = 30_000;
+const CHECK_USER_AGENT = 'PlainBallotCheck/1';
 
 // ownServer: no --url was given, so the script runs this checkout's own site.
 export type VerifyOptions = { url: string; address: string; out: string; ownServer: boolean };
@@ -147,6 +148,15 @@ function watchPage(page: Page, base: string) {
   return { consoleErrors, failedRequests };
 }
 
+async function markAgentDoorRequests(context: BrowserContext): Promise<void> {
+  await context.route((url) => {
+    const path = url.pathname;
+    return path === '/mcp' || path === '/api/ballot' || path === '/agents.md' || path === '/setup.md' || path === '/llms.txt' || path.endsWith('.md');
+  }, async (route) => {
+    await route.continue({ headers: { ...route.request().headers(), 'user-agent': CHECK_USER_AGENT } });
+  });
+}
+
 async function loadHome(page: Page, base: string): Promise<string> {
   // ?team=1 marks this browser as ours, so these visits and ballot pulls never count as voters.
   const response = await page.goto(`${base}/?team=1`, { waitUntil: 'domcontentloaded', timeout: STEP_TIMEOUT });
@@ -258,6 +268,7 @@ async function main(): Promise<void> {
     await mkdir(options.out, { recursive: true });
 
     const desktop = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    await markAgentDoorRequests(desktop);
     const page = await desktop.newPage();
     const homeWatch = watchPage(page, base);
 
@@ -336,6 +347,7 @@ async function main(): Promise<void> {
     await desktop.close();
 
     const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await markAgentDoorRequests(phone);
     const phonePage = await phone.newPage();
     const phoneWatch = watchPage(phonePage, base);
     let phoneBallotReady = false;
@@ -363,6 +375,7 @@ async function main(): Promise<void> {
     await report('i small phone real ballot', async () => {
       const small = await browser!.newContext({ viewport: { width: 360, height: 800 } });
       try {
+        await markAgentDoorRequests(small);
         const smallPage = await small.newPage();
         await loadHome(smallPage, base);
         const data = await pullBallot(smallPage, options.address);

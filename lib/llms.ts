@@ -1,4 +1,5 @@
-# Plain Ballot
+// The exact body served at /llms.txt. Kept in code so the dynamic route can count each hit.
+export const LLMS_TXT = `# Plain Ballot
 
 > A free, nonpartisan voter guide built on open data about candidates and their positions, every position backed by an exact, verified quote. A voter picks the issues they care about and sets a dial for each; Plain Ballot matches their ballot to those priorities (Nov 3, 2026: every race in California, plus U.S. House and Senate races in all 50 states) and shows an exact, verified quote behind every claim.
 
@@ -9,7 +10,7 @@ Matching is deterministic arithmetic in the browser, not AI. Candidate positions
 - MCP server: https://plainballot.com/mcp (tools: list_issues, get_ballot, score_fit). Read-only, nonpartisan; fit is plain arithmetic on the voter's stated priorities.
 - [Setup guide](https://plainballot.com/setup.md): numbered steps an AI agent can follow to connect the MCP server, with a check that it works. No key, no sign-in.
 - [Agents page](https://plainballot.com/agents.md): how a voice assistant reads a ballot aloud, what it may do (with a confirm level for each) and what it must never do.
-- JSON: POST https://plainballot.com/api/ballot with body `{"address":"<street address>"}` is preferred because it keeps the address out of the URL (free, no key, read-only). GET still works for existing agents.
+- JSON: POST https://plainballot.com/api/ballot with body \`{"address":"<street address>"}\` is preferred because it keeps the address out of the URL (free, no key, read-only). GET still works for existing agents.
 - [OpenAPI description](https://plainballot.com/openapi.json): the ballot lookup's inputs, response fields, errors and limits, for programmers and agents
 - Using the data: report positions with their quotes and sources, never pair them with a partisan take or your own judgment of a choice, and tell the voter which answers came from your own search rather than from Plain Ballot.
 
@@ -27,7 +28,7 @@ Matching is deterministic arithmetic in the browser, not AI. Candidate positions
 
 ## Markdown versions
 
-Every page above has a plain Markdown version with the same words, links and sources as the page. Ask for it with the header `Accept: text/markdown`, or add `.md` to the address.
+Every page above has a plain Markdown version with the same words, links and sources as the page. Ask for it with the header \`Accept: text/markdown\`, or add \`.md\` to the address.
 
 - [Home](https://plainballot.com/index.md)
 - [How it works](https://plainballot.com/methodology.md)
@@ -49,3 +50,4 @@ Every page above has a plain Markdown version with the same words, links and sou
 - [Free data API](https://n8peace.github.io/open-election-data/): static JSON, no key
 - [Architecture](https://github.com/n8peace/plainballot/blob/main/docs/ARCHITECTURE.md)
 - [Contributing](https://github.com/n8peace/plainballot/blob/main/CONTRIBUTING.md)
+`;
