@@ -4,7 +4,16 @@ import { NextRequest } from 'next/server';
 const mocks = vi.hoisted(() => ({
   getBallot: vi.fn(async (address: string) => ({ address, contests: [] })),
   checkBotId: vi.fn(async () => ({ isBot: false })),
+  countAgentUse: vi.fn(),
 }));
+
+vi.mock('next/server', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('next/server')>();
+  return { ...actual, after: (callback: () => unknown) => callback() };
+});
+
+vi.mock('@/lib/agents', () => ({ countAgentUse: mocks.countAgentUse }));
+vi.mock('@/lib/share', () => ({ SITE_URL: 'https://plainballot.com' }));
 
 vi.mock('@/lib/ballot', () => ({
   BallotLookupError: class BallotLookupError extends Error {
@@ -48,6 +57,38 @@ describe('ballot route', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ address: 'sample', contests: [] });
     expect(mocks.getBallot).toHaveBeenCalledWith('sample');
+  });
+
+  it('never tracks GET because its URL carries the address', async () => {
+    const req = new NextRequest('https://plainballot.com/api/ballot?address=1315%2010th%20St', {
+      headers: { 'user-agent': 'Claude-User' },
+    });
+    await GET(req);
+    expect(mocks.countAgentUse).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Sec-Fetch-Site', { 'sec-fetch-site': 'same-origin' }],
+    ['site Origin', { origin: 'https://plainballot.com' }],
+  ])('does not count a request from our pages identified by %s', async (_name, headers) => {
+    const req = new Request('https://plainballot.com/api/ballot', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ address: '1315 10th St, Sacramento, CA 95814' }),
+    });
+    await POST(req);
+    expect(mocks.countAgentUse).not.toHaveBeenCalled();
+  });
+
+  it('counts a third-party API door once', async () => {
+    const req = new Request('https://plainballot.com/api/ballot', {
+      method: 'POST',
+      headers: { 'user-agent': 'Claude-User' },
+      body: JSON.stringify({ address: '1315 10th St, Sacramento, CA 95814' }),
+    });
+    await POST(req);
+    expect(mocks.countAgentUse).toHaveBeenCalledOnce();
+    expect(mocks.countAgentUse).toHaveBeenCalledWith('api', req);
   });
 
   it.each([

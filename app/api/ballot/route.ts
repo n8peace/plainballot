@@ -1,9 +1,22 @@
 import { checkBotId } from 'botid/server';
-import type { NextRequest } from 'next/server';
+import { after, type NextRequest } from 'next/server';
+import { countAgentUse } from '@/lib/agents';
 import { BallotLookupError, getBallot } from '@/lib/ballot';
 import { allow, clientIp } from '@/lib/ratelimit';
+import { SITE_URL } from '@/lib/share';
 
 export const maxDuration = 15;
+
+function countApiUse(req: Request) {
+  if (req.headers.get('sec-fetch-site')?.toLowerCase() === 'same-origin') return;
+  const origin = req.headers.get('origin');
+  if (origin) {
+    try {
+      if (new URL(origin).origin === new URL(SITE_URL).origin) return;
+    } catch { /* an invalid external Origin is not our site */ }
+  }
+  after(() => countAgentUse('api', req));
+}
 
 async function lookup(req: Request, address: string) {
   if (address.length < 5 || address.length > 200) {
@@ -25,6 +38,7 @@ async function lookup(req: Request, address: string) {
 }
 
 export async function GET(req: NextRequest) {
+  // The GET URL carries the address, so it is never counted.
   return lookup(req, req.nextUrl.searchParams.get('address')?.trim() ?? '');
 }
 
@@ -51,6 +65,7 @@ async function readSmallBody(req: Request): Promise<string | null> {
 }
 
 export async function POST(req: Request) {
+  countApiUse(req);
   let address = '';
   try {
     const text = await readSmallBody(req);

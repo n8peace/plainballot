@@ -1,9 +1,9 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CITABLE_PAGES, RELEASES, articleJsonLd } from '../lib/citable';
+import { LLMS_TXT } from '../lib/llms';
 import { SITE_URL } from '../lib/share';
 
-const llms = readFileSync('public/llms.txt', 'utf8');
 const sitemapSrc = readFileSync('app/sitemap.ts', 'utf8'); // imports '@/', which vitest can't resolve
 
 describe('citable pages', () => {
@@ -13,7 +13,7 @@ describe('citable pages', () => {
     it(`${page.path} has a page, a sitemap line and an llms.txt line`, () => {
       expect(existsSync(file)).toBe(true);
       expect(sitemapSrc).toContain(`url: \`${'${SITE_URL}'}${page.path}\``);
-      expect(llms).toContain(`(https://plainballot.com${page.path})`);
+      expect(LLMS_TXT).toContain(`(https://plainballot.com${page.path})`);
     });
 
     it(`${page.path} sets a canonical link and Article tags`, () => {

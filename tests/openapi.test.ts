@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { LLMS_TXT } from '../lib/llms';
 
 const spec = JSON.parse(readFileSync('public/openapi.json', 'utf8'));
 const route = readFileSync('app/api/ballot/route.ts', 'utf8');
@@ -39,6 +40,6 @@ describe('openapi.json', () => {
     }
   });
   it('is linked from the AI-readable page', () => {
-    expect(readFileSync('public/llms.txt', 'utf8')).toContain('https://plainballot.com/openapi.json');
+    expect(LLMS_TXT).toContain('https://plainballot.com/openapi.json');
   });
 });

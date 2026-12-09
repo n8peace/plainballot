@@ -1,12 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GET } from '../app/agents.md/route';
 import { AGENTS_MD, AGENTS_URL } from '../lib/agents-md';
+import { LLMS_TXT } from '../lib/llms';
 import { SETUP_MD, SETUP_URL } from '../lib/setup';
+
+vi.mock('next/server', () => ({ after: (callback: () => unknown) => callback() }));
 
 describe('agents page', () => {
   it('is served as markdown at /agents.md', async () => {
-    const res = GET();
+    const res = GET(new Request('https://plainballot.com/agents.md'));
     expect(res.headers.get('content-type')).toMatch(/^text\/markdown/);
     expect(await res.text()).toBe(AGENTS_MD);
     expect(AGENTS_URL).toBe('https://plainballot.com/agents.md');
@@ -34,6 +36,6 @@ describe('agents page', () => {
   });
 
   it('is listed for AI readers', () => {
-    expect(readFileSync('public/llms.txt', 'utf8')).toContain(AGENTS_URL);
+    expect(LLMS_TXT).toContain(AGENTS_URL);
   });
 });
