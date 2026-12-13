@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { FAMILY, FOOTER_LINKS, STUDIO } from '@/lib/studio';
+import { FAMILY, FOOTER_LINKS, STUDIO } from '../lib/studio';
+import { ANSWERS, VOTER_GUIDE_LINKS } from '../lib/answers';
 
 /** The footer links: site pages use Link, outside pages a plain anchor. */
 export function FooterLinks() {
@@ -22,5 +23,18 @@ export function StudioLines() {
       </p>
       <p className="pp-legal">© 2026 {STUDIO.name} · {STUDIO.address} · <a href={`mailto:${STUDIO.contact}`}>{STUDIO.contact}</a></p>
     </>
+  );
+}
+
+/** Plain links to every voter question page, so each is one click from any page with this footer. */
+export function VoterQuestions() {
+  return (
+    <nav aria-label="Voter questions" className="pp-questions">
+      <p>Voter questions</p>
+      <ul>
+        {ANSWERS.map((a) => <li key={a.slug}><Link href={`/${a.slug}`}>{a.q}</Link></li>)}
+        {VOTER_GUIDE_LINKS.map((l) => <li key={l.href}><Link href={l.href}>{l.label}</Link></li>)}
+      </ul>
+    </nav>
   );
 }

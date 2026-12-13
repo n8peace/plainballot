@@ -348,3 +348,8 @@
 .pp-elections .pp-state-choices a { font: inherit; color: inherit; }
 .pp-state-index { border-top: 1px solid var(--rule-strong); }
 .pp-edition-head .pp-meta + .pp-headline { margin-top: 16px; }
+.pp-questions { margin-bottom: 20px; }
+.pp-questions p { margin: 0 0 8px; color: var(--ink); }
+.pp-questions ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.pp-questions a { display: block; padding: 11px 0; min-height: 44px; box-sizing: border-box; text-decoration: none; }
+.pp-questions a:hover { text-decoration: underline; }

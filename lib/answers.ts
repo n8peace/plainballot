@@ -247,6 +247,12 @@ export const ANSWERS: Answer[] = [
   },
 ];
 
+/** Other plain guides that sit beside the answer pages in the footer list. */
+export const VOTER_GUIDE_LINKS = [
+  { label: 'How Plain Ballot is different', href: '/compare' },
+  { label: 'Ballot words', href: '/what-is' },
+];
+
 export function answer(slug: string): Answer | undefined {
   return ANSWERS.find((a) => a.slug === slug);
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { StudioLines } from './StudioFooter';
+import { StudioLines, VoterQuestions } from './StudioFooter';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Interpretation } from '@/lib/ai/interpret';
 import type { Importance, IssueId, Position } from '@/lib/issues';
@@ -290,7 +290,7 @@ export function BallotApp({ initialBallot, friend = null }: { initialBallot: Bal
           <span>Plain Ballot · Nonpartisan · Free</span>
           <span><a href={GITHUB_URL}>Open source</a> · <Link href="/methodology">Methodology</Link> · <Link href="/releases">Changelog</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link> · <a href="/.well-known/security.txt">Security</a> · <a href={`${GITHUB_URL}/issues`}>Report a problem</a></span>
         </footer>
-        <div className="studio"><StudioLines /></div>
+        <div className="studio"><VoterQuestions /><StudioLines /></div>
       </div>
       <div className={`askbar ${askStuck ? 'on' : ''}`} aria-hidden={!askStuck}>
         <span className="askbar-name">Plain Ballot <span>· free and open source</span></span>
