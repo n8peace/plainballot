@@ -15,7 +15,7 @@ import { LouieCard } from './LouieCard';
 import { ReportForm } from './ReportForm';
 import { WordsInput } from './WordsInput';
 import { BallotHero } from './BallotHero';
-import { FooterLinks, StudioLines } from './StudioFooter';
+import { FooterLinks, StudioLines, VoterQuestions } from './StudioFooter';
 import { issueById, ISSUES, type Importance, type IssueId, type Position } from '@/lib/issues';
 import { rank, score } from '@/lib/match';
 import { sampleSource } from '@/lib/ballot/sample';
@@ -198,6 +198,7 @@ export function Paper({ sample }: { sample: Ballot }) {
 
       <LouieCard />
       <footer className="pp-foot">
+        <VoterQuestions />
         <FooterLinks />
         <AgentSetup />
         <StudioLines />

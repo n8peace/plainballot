@@ -345,3 +345,4 @@ img{max-width:100%}
 /* Spelled out for screen readers everywhere, and visibly on phones where the column heading is hidden. */
 .fit-long{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:560px){.fit-long{position:static;width:auto;height:auto;overflow:visible;clip:auto}}
+.studio .pp-questions{margin-bottom:16px}.studio .pp-questions p{margin:0 0 6px;color:var(--ink-2)}.studio .pp-questions ul{list-style:none;margin:0;padding:0}.studio .pp-questions a{display:block;padding:11px 0;min-height:44px;box-sizing:border-box;text-decoration:none}.studio .pp-questions a:hover{text-decoration:underline}
