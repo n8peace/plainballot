@@ -256,6 +256,14 @@ details p{font-size:16px;color:var(--ink-2);margin:8px 0 0 16px}
 @media (max-width:640px){.ask{grid-template-columns:1fr;padding:18px 16px 20px}.ask-btns .btn{white-space:normal}}
 .studio{font-family:var(--sans);font-size:12px;color:var(--ink-3)}.studio p{margin:8px 0 0}.studio a{color:inherit}
 footer{margin-top:48px;border-top:3px double var(--rule-strong);padding-top:14px;font-family:var(--sans);font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pp-foot nav{flex:1 0 100%}
+.pp-footer-links{display:flex;flex-wrap:wrap;gap:0 24px}
+.pp-footer-links a,.pp-voter-questions a{display:inline-flex;align-items:center;min-height:44px}
+.pp-voter-questions{margin-top:8px}
+.pp-foot .pp-voter-questions h2{margin:0;font:inherit;font-weight:600;color:inherit}
+.pp-voter-questions ul{display:grid;grid-template-columns:1fr;list-style:none;margin:0;padding:0}
+.pp-foot .pp-voter-questions li{margin:0;font-size:inherit}
+@media (min-width:640px){.pp-voter-questions ul{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}}
 
 @media (prefers-reduced-motion:no-preference){
   .bar b{transition:width .35s ease}

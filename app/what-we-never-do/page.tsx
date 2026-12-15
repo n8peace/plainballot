@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { FooterLinks } from '@/components/StudioFooter';
 import { pageMetadata } from '@/lib/seo';
 import { articleJsonLd, citablePage } from '@/lib/citable';
 import { DATA_REPO_URL } from '@/lib/share';
@@ -27,6 +28,7 @@ export default function WhatWeNeverDo() {
         <li><b>We never hide a correction.</b> Anyone can report a claim with “Report a mistake”. Reports and fixes are public at <a href={DATA_REPO_URL}>Open Election Data</a>.</li>
       </ul>
       <p>How the research and checks work: <Link href="/methodology">How it works</Link>. What changed and when: <Link href="/releases">Release log</Link>.</p>
+      <footer className="pp-foot"><FooterLinks /></footer>
     </div>
   );
 }

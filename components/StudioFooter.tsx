@@ -1,13 +1,28 @@
 import Link from 'next/link';
-import { FAMILY, FOOTER_LINKS, STUDIO } from '@/lib/studio';
+import { ANSWERS } from '../lib/answers';
+import { FAMILY, FOOTER_LINKS, STUDIO } from '../lib/studio';
+
+const VOTER_PAGE_LINKS = [
+  { href: '/compare', label: 'How is Plain Ballot different from other voter guides?' },
+  { href: '/what-is', label: 'Ballot words, explained' },
+];
 
 /** The footer links: site pages use Link, outside pages a plain anchor. */
 export function FooterLinks() {
   return (
     <nav aria-label="About Plain Ballot">
-      {FOOTER_LINKS.map((l) => l.href.startsWith('/') && !l.href.startsWith('/.well-known')
-        ? <Link key={l.href} href={l.href}>{l.label}</Link>
-        : <a key={l.href} href={l.href}>{l.label}</a>)}
+      <div className="pp-footer-links">
+        {FOOTER_LINKS.map((l) => l.href.startsWith('/') && !l.href.startsWith('/.well-known')
+          ? <Link key={l.href} href={l.href}>{l.label}</Link>
+          : <a key={l.href} href={l.href}>{l.label}</a>)}
+      </div>
+      <section className="pp-voter-questions" aria-labelledby="voter-questions-heading">
+        <h2 id="voter-questions-heading">Voter questions</h2>
+        <ul>
+          {ANSWERS.map((a) => <li key={a.slug}><Link href={`/${a.slug}`}>{a.q}</Link></li>)}
+          {VOTER_PAGE_LINKS.map((l) => <li key={l.href}><Link href={l.href}>{l.label}</Link></li>)}
+        </ul>
+      </section>
     </nav>
   );
 }
