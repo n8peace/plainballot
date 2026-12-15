@@ -1,0 +1,21 @@
+const STORAGE_KEY = 'bi-last-visit';
+
+type DailyVisitName = 'Daily visit new' | 'Daily visit returning';
+
+type DailyVisitOptions = {
+  hostname: string;
+  storage: Pick<Storage, 'getItem' | 'setItem'>;
+  send: (name: DailyVisitName) => void;
+  today: string;
+};
+
+/** Counts at most one visit per local date on Plain Ballot's production hosts. */
+export function countDailyVisit({ hostname, storage, send, today }: DailyVisitOptions) {
+  try {
+    if (hostname !== 'plainballot.com' && hostname !== 'www.plainballot.com') return;
+    const lastVisit = storage.getItem(STORAGE_KEY);
+    if (lastVisit === today) return;
+    send(lastVisit ? 'Daily visit returning' : 'Daily visit new');
+    storage.setItem(STORAGE_KEY, today);
+  } catch { /* blocked storage or analytics never breaks the page */ }
+}
