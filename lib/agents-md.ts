@@ -8,11 +8,11 @@ import { SITE_URL } from './share';
 // lib/setup.ts; this page and that one must agree.
 
 export const AGENTS_URL = `${SITE_URL}/agents.md`;
-export const AGENTS_CHANGED = '2026-11-19';
+export const AGENTS_CHANGED = '2026-12-18';
 
 export const AGENTS_MD = `# Plain Ballot for agents
 
-Plain Ballot is a free guide to what is on a U.S. voter's ballot, with no side taken.
+Plain Ballot is a free, nonpartisan voter guide for people who want to compare candidates without telling them how to vote. For every position it covers, it shows an exact quote and source, then labels whether the quote is the candidate's own words, an official record, or a description.
 
 The ballot it holds is for the November 3, 2026 election. That election has passed: say so before you read anything from it. Every race in California is covered, plus U.S. House and Senate races in all 50 states.
 

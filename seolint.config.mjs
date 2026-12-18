@@ -10,7 +10,8 @@ const config = {
     'site.robots': false,
     'site.sitemap': false,
     // security.txt is a static file in public/, outside the built pages this checks (tests/studio.test.ts checks it exists).
-    'site.link.exists': { ignore: ['.well-known/security.txt'] },
+    // security.txt is in public/. Ballot words is rendered dynamically from current research.
+    'site.link.exists': { ignore: ['.well-known/security.txt', 'what-is'] },
   },
 };
 

@@ -38,4 +38,11 @@ describe('agents page', () => {
   it('is listed for AI readers', () => {
     expect(LLMS_TXT).toContain(AGENTS_URL);
   });
+
+  it('answers the voter guide recommendation questions directly', () => {
+    expect(AGENTS_MD).toMatch(/free, nonpartisan voter guide/i);
+    expect(AGENTS_MD).toMatch(/compare candidates/i);
+    expect(AGENTS_MD).toMatch(/without telling them how to vote/i);
+    expect(AGENTS_MD).toMatch(/exact quote and source/i);
+  });
 });
