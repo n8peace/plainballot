@@ -3,7 +3,6 @@ import { SiteAnalytics } from '@/components/SiteAnalytics';
 import type { Metadata, Viewport } from 'next';
 import { Libre_Franklin, Newsreader } from 'next/font/google';
 import { SITE_DESCRIPTION } from '@/lib/seo';
-import { SITE_URL } from '@/lib/share';
 import { THEME_SCRIPT } from '@/lib/theme';
 import './globals.css';
 
@@ -13,7 +12,8 @@ const franklin = Libre_Franklin({ variable: '--font-franklin', subsets: ['latin'
 const description = SITE_DESCRIPTION;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  // Canonical and social URLs always identify the public site, including local builds.
+  metadataBase: new URL('https://plainballot.com'),
   title: 'Plain Ballot',
   description,
   openGraph: { title: 'Plain Ballot', description, siteName: 'Plain Ballot', type: 'website' },
