@@ -1,7 +1,8 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ANSWERS, STATE_OFFICES } from '../lib/answers';
+import { ANSWERS, STATE_OFFICES, answerDescription, answerJsonLd, answerTitle } from '../lib/answers';
+import { pageMetadata, searchDescription, searchTitle } from '../lib/seo';
 
 // Voter question pages: evergreen, nonpartisan, every source named.
 const text = (a: (typeof ANSWERS)[number]) => [a.q, a.answer, ...a.body.flatMap((s) => [s.h, ...s.p]), ...a.sources.map((s) => s.what)].join('\n');
@@ -45,16 +46,51 @@ describe('answer pages', () => {
 });
 
 describe('answer page search tags', () => {
-  it('fit the search limits', async () => {
-    const { answerTitle, answerDescription } = await import('../lib/answers');
+  it('gives only the voting-booth notes page its search-specific copy', () => {
+    const slug = 'bring-notes-into-the-voting-booth';
+    const title = 'Can you bring notes into the voting booth? USA.gov says yes';
+    const description = 'USA.gov says you can bring notes, a voter guide, or a sample ballot. Some polling places restrict cell phones, so bring paper and check with your local office.';
+    const a = ANSWERS.find((candidate) => candidate.slug === slug)!;
+
+    expect(a.q).toBe('Can I bring notes or a sample ballot into the voting booth?');
+    expect(a.answer).toBe("Rules on bringing notes into the voting booth differ by state and polling place, so check your state's official election office before you go. USA.gov says you can bring notes, a voter guide or a sample ballot, that some polling places restrict cell phones, and to check the rules with your local election office.");
+    expect(answerTitle(a)).toBe(title);
+    expect(answerDescription(a)).toBe(description);
+
+    const metadata = pageMetadata({ title: answerTitle(a), description: answerDescription(a), path: `/${slug}` });
+    expect(metadata).toMatchObject({
+      title,
+      description,
+      alternates: { canonical: `/${slug}` },
+      openGraph: { title, description, url: `/${slug}` },
+      twitter: { title, description },
+    });
+    expect(answerJsonLd(a, undefined)).toMatchObject({
+      name: title,
+      description,
+      mainEntity: { name: a.q, acceptedAnswer: { text: a.answer } },
+    });
+
+    for (const other of ANSWERS.filter((candidate) => candidate.slug !== slug)) {
+      expect(other.title).toBeUndefined();
+      expect(other.description).toBeUndefined();
+      expect(answerTitle(other)).toBe(searchTitle(other.q));
+      expect(answerDescription(other)).toBe(searchDescription(other.answer));
+      expect(answerJsonLd(other, undefined)).toMatchObject({ name: other.q, description: other.answer });
+    }
+  });
+
+  it('fit the search limits', () => {
     for (const a of ANSWERS) {
       expect(answerTitle(a).length).toBeLessThanOrEqual(60);
       const d = answerDescription(a);
       expect(d.length).toBeGreaterThan(50);
       expect(d.length).toBeLessThanOrEqual(160);
       // Whole sentences from the start of the answer, never cut inside "U.S." or "USA.gov".
-      expect(a.answer.startsWith(d)).toBe(true);
-      expect(d).not.toMatch(/\b(U\.|U\.S\.|USA\.)$/);
+      if (!a.description) {
+        expect(a.answer.startsWith(d)).toBe(true);
+        expect(d).not.toMatch(/\b(U\.|U\.S\.|USA\.)$/);
+      }
     }
   });
 });
