@@ -13,8 +13,12 @@ export type Answer = {
   slug: string;
   /** The question, word for word as a voter asks it. */
   q: string;
-  /** Plain-words answer: the page's opening and its search description. */
+  /** Plain-words answer shown at the top of the page. */
   answer: string;
+  /** Optional search title that leaves the on-page question unchanged. */
+  title?: string;
+  /** Optional search description that leaves the on-page answer unchanged. */
+  description?: string;
   body: { h: string; p: string[] }[];
   /** Where to look, each named. */
   sources: Source[];
@@ -213,6 +217,8 @@ export const ANSWERS: Answer[] = [
     slug: 'bring-notes-into-the-voting-booth',
     q: 'Can I bring notes or a sample ballot into the voting booth?',
     answer: "Rules on bringing notes into the voting booth differ by state and polling place, so check your state's official election office before you go. USA.gov says you can bring notes, a voter guide or a sample ballot, that some polling places restrict cell phones, and to check the rules with your local election office.",
+    title: 'Can you bring notes into the voting booth? USA.gov says yes',
+    description: 'USA.gov says you can bring notes, a voter guide, or a sample ballot. Some polling places restrict cell phones, so bring paper and check with your local office.',
     body: [
       { h: 'What USA.gov says', p: [
         'USA.gov says you can bring your notes, a voter’s guide or a sample ballot into the voting booth, so you don’t have to memorize your choices. It adds that some polling places restrict cell phone use, so bring paper copies, and to check the rules with your local election office before you go.',
@@ -252,8 +258,8 @@ export function answer(slug: string): Answer | undefined {
 }
 
 /** Search title and description for an answer page (limits in lib/seo.ts). */
-export const answerTitle = (a: Answer) => searchTitle(a.q);
-export const answerDescription = (a: Answer) => searchDescription(a.answer);
+export const answerTitle = (a: Answer) => a.title ?? searchTitle(a.q);
+export const answerDescription = (a: Answer) => a.description ?? searchDescription(a.answer);
 
 export const answerUrl = (slug: string) => `${SITE_URL}/${slug}`;
 
@@ -264,8 +270,8 @@ export function answerJsonLd(a: Answer, updated: string | undefined) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
-    name: a.q,
-    description: a.answer,
+    name: a.title ?? a.q,
+    description: a.description ?? a.answer,
     url: answerUrl(a.slug),
     inLanguage: 'en-US',
     ...(updated ? { dateModified: updated } : {}),
