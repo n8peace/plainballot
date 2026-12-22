@@ -46,7 +46,7 @@ describe('answer pages', () => {
 });
 
 describe('answer page search tags', () => {
-  it('gives only the voting-booth notes page its search-specific copy', () => {
+  it('gives the voting-booth notes page its search-specific copy', () => {
     const slug = 'bring-notes-into-the-voting-booth';
     const title = 'Can you bring notes into the voting booth? USA.gov says yes';
     const description = 'USA.gov says you can bring notes, a voter guide, or a sample ballot. Some polling places restrict cell phones, so bring paper and check with your local office.';
@@ -70,8 +70,42 @@ describe('answer page search tags', () => {
       description,
       mainEntity: { name: a.q, acceptedAnswer: { text: a.answer } },
     });
+  });
 
-    for (const other of ANSWERS.filter((candidate) => candidate.slug !== slug)) {
+  it("gives the candidate positions page its search-specific copy", () => {
+    const slug = 'how-to-look-up-a-candidates-positions';
+    const title = "How to look up a candidate's positions: 4 places to check";
+    const description = "Check the candidate's website, debates, interviews, and answers on Vote411 or Vote Smart. For officeholders, look up their votes. Always check the date.";
+    const a = ANSWERS.find((candidate) => candidate.slug === slug)!;
+
+    expect(a.q).toBe("How do I look up a candidate's positions?");
+    expect(a.answer).toBe("Look for what the candidate has said in their own words: their campaign website, debates and forums, interviews and answers to nonpartisan questionnaires. For officeholders, their votes show what they did. Check the date and the source of every position you find.");
+    expect(answerTitle(a)).toBe(title);
+    expect(answerDescription(a)).toBe(description);
+
+    const metadata = pageMetadata({ title: answerTitle(a), description: answerDescription(a), path: `/${slug}` });
+    expect(metadata).toMatchObject({
+      title,
+      description,
+      alternates: { canonical: `/${slug}` },
+      openGraph: { title, description, url: `/${slug}` },
+      twitter: { title, description },
+    });
+    expect(answerJsonLd(a, undefined)).toMatchObject({
+      name: title,
+      description,
+      mainEntity: { name: a.q, acceptedAnswer: { text: a.answer } },
+    });
+  });
+
+  it('leaves every other answer page on its default search copy', () => {
+    const searchSpecificSlugs = [
+      'bring-notes-into-the-voting-booth',
+      'how-to-look-up-a-candidates-positions',
+    ];
+    expect(new Set(ANSWERS.filter((candidate) => candidate.title || candidate.description).map((candidate) => candidate.slug))).toEqual(new Set(searchSpecificSlugs));
+
+    for (const other of ANSWERS.filter((candidate) => !searchSpecificSlugs.includes(candidate.slug))) {
       expect(other.title).toBeUndefined();
       expect(other.description).toBeUndefined();
       expect(answerTitle(other)).toBe(searchTitle(other.q));

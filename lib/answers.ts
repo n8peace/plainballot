@@ -113,6 +113,8 @@ export const ANSWERS: Answer[] = [
     slug: 'how-to-look-up-a-candidates-positions',
     q: "How do I look up a candidate's positions?",
     answer: "Look for what the candidate has said in their own words: their campaign website, debates and forums, interviews and answers to nonpartisan questionnaires. For officeholders, their votes show what they did. Check the date and the source of every position you find.",
+    title: "How to look up a candidate's positions: 4 places to check",
+    description: "Check the candidate's website, debates, interviews, and answers on Vote411 or Vote Smart. For officeholders, look up their votes. Always check the date.",
     body: [
       { h: 'Where candidates state positions', p: [
         'Most campaigns list their positions on an issues page. Debates and candidate forums show candidates answering the same questions. Vote411 and Vote Smart send candidates in the races they cover the same questions and post the answers they get.',
