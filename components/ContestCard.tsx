@@ -210,8 +210,8 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
             const held = ranked.find((r) => r.choice.id === c.id)!.score.held;
             return held.length > 0 && (
               <p key={c.id} className="missing">
-                <b>{c.name} on {AND.format(held.map(lower))}:</b> {HELD_LABEL} This doesn’t count for or against {c.name}.
-                {held.map((id) => <span key={id}> <a href={c.held![id]!.sourceUrl} target="_blank" rel="noopener noreferrer">Original source for {lower(id)}</a></span>)}
+                <b>{c.name} on {AND.format(held.map(lower))}:</b> {HELD_LABEL} This doesn’t count for or against {contest.kind === 'measure' ? 'either side' : c.name}.
+                {held.filter((id) => c.held![id]!.sourceUrl).map((id) => <span key={id}> <a href={c.held![id]!.sourceUrl} target="_blank" rel="noopener noreferrer">Original source for {lower(id)}</a></span>)}
               </p>
             );
           })}

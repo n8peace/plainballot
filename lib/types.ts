@@ -29,8 +29,8 @@ export const VOICE_LABEL: Record<Voice, string> = {
  */
 export interface Held {
   reason: 'source-changed';
-  /** The page the quote came from. */
-  sourceUrl: string;
+  /** The page the quote came from. Absent when the data's hold could not be read in full. */
+  sourceUrl?: string;
 }
 
 /** Shown in place of a held position. It says what happened to the page, and nothing about the candidate. */
@@ -47,6 +47,8 @@ export interface Choice {
   stances: Partial<Record<IssueId, Stance>>;
   /** Issues whose position is held. Never also in `stances`. Absent when nothing is held. */
   held?: Partial<Record<IssueId, Held>>;
+  /** The data holds a position here without naming a known issue, so this race shows no match at all. */
+  holdUnclear?: true;
 }
 
 export interface Fact {

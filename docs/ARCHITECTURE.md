@@ -55,10 +55,17 @@ When a quote is no longer on its source page, the research data can take the pos
 ```
 
 - `held` is optional. Leave it out when nothing is held; data without it works as it always has.
-- `reason` is always `"source-changed"`. Any other value, a missing `sourceUrl`, or an unknown issue id makes the site skip the whole contest, as a bad stance does.
-- `sourceUrl` is the address the position had. Don't add the side, the claim or the quote.
+- `reason` is always `"source-changed"`.
+- `sourceUrl` is the address the position had, and must start with `http://` or `https://`. Don't add the side, the claim or the quote.
 - Move the issue out of `stances` when you hold it, and back when the quote returns. If an issue is in both, held wins and the position is dropped on load.
 - Keep the issue in the contest's `issues` list, or the site has no row to show the label on.
+
+**A bad hold must not be published.** The research repo's build should stop with an error on an unknown `reason`, a missing or non-web `sourceUrl`, or an unknown issue id. If one gets through anyway, the site logs it and keeps the race and every candidate:
+
+- Bad `reason` or `sourceUrl`: the issue is still held, with the label and no link.
+- Unknown issue id, or a `held` that isn't an object: we can't tell which position is held. The race shows no match to anyone, and each issue where that candidate has no position shows the held label, because any of them could be the held one.
+
+Race pages (`/r/...`) are cached for 24 hours, so an old quote can stay on one for up to a day after its hold is published.
 
 The site shows "Source changed. We are rechecking this." with a link to the original source ([lib/types.ts](../lib/types.ts), `HELD_LABEL`). A held position is never scored. If it is on an issue the voter set, nobody in that race gets a fit, a leader or a pick, and the race says "No best match shown. We are rechecking a source in this race." (`rechecking` in [lib/match.ts](../lib/match.ts)). AI assistants get it as `held`, apart from `positions`.
 

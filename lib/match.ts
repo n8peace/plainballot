@@ -20,9 +20,9 @@ export const weightFor = (prefs: Prefs): WeightFn => (id) =>
 
 const userPos = (prefs: Prefs, id: IssueId) => prefs.pos[id] ?? 0;
 
-/** True when any choice in the contest has a held position on an issue the voter is matched on. */
+/** True when any choice in the contest has a held position on an issue the voter is matched on, or a hold we can't place. */
 export const rechecking = (contest: Contest, prefs: Prefs, w: WeightFn = weightFor(prefs)): boolean =>
-  contest.issues.some((id) => w(id) > 0 && contest.choices.some((ch) => ch.held?.[id]));
+  contest.issues.some((id) => w(id) > 0 && contest.choices.some((ch) => ch.held?.[id] || ch.holdUnclear));
 
 export interface Score {
   /** Null when there is nothing to compare, and for every choice while the contest is being rechecked. */
@@ -92,8 +92,10 @@ export function explain(contest: Contest, prefs: Prefs, ranked: Ranked[]): Expla
   }
 
   let counterFlips = false;
-  if (counter) {
-    const flip: WeightFn = (id) => (!prefs.sel.includes(id) ? 0 : id === counter ? 3 : 1);
+  if (counter && !rechecking(contest, prefs)) {
+    // A held issue the voter set no side on stays out of the what-if, as it stays out of the match.
+    const isHeld = (id: IssueId) => contest.choices.some((ch) => ch.held?.[id]);
+    const flip: WeightFn = (id) => (!prefs.sel.includes(id) || isHeld(id) ? 0 : id === counter ? 3 : 1);
     const a = score(win.choice, contest, prefs, flip).match ?? 0;
     const b = score(run.choice, contest, prefs, flip).match ?? 0;
     counterFlips = b >= a;

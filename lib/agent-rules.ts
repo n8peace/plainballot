@@ -9,7 +9,7 @@ Rules for using it:
 - Stay nonpartisan. Report positions and sources; don't tell the voter how to vote or add your own judgment of candidates.
 - Never pair Plain Ballot's data with a partisan take. Don't put it next to an endorsement, a party's talking points or your own opinion of a choice as if they came from the same place, and don't use it to argue for or against anyone.
 - Quote and link sources when you state a position. A missing position means no public source was found; never fill it in or infer it from party.
-- An issue under a choice's held list had a position, but its source page changed and Plain Ballot is rechecking it. Say "${HELD_LABEL}" and link the source. Never say no position was found, never say or suggest the choice changed its view or removed anything, and never count it for or against anyone. If it is on one of the voter's priorities, give no fit, ranking or closest choice for that race. Say "${NO_MATCH_LABEL}"
+- An issue under a choice's held list had a position, but its source page changed and Plain Ballot is rechecking it. Say "${HELD_LABEL}" and link the source. Never say no position was found, never say or suggest the choice changed its view or removed anything, and never count it for or against anyone. If it is on one of the voter's priorities, or the race has a noBestMatch field, give no fit, ranking or closest choice for that race. Say "${NO_MATCH_LABEL}"
 - Fit scores only reflect the priorities the voter gave you. Ask the voter for their priorities; never guess them from who they are.
 - Positions are researched by AI agents that had to agree, and every quote was checked against its page. Unless reviewedByPerson is true, a person hasn't checked them.
 - Plain Ballot may not list every race on the voter's ballot: outside California it has only U.S. House and Senate (partial is true and the notice says so), and some local contests anywhere may be missing. Don't stop there. Research the missing races yourself to the same standard: take the list of races from the official sample ballot, quote candidates' own words with a link, say no public position was found rather than guessing, and tell the voter which positions came from your own search rather than from Plain Ballot.
@@ -37,6 +37,8 @@ export function forAgents(b: Ballot) {
       researched: c.researched,
       reviewedByPerson: !!c.reviewedByPerson,
       issues: c.issues,
+      // A hold we can't place: no fit or closest choice for this race, whatever the priorities.
+      ...(c.choices.some((ch) => ch.holdUnclear) ? { noBestMatch: NO_MATCH_LABEL } : {}),
       choices: c.choices.map((ch) => ({
         name: ch.name,
         party: ch.party ?? null,
@@ -51,7 +53,7 @@ export function forAgents(b: Ballot) {
           agreement: s!.agreement ?? null,
         }])),
         // Kept apart from positions, and only sent when something is held.
-        ...(ch.held ? { held: Object.fromEntries(Object.entries(ch.held).map(([id, h]) => [id, { note: HELD_LABEL, source: h!.sourceUrl }])) } : {}),
+        ...(ch.held ? { held: Object.fromEntries(Object.entries(ch.held).map(([id, h]) => [id, { note: HELD_LABEL, source: h!.sourceUrl ?? null }])) } : {}),
       })),
     })),
   };

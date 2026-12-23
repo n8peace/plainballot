@@ -354,7 +354,7 @@ export function RaceStory({ contest, prefs, showParty, sample, showAllQuotes = f
                   // The name inside each cell shows only on phones, where each choice gets its own line.
                   const who = <span className="pp-who">{choice.name}</span>;
                   const held = choice.held?.[id];
-                  if (held) return <div key={choice.id} role="cell" className="pp-cell none held">{who}<span>{HELD_LABEL} <a href={held.sourceUrl} target="_blank" rel="noopener noreferrer">Original source: {sourceLabel(held.sourceUrl)}</a></span></div>;
+                  if (held) return <div key={choice.id} role="cell" className="pp-cell none held">{who}<span>{HELD_LABEL}{held.sourceUrl && <> <a href={held.sourceUrl} target="_blank" rel="noopener noreferrer">Original source: {sourceLabel(held.sourceUrl)}</a></>}</span></div>;
                   if (!s) return <div key={choice.id} role="cell" className="pp-cell none">{who}<span>No public position found</span></div>;
                   const side = sideOf(id, s);
                   const position = side.strong ? <><span className="pp-strong">Strongly</span> for {side.label.toLowerCase()}</> : side.label;

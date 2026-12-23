@@ -1,11 +1,14 @@
 import { z } from 'zod';
 import { ISSUE_IDS, NEITHER, issueById, toPosition, type IssueId, type Position } from '../issues';
-import type { Contest, Voice } from '../types';
+import type { Choice, Contest, Voice } from '../types';
 import { allContests, contestsForDivision, type RawContest } from './data';
 
 // Researched positions come from Open Election Data, the open research repo
 // (see ./data.ts). They publish once independent agents agree and every quote
 // verifies; `reviewed: true` marks contests a person has also checked (shown to voters).
+
+// Links a voter can tap: web pages only, never javascript:, data: or mailto:.
+const WebUrl = z.url({ protocol: /^https?$/ });
 
 // In the files, a stance names its side in words (the dial's short label), so a
 // person writing or reviewing research can't put someone on the wrong end by
@@ -15,7 +18,7 @@ const StanceSchema = z.object({
   strength: z.enum(['lean', 'strong']),
   text: z.string().min(10).max(240),
   quote: z.string().min(12),
-  sourceUrl: z.url(),
+  sourceUrl: WebUrl,
   /** Whose words the quote is (own, record, reported), only when independent checks agreed. */
   voice: z.enum(['own', 'record', 'reported']).optional(),
   /** How many independent research agents agreed, e.g. "3/3" or "7/10". */
@@ -38,7 +41,34 @@ const StancesSchema = z.partialRecord(z.enum(ISSUE_IDS), StanceSchema).transform
 });
 
 // A position taken down because its quote left its source page. It has no side, claim or quote.
-const HeldSchema = z.object({ reason: z.literal('source-changed'), sourceUrl: z.url() });
+const HeldSchema = z.object({ reason: z.literal('source-changed'), sourceUrl: WebUrl });
+const isIssue = (id: string): id is IssueId => (ISSUE_IDS as readonly string[]).includes(id);
+
+/**
+ * Reads one choice's holds. A bad hold never removes the race: the issue is still held, without a
+ * link, and a hold that names no known issue marks the choice `holdUnclear`. Both are logged.
+ */
+function readHeld(raw: unknown, name: string): Pick<Choice, 'held' | 'holdUnclear'> {
+  if (raw === undefined || raw === null) return {};
+  const warn = (what: string) => console.warn(`Bad hold for ${name}: ${what}. The race shows no match for it.`);
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    warn('held is not an object keyed by issue');
+    return { holdUnclear: true };
+  }
+  const held: NonNullable<Choice['held']> = {};
+  let unclear = false;
+  for (const [id, h] of Object.entries(raw)) {
+    if (!isIssue(id)) {
+      warn(`"${id}" is not an issue`);
+      unclear = true;
+      continue;
+    }
+    const p = HeldSchema.safeParse(h);
+    if (!p.success) warn(`${id} needs reason "source-changed" and an http or https sourceUrl`);
+    held[id] = p.success ? p.data : { reason: 'source-changed' };
+  }
+  return { ...(Object.keys(held).length ? { held } : {}), ...(unclear ? { holdUnclear: true as const } : {}) };
+}
 
 export const PositionsFileSchema = z.object({
   office: z.string(),
@@ -55,8 +85,8 @@ export const PositionsFileSchema = z.object({
       party: z.string().optional(),
       stances: StancesSchema,
       /** Positions being rechecked, by issue. See "Held positions" in docs/ARCHITECTURE.md. */
-      held: z.partialRecord(z.enum(ISSUE_IDS), HeldSchema).optional(),
-    }),
+      held: z.unknown().optional(),
+    }).transform(({ held, ...ch }) => ({ ...ch, ...readHeld(held, ch.name) })),
   ),
   sources: z.string().optional(),
   /** federal | statewide | legislature | measures, added by the research API. */
@@ -118,6 +148,13 @@ export async function contestsForDivisions(keys: string[], opts: { level?: strin
   return files.map((f) => fileToContest(f));
 }
 
+/** A choice's holds. When one is unclear, every gap may be the held position, so none is called "not found". */
+function heldFor(f: PositionsFile, ch: PositionsFile['choices'][number]): Pick<Choice, 'held' | 'holdUnclear'> {
+  if (!ch.holdUnclear) return ch.held ? { held: ch.held } : {};
+  const gaps = f.issues.filter((id) => !ch.stances[id]).map((id) => [id, { reason: 'source-changed' as const }]);
+  return { held: { ...Object.fromEntries(gaps), ...ch.held }, holdUnclear: true };
+}
+
 export function fileToContest(f: PositionsFile): Contest {
   const measure = f.kind === 'measure';
   return {
@@ -140,7 +177,7 @@ export function fileToContest(f: PositionsFile): Contest {
         // Held wins: if a file lists an issue both ways, the position is never shown or scored.
         Object.entries(ch.stances).filter(([id, s]) => s && !ch.held?.[id as IssueId]).map(([id, s]) => [id, { pos: s!.pos, text: s!.text, quote: s!.quote, sourceUrl: s!.sourceUrl, voice: s!.voice, agreement: s!.agreement }]),
       ),
-      ...(ch.held && Object.keys(ch.held).length ? { held: ch.held } : {}),
+      ...heldFor(f, ch),
     })),
   };
 }

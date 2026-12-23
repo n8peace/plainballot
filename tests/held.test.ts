@@ -1,12 +1,12 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ContestCard } from '../components/ContestCard';
 import { RaceStory } from '../components/Paper';
 import { forAgents, RULES } from '../lib/agent-rules';
 import { AGENTS_MD } from '../lib/agents-md';
 import { fileToContest, PositionsFileSchema } from '../lib/ballot/positions';
-import { picksFor, rank, score } from '../lib/match';
+import { explain, picksFor, rank, score } from '../lib/match';
 import { picksText } from '../lib/share';
 import { HELD_LABEL, NO_MATCH_LABEL, type Ballot, type Contest, type Prefs } from '../lib/types';
 
@@ -29,6 +29,8 @@ const HELD = { name: 'Held Person', stances: {}, held };
 const NONE = { name: 'Blank Person', stances: {} };
 const FULL = { name: 'Quoted Person', stances: { housing: yes } };
 
+afterEach(() => { vi.restoreAllMocks(); });
+
 describe('loading a held position', () => {
   it('keeps the reason and source, and no side or quote', () => {
     expect(load(HELD).choices[0]).toEqual({ id: 'held-person', name: 'Held Person', party: undefined, stances: {}, held });
@@ -43,11 +45,55 @@ describe('loading a held position', () => {
     expect(ch.stances).toEqual({});
     expect(ch.held).toEqual(held);
   });
+});
 
-  it('refuses a reason the label would not be true for, or a hold with no source', () => {
-    for (const bad of [{ reason: 'other', sourceUrl: URL_HELD }, { reason: 'source-changed' }]) {
-      expect(PositionsFileSchema.safeParse(file([{ ...HELD, held: { housing: bad } }])).success).toBe(false);
+describe('links', () => {
+  it.each(['javascript:alert(1)', 'data:text/html,x', 'mailto:a@example.com', 'ftp://example.com/a', 'not a link'])('never accepts %s as a source', (sourceUrl) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(PositionsFileSchema.safeParse(file([{ name: 'A', stances: { housing: { ...yes, sourceUrl } } }])).success).toBe(false);
+    const c = load({ ...HELD, held: { housing: { reason: 'source-changed', sourceUrl } } });
+    expect(c.choices[0].held).toEqual({ housing: { reason: 'source-changed' } });
+    expect(paper(c)).not.toContain(sourceUrl);
+  });
+
+  it.each(['http://example.com/a', 'https://example.com/a'])('accepts %s', (sourceUrl) => {
+    expect(PositionsFileSchema.safeParse(file([{ name: 'A', stances: { housing: { ...yes, sourceUrl } } }])).success).toBe(true);
+  });
+});
+
+describe('a bad hold', () => {
+  const voter: Prefs = { sel: ['tax'], pos: { tax: 2 }, imp: {} };
+  const tax = { ...yes, toward: 'lower taxes' };
+  const good = held.housing;
+
+  it.each([
+    ['unknown reason', { tax: { ...good, reason: 'other' } }],
+    ['missing link', { tax: { reason: 'source-changed' } }],
+    ['bad link', { tax: { ...good, sourceUrl: 'javascript:alert(1)' } }],
+    ['empty entry', { tax: null }],
+    ['unknown issue', { taxs: good }],
+    ['not an object', ['tax']],
+  ])('keeps the race, holds the issue with no link, shows no match, and is logged: %s', (_, bad) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const c = load({ name: 'Ann A', stances: {}, held: bad }, { name: 'Bob B', stances: { tax } });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Bad hold for Ann A'));
+    expect(c.choices.map((ch) => ch.name)).toEqual(['Ann A', 'Bob B']);
+    expect(c.choices[0].held?.tax).toEqual({ reason: 'source-changed' });
+    expect(rank(c, voter).map((r) => r.score.match)).toEqual([null, null]);
+    expect(picksFor([c], voter)[0]).toMatchObject({ pick: null, rechecking: true });
+    for (const html of [paper(c, voter), card(c, voter)]) {
+      expect(html).toContain(HELD_LABEL);
+      expect(html).toContain(NO_MATCH_LABEL);
+      expect(html).not.toMatch(/% fit|Original source|javascript:/);
     }
+  });
+
+  it('shows no match when the issue is unknown, even if every position is present', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const c = load({ name: 'Ann A', stances: { tax }, held: { taxs: good } }, { name: 'Bob B', stances: { tax } });
+    expect(rank(c, voter).map((r) => r.score.match)).toEqual([null, null]);
+    const ballot = { electionName: 'x', electionDate: '2026-11-03', place: '', sample: false, contests: [c] } as Ballot;
+    expect(forAgents(ballot).contests[0].noBestMatch).toBe(NO_MATCH_LABEL);
   });
 });
 
@@ -134,6 +180,24 @@ describe('a held position and the match', () => {
   it('is listed apart from issues with no position', () => {
     const c = load(HELD);
     expect(score(c.choices[0], c, voter)).toMatchObject({ held: ['housing'], missing: ['tax'] });
+  });
+
+  it('does not claim a result would flip because of a hold on an issue with no side set', () => {
+    // Bob is closer on taxes, but not by enough to win even as the top priority.
+    const s = (toward: string, strength: string) => ({ ...yes, toward, strength });
+    const bob = { name: 'Bob B', stances: { tax: s('lower taxes', 'strong'), housing: s('slower growth', 'strong') } };
+    const ann = { tax: s('lower taxes', 'lean'), housing: s('building more housing', 'strong') };
+    const mk = (hold?: object) => fileToContest(PositionsFileSchema.parse({ ...file([{ name: 'Ann A', stances: ann, held: hold }, bob]), issues: ['housing', 'tax', 'schools'] }));
+    const prefs: Prefs = { sel: ['housing', 'tax', 'schools'], pos: { housing: 2, tax: -2 }, imp: {} };
+    for (const c of [mk(), mk({ schools: held.housing })]) {
+      expect(explain(c, prefs, rank(c, prefs))).toMatchObject({ decisive: 'housing', counter: 'tax', counterFlips: false });
+    }
+  });
+
+  it('says "either side" on a measure', () => {
+    const c = fileToContest(PositionsFileSchema.parse({ ...file([{ name: 'Yes', stances: {}, held }, { name: 'No', stances: { housing: no } }]), kind: 'measure' }));
+    expect(card(c, voter)).toContain('for or against either side.');
+    expect(card(c, voter)).not.toMatch(/for or against (Yes|No)/);
   });
 
   it('leaves a race with a missing position, and no hold, as it was', () => {
