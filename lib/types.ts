@@ -23,12 +23,32 @@ export const VOICE_LABEL: Record<Voice, string> = {
   reported: 'A description, not their words',
 };
 
+/**
+ * A position we took down because its quote is no longer on its source page. It carries no
+ * side and no quote, so nothing can score or repeat it. See "Held positions" in docs/ARCHITECTURE.md.
+ */
+export interface Held {
+  reason: 'source-changed';
+  /** The page the quote came from. Absent when the data's hold could not be read in full. */
+  sourceUrl?: string;
+}
+
+/** Shown in place of a held position. It says what happened to the page, and nothing about the candidate. */
+export const HELD_LABEL = 'Source changed. We are rechecking this.';
+
+/** Shown where a race's fit and leader would be, when a held position is on one of the voter's issues. */
+export const NO_MATCH_LABEL = 'No best match shown. We are rechecking a source in this race.';
+
 export interface Choice {
   id: string;
   name: string;
   party?: string;
   url?: string;
   stances: Partial<Record<IssueId, Stance>>;
+  /** Issues whose position is held. Never also in `stances`. Absent when nothing is held. */
+  held?: Partial<Record<IssueId, Held>>;
+  /** The data holds a position here without naming a known issue, so this race shows no match at all. */
+  holdUnclear?: true;
 }
 
 export interface Fact {

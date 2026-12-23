@@ -6,6 +6,9 @@
 // Match % = 100 − weighted average distance scaled to 0–100.
 // An issue where a choice has no sourced position is left out, never guessed. So is an
 // issue the voter picked but hasn't set a side on yet: it isn't treated as "neither side".
+//
+// When any choice's position on one of those issues is held while we recheck its source, nobody
+// in that contest gets a match: a gap we made could raise one choice or lower another.
 
 import { WEIGHT, type IssueId } from './issues';
 import type { Choice, Contest, Prefs } from './types';
@@ -17,27 +20,36 @@ export const weightFor = (prefs: Prefs): WeightFn => (id) =>
 
 const userPos = (prefs: Prefs, id: IssueId) => prefs.pos[id] ?? 0;
 
+/** True when any choice in the contest has a held position on an issue the voter is matched on, or a hold we can't place. */
+export const rechecking = (contest: Contest, prefs: Prefs, w: WeightFn = weightFor(prefs)): boolean =>
+  contest.issues.some((id) => w(id) > 0 && contest.choices.some((ch) => ch.held?.[id] || ch.holdUnclear));
+
 export interface Score {
+  /** Null when there is nothing to compare, and for every choice while the contest is being rechecked. */
   match: number | null;
+  /** The voter's issues left out because no public position was found. */
   missing: IssueId[];
+  /** The voter's issues left out because the position is held while its source is rechecked. */
+  held: IssueId[];
 }
 
 export function score(choice: Choice, contest: Contest, prefs: Prefs, w: WeightFn = weightFor(prefs)): Score {
   let sum = 0;
   let tot = 0;
   const missing: IssueId[] = [];
+  const held: IssueId[] = [];
   for (const id of contest.issues) {
     const k = w(id);
     if (!k) continue;
     const s = choice.stances[id];
     if (!s) {
-      missing.push(id);
+      (choice.held?.[id] ? held : missing).push(id);
       continue;
     }
     sum += k * Math.abs(userPos(prefs, id) - s.pos);
     tot += k;
   }
-  return { match: tot ? Math.round(100 - (sum / (tot * 4)) * 100) : null, missing };
+  return { match: tot && !rechecking(contest, prefs, w) ? Math.round(100 - (sum / (tot * 4)) * 100) : null, missing, held };
 }
 
 export interface Ranked {
@@ -80,8 +92,10 @@ export function explain(contest: Contest, prefs: Prefs, ranked: Ranked[]): Expla
   }
 
   let counterFlips = false;
-  if (counter) {
-    const flip: WeightFn = (id) => (!prefs.sel.includes(id) ? 0 : id === counter ? 3 : 1);
+  if (counter && !rechecking(contest, prefs)) {
+    // A held issue the voter set no side on stays out of the what-if, as it stays out of the match.
+    const isHeld = (id: IssueId) => contest.choices.some((ch) => ch.held?.[id]);
+    const flip: WeightFn = (id) => (!prefs.sel.includes(id) || isHeld(id) ? 0 : id === counter ? 3 : 1);
     const a = score(win.choice, contest, prefs, flip).match ?? 0;
     const b = score(run.choice, contest, prefs, flip).match ?? 0;
     counterFlips = b >= a;
@@ -102,6 +116,8 @@ export const RETAIN_THRESHOLD = 60;
 export interface Pick {
   office: string;
   pick: string | null; // null = no match, voter decides
+  /** No pick because a source in this contest is being rechecked. */
+  rechecking?: true;
 }
 
 export function picksFor(contests: Contest[], prefs: Prefs): Pick[] {
@@ -111,6 +127,7 @@ export function picksFor(contests: Contest[], prefs: Prefs): Pick[] {
       return { office: c.office, pick: m === null ? null : m >= RETAIN_THRESHOLD ? 'Retain' : 'Remove' };
     }
     if (!c.researched) return { office: c.office, pick: null };
+    if (rechecking(c, prefs)) return { office: c.office, pick: null, rechecking: true };
     const r = rank(c, prefs);
     return { office: c.office, pick: r[0]?.score.match == null ? null : r[0].choice.name };
   });

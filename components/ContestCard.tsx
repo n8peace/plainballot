@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ReportForm } from './ReportForm';
 import { issueById, leanPhrase, type IssueId } from '@/lib/issues';
-import { CLOSE_CALL, explain, rank, RETAIN_THRESHOLD, retentionMatch, type Ranked } from '@/lib/match';
+import { CLOSE_CALL, explain, rank, rechecking, RETAIN_THRESHOLD, retentionMatch, type Ranked } from '@/lib/match';
 import { researchIssueUrl } from '@/lib/share';
-import type { Choice, Contest, Prefs } from '@/lib/types';
+import { HELD_LABEL, NO_MATCH_LABEL, type Choice, type Contest, type Prefs } from '@/lib/types';
 
 const lower = (id: IssueId) => issueById[id].name.toLowerCase();
 const isYesNo = (c: Choice) => c.name === 'Yes' || c.name === 'No';
@@ -37,7 +37,7 @@ function Basis({ contest, prefs, onAdd }: { contest: Contest; prefs: Prefs; onAd
   const shown = all ? unused : unused.slice(0, 5);
   return (
     <p className="basis">
-      {used.length > 0 && <>Matched on <b>{used.map((id) => issueById[id].name).join(', ')}</b>. </>}
+      {used.length > 0 && !rechecking(contest, prefs) && <>Matched on <b>{used.map((id) => issueById[id].name).join(', ')}</b>. </>}
       {unused.length > 0 && (
         <>
           {used.length ? 'Also at stake: ' : 'Pick an issue to see a match: '}
@@ -50,6 +50,8 @@ function Basis({ contest, prefs, onAdd }: { contest: Contest; prefs: Prefs; onAd
     </p>
   );
 }
+
+const AND = new Intl.ListFormat('en-US');
 
 function Why({ contest, prefs, ranked, onReport }: { contest: Contest; prefs: Prefs; ranked: Ranked[]; onReport: (candidate: string, issue: string) => void }) {
   const [win, run] = ranked;
@@ -173,6 +175,7 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
   }
 
   const ranked = rank(contest, prefs);
+  const paused = rechecking(contest, prefs);
   const none = ranked.length < 2 || ranked[0].score.match === null;
   const gap = none ? 0 : ranked[0].score.match! - (ranked[1].score.match ?? 0);
 
@@ -181,7 +184,7 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
       {head}
       <div className="race-body">
         {contest.summary && <p className="summary">{contest.summary}</p>}
-        <div className="opts-head" aria-hidden="true"><span>{contest.kind === 'measure' ? 'Your vote' : 'Candidates'}</span><span>Fit with your views</span></div>
+        <div className="opts-head" aria-hidden="true"><span>{contest.kind === 'measure' ? 'Your vote' : 'Candidates'}</span><span>{paused ? '' : 'Fit with your views'}</span></div>
         <ul className="opts">
           {contest.choices.map((c) => {
             const r = ranked.find((x) => x.choice.id === c.id)!;
@@ -194,7 +197,7 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
                   {showParty && c.party && <span className="party">{c.party}</span>}
                   {pick && gap < CLOSE_CALL && <span className="tag">Close call</span>}
                 </div>
-                <Meter value={r.score.match} />
+                {paused ? <div className="meter" /> : <Meter value={r.score.match} />}
               </li>
             );
           })}
@@ -202,6 +205,16 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
         <Basis contest={contest} prefs={prefs} onAdd={onAdd} />
         <div className="why">
           {!none && <Why contest={contest} prefs={prefs} ranked={ranked} onReport={(candidate, issue) => setReport({ candidate, issue })} />}
+          {paused && <p><b>{NO_MATCH_LABEL}</b></p>}
+          {contest.choices.map((c) => {
+            const held = ranked.find((r) => r.choice.id === c.id)!.score.held;
+            return held.length > 0 && (
+              <p key={c.id} className="missing">
+                <b>{c.name} on {AND.format(held.map(lower))}:</b> {HELD_LABEL} This doesn’t count for or against {contest.kind === 'measure' ? 'either side' : c.name}.
+                {held.filter((id) => c.held![id]!.sourceUrl).map((id) => <span key={id}> <a href={c.held![id]!.sourceUrl} target="_blank" rel="noopener noreferrer">Original source for {lower(id)}</a></span>)}
+              </p>
+            );
+          })}
           <p className="src">
             {contest.sources && <>Sources: {contest.sources.replace(/\.$/, '')} · </>}
             {contest.reviewedByPerson ? 'Researched by AI agents and reviewed by a person' : 'Researched by AI agents, not yet reviewed by a person'}. Every quote is checked against its source. <Link href="/methodology">How it works</Link>

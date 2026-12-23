@@ -7,13 +7,13 @@ import { createMcpHandler } from 'mcp-handler';
 import { z } from 'zod';
 import { BallotLookupError, getBallot } from '@/lib/ballot';
 import { ISSUE_IDS, ISSUES, NEITHER, toPosition } from '@/lib/issues';
-import { score } from '@/lib/match';
+import { rechecking, score } from '@/lib/match';
 import { countAgent, withAgent } from '@/lib/agents';
 import { forAgents, RULES, USE_NOTE } from '@/lib/agent-rules';
 import { ballotState } from '@/lib/pulled';
 import { allow, clientIp } from '@/lib/ratelimit';
 import { DATA_REPO_URL, SITE_URL } from '@/lib/share';
-import type { Prefs } from '@/lib/types';
+import { NO_MATCH_LABEL, type Prefs } from '@/lib/types';
 
 export const maxDuration = 30;
 
@@ -36,7 +36,7 @@ const mcp = createMcpHandler((server) => {
   server.registerTool('get_ballot', {
     title: 'Get a ballot',
     annotations: READ_ONLY,
-    description: 'Every researched race on the ballot for a U.S. street address, with each choice\'s position on the issues that office decides, the exact quote, and the source URL.',
+    description: 'Every researched race on the ballot for a U.S. street address, with each choice\'s position on the issues that office decides, the exact quote, and the source URL. A choice\'s held list names issues whose source changed and is being rechecked: say that, never that no position was found.',
     inputSchema: z.object({ address: z.string().min(5).max(200).describe('Full street address with city, state and ZIP') }),
   }, async ({ address }) => {
     await countAgent('Agent tool call', { tool: 'get_ballot' });
@@ -55,7 +55,7 @@ const mcp = createMcpHandler((server) => {
   server.registerTool('score_fit', {
     title: 'Score fit with the voter\'s priorities',
     annotations: READ_ONLY,
-    description: 'How closely each choice on the voter\'s ballot fits the priorities the voter stated, from 0 to 100. Plain arithmetic, the same as plainballot.com: issues where a choice has no sourced position are left out, never guessed. Only use priorities the voter actually gave you.',
+    description: 'How closely each choice on the voter\'s ballot fits the priorities the voter stated, from 0 to 100. Plain arithmetic, the same as plainballot.com: issues where a choice has no sourced position (noPositionOn) are left out, never guessed. So are issues whose source changed and is being rechecked (heldOn). When a choice has one of the voter\'s issues held, every fit in that race is null and noBestMatch says why: read it, and don\'t rank or name a closest choice there. Only use priorities the voter actually gave you.',
     inputSchema: z.object({
       address: z.string().min(5).max(200),
       priorities: z.array(z.object({
@@ -83,9 +83,10 @@ const mcp = createMcpHandler((server) => {
         id: c.id,
         office: c.office,
         detail: c.sub,
+        ...(rechecking(c, prefs) ? { noBestMatch: NO_MATCH_LABEL } : {}),
         choices: c.choices.map((ch) => {
           const s = score(ch, c, prefs);
-          return { name: ch.name, fit: s.match, noPositionOn: s.missing };
+          return { name: ch.name, fit: s.match, noPositionOn: s.missing, ...(s.held.length ? { heldOn: s.held } : {}) };
         }).sort((a, b) => (b.fit ?? -1) - (a.fit ?? -1)),
       }));
       const result = { note: `Fit compares stated positions only. It is not a recommendation or a prediction. ${USE_NOTE}`, contests };
