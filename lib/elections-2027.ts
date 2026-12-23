@@ -215,6 +215,21 @@ export const ELECTIONS_2027: Election2027[] = [
     ...ON,
   },
   {
+    // Two timelines from one office, the state's Division of Elections.
+    state: 'nj', date: '2027-06-08', name: 'Primary Election',
+    sourceUrl: 'https://nj.gov/state/elections/assets/pdf/chrons/2027-chron-primary-election-1210.pdf',
+    snippet: 'June 8 Primary Election Day (Tuesday after first Monday in June)',
+    yearHeading: '2027 Primary Election Timeline',
+    confirm: [{
+      url: 'https://www.nj.gov/state/elections/assets/pdf/chrons/2027-chron-general-election.pdf', label: 'general election timeline',
+      snippet: 'June 8 – by 4:00 p.m. Nomination Petition Filing Deadline for Independent Candidates for General Election (before 4:00 p.m. of the day of the primary election)',
+      yearHeading: '2027 General Election Timeline',
+    }],
+    confirmBy: 'Same office',
+    offices: [],
+    ...NEW,
+  },
+  {
     state: 'ms', date: '2027-08-03', name: 'Primary Election',
     sourceUrl: MS_URL,
     snippet: 'August 3............................................................Primary Election',

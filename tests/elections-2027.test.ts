@@ -87,6 +87,11 @@ describe('2027 elections', () => {
     expect(Number(wi.date.slice(8))).toBeLessThanOrEqual(7);
   });
 
+  it('lists the New Jersey primary as statewide', () => {
+    expect(states2027(ELECTIONS_2027, '2027-06-08').find((s) => s.code === 'nj')!.elections[0].date).toBe('2027-06-08');
+    expect(wideStates(states2027(ELECTIONS_2027, '2027-06-08'))).toContain('nj');
+  });
+
   it('never lists Arkansas, whose special election was moved and is over', () => {
     expect(ELECTIONS_2027.some((x) => x.state === 'ar')).toBe(false);
     expect(has2027('ar', '2026-12-23')).toBe(false);
