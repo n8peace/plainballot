@@ -6,8 +6,9 @@ import { RaceStory } from '../components/Paper';
 import { forAgents, RULES } from '../lib/agent-rules';
 import { AGENTS_MD } from '../lib/agents-md';
 import { fileToContest, PositionsFileSchema } from '../lib/ballot/positions';
-import { explain, picksFor, rank, score } from '../lib/match';
-import { HELD_LABEL, type Ballot, type Contest, type Prefs } from '../lib/types';
+import { picksFor, rank, score } from '../lib/match';
+import { picksText } from '../lib/share';
+import { HELD_LABEL, NO_MATCH_LABEL, type Ballot, type Contest, type Prefs } from '../lib/types';
 
 const URL_HELD = 'https://example.com/issues';
 const yes = { toward: 'building more housing', strength: 'strong', text: 'Said the city should allow more homes.', quote: 'we need more homes near transit', sourceUrl: 'https://example.org/a' };
@@ -82,12 +83,52 @@ describe('a held position and the match', () => {
   const voter: Prefs = { sel: ['housing', 'tax'], pos: { housing: 2, tax: 2 }, imp: { housing: 'high' } };
   const tax = { toward: 'lower taxes', strength: 'strong', text: 'Said taxes should go down.', quote: 'taxes should go down', sourceUrl: 'https://example.org/t' };
 
-  it('scores the same as having no position, whichever side it was on', () => {
-    const fit = (ch: RawChoice) => { const c = load(ch); return score(c.choices[0], c, voter).match; };
-    const base = fit({ name: 'A', stances: { tax } });
-    expect(base).not.toBeNull();
-    for (const housing of [yes, no]) expect(fit({ name: 'A', stances: { tax, housing }, held })).toBe(base);
-    expect(fit(HELD)).toBeNull();
+  const PAUSED = 'No best match shown. We are rechecking a source in this race.';
+  const A = { name: 'Ann A', stances: { tax } };
+  const B = { name: 'Bob B', stances: { tax: { ...tax, strength: 'lean' }, housing: no } };
+
+  /** No fit, leader, bar, pick or reordering, and the plain line, everywhere a voter looks. */
+  const expectNoRanking = (c: Contest, prefs = voter) => {
+    expect(c.choices.map((ch) => score(ch, c, prefs).match)).toEqual(c.choices.map(() => null));
+    expect(rank(c, prefs).map((r) => r.choice.name)).toEqual(c.choices.map((ch) => ch.name));
+    expect(picksFor([c], prefs)).toEqual([{ office: c.office, pick: null, rechecking: true }]);
+    expect(picksText(picksFor([c], prefs), '2026-11-03')).toContain('no best match shown, a source is being rechecked');
+    for (const html of [paper(c, prefs), card(c, prefs)]) {
+      expect(html).toContain(PAUSED);
+      expect(html).not.toMatch(/% fit|pp-cand top|tied|based on|opt pick|class="bar"|Why /);
+    }
+  };
+
+  it('one unfavorable position held: no leader appears, and nobody gains', () => {
+    const before = load({ ...A, stances: { tax, housing: no } }, { name: 'Bob B', stances: { tax, housing: yes } });
+    expect(rank(before, voter)[0].choice.name).toBe('Bob B');
+    // Dropping Ann's bad answer alone would have lifted her fit to a tie with Bob.
+    expectNoRanking(load({ ...A, held }, { name: 'Bob B', stances: { tax, housing: yes } }));
+  });
+
+  it('shows no leader when the hold is on a third candidate, in the research order', () => {
+    expectNoRanking(load(B, A, HELD));
+  });
+
+  it('still shows everyone\u2019s other positions', () => {
+    expect(paper(load({ ...A, held }, B), voter).match(/ower taxes/g)).toHaveLength(2);
+  });
+
+  it('changes nothing when the hold is on an issue the voter did not choose', () => {
+    const onlyTax: Prefs = { sel: ['tax'], pos: { tax: 2 }, imp: {} };
+    const [c, plain] = [load(B, { ...A, held }), load(B, A)];
+    expect(rank(c, onlyTax).map((r) => [r.choice.name, r.score.match])).toEqual(rank(plain, onlyTax).map((r) => [r.choice.name, r.score.match]));
+    expect(picksFor([c], onlyTax)).toEqual(picksFor([plain], onlyTax));
+    expect(paper(c, onlyTax)).toContain('pp-cand top');
+    expect(card(c, onlyTax)).toContain('opt pick');
+    for (const html of [paper(c, onlyTax), card(c, onlyTax)]) expect(html).not.toContain(PAUSED);
+    // Picked, but with no side set, counts for nothing, as it does everywhere else.
+    expect(paper(c, { ...onlyTax, sel: ['tax', 'housing'] })).toContain('pp-cand top');
+  });
+
+  it('reads the same whichever side or party was held', () => {
+    const html = [yes, no].flatMap((housing) => ['Democratic', 'Republican'].map((party) => paper(load({ ...A, party, stances: { tax, housing }, held }, B), voter)));
+    expect(new Set(html).size).toBe(1);
   });
 
   it('is listed apart from issues with no position', () => {
@@ -95,26 +136,11 @@ describe('a held position and the match', () => {
     expect(score(c.choices[0], c, voter)).toMatchObject({ held: ['housing'], missing: ['tax'] });
   });
 
-  it('never decides or flips a race', () => {
-    const c = load({ name: 'A', stances: { tax, housing: yes }, held }, { name: 'B', stances: { tax, housing: no } });
-    expect(explain(c, voter, rank(c, voter))).toMatchObject({ decisive: null, counter: null });
-  });
-
-  it('names no leader or pick when a choice cannot be compared because of a hold', () => {
-    const c = load(FULL, HELD);
-    expect(picksFor([c], voter)[0].pick).toBeNull();
-    expect(paper(c, voter)).not.toMatch(/pp-cand top|tied/);
-    expect(card(c, voter)).not.toContain('opt pick');
-    // With no hold, a choice with no position still works as it did.
-    const before = load(FULL, NONE);
-    expect(picksFor([before], voter)[0].pick).toBe('Quoted Person');
-    expect(paper(before, voter)).toContain('pp-cand top');
-    expect(card(before, voter)).toContain('opt pick');
-  });
-
-  it('is not counted in the number of issues behind a fit', () => {
-    const c = load({ name: 'A', stances: { tax }, held }, { name: 'B', stances: { tax } });
-    expect(paper(c, voter).match(/based on 1 issue</g)).toHaveLength(2);
+  it('leaves a race with a missing position, and no hold, as it was', () => {
+    const c = load(FULL, NONE);
+    expect(picksFor([c], voter)).toEqual([{ office: 'U.S. House', pick: 'Quoted Person' }]);
+    expect(paper(c, voter)).toContain('pp-cand top');
+    expect(card(c, voter)).toContain('opt pick');
   });
 
   it('is never called "no public position" on the older ballot view', () => {
@@ -137,6 +163,6 @@ describe('what an AI assistant reads', () => {
   });
 
   it('is told what to say', () => {
-    for (const text of [RULES, AGENTS_MD]) expect(text).toContain(HELD_LABEL);
+    for (const text of [RULES, AGENTS_MD]) for (const label of [HELD_LABEL, NO_MATCH_LABEL]) expect(text).toContain(label);
   });
 });

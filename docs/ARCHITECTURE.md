@@ -60,7 +60,7 @@ When a quote is no longer on its source page, the research data can take the pos
 - Move the issue out of `stances` when you hold it, and back when the quote returns. If an issue is in both, held wins and the position is dropped on load.
 - Keep the issue in the contest's `issues` list, or the site has no row to show the label on.
 
-The site shows "Source changed. We are rechecking this." with a link to the original source ([lib/types.ts](../lib/types.ts), `HELD_LABEL`). A held position is never scored ([lib/match.ts](../lib/match.ts)). AI assistants get it as `held`, apart from `positions`.
+The site shows "Source changed. We are rechecking this." with a link to the original source ([lib/types.ts](../lib/types.ts), `HELD_LABEL`). A held position is never scored. If it is on an issue the voter set, nobody in that race gets a fit, a leader or a pick, and the race says "No best match shown. We are rechecking a source in this race." (`rechecking` in [lib/match.ts](../lib/match.ts)). AI assistants get it as `held`, apart from `positions`.
 
 ## Checks on every change
 

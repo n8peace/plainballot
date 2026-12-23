@@ -17,7 +17,7 @@ import { WordsInput } from './WordsInput';
 import { BallotHero } from './BallotHero';
 import { FooterLinks, StudioLines } from './StudioFooter';
 import { issueById, ISSUES, type Importance, type IssueId, type Position } from '@/lib/issues';
-import { heldBack, rank } from '@/lib/match';
+import { rank, rechecking } from '@/lib/match';
 import { sampleSource } from '@/lib/ballot/sample';
 import { countPull } from '@/lib/pulled';
 import { FAQ } from '@/lib/faq';
@@ -25,7 +25,7 @@ import { CURSOR_INSTALL_URL, SETUP_PROMPT } from '@/lib/setup';
 import { DATA_REPO_URL, GITHUB_URL, raceShareUrl, stateResearchUrl } from '@/lib/share';
 import type { Interpretation } from '@/lib/ai/interpret';
 import type { Ballot, Choice, Contest, Prefs, Stance } from '@/lib/types';
-import { HELD_LABEL, VOICE_LABEL } from '@/lib/types';
+import { HELD_LABEL, NO_MATCH_LABEL, VOICE_LABEL } from '@/lib/types';
 import { sourceLabel } from '@/lib/source-label';
 import { sampleBallotHeader } from '@/lib/sample-ballot-header';
 import { ELECTION_OVER_SENTENCE, electionDay, electionIsOver, todayEastern } from '@/lib/next-election';
@@ -303,22 +303,19 @@ export function RaceStory({ contest, prefs, showParty, sample, showAllQuotes = f
   const [report, setReport] = useState<{ candidate?: string; issue?: string } | null>(null);
   const personalized = prefs.sel.some((id) => contest.issues.includes(id) && prefs.pos[id] !== undefined);
   const used = contest.issues.filter((id) => prefs.sel.includes(id) && prefs.pos[id] !== undefined).length;
-  const { choices, noLeader }: { choices: { choice: Choice; fit: number | null; on: number }[]; noLeader: boolean } = useMemo(() => {
-    if (!personalized) return { choices: contest.choices.map((choice) => ({ choice, fit: null, on: 0 })), noLeader: true };
-    const ranked = rank(contest, prefs);
-    return {
-      choices: ranked.map(({ choice, score: s }) => ({ choice, fit: s.match, on: used - s.missing.length - s.held.length })),
-      noLeader: heldBack(ranked.map((r) => r.score)),
-    };
+  // One of the voter's issues has a held position here: no fit, no leader, and no reordering for anyone.
+  const paused = rechecking(contest, prefs);
+  const choices: { choice: Choice; fit: number | null; on: number }[] = useMemo(() => {
+    if (!personalized) return contest.choices.map((choice) => ({ choice, fit: null, on: 0 }));
+    return rank(contest, prefs).map(({ choice, score: s }) => ({ choice, fit: s.match, on: used - s.missing.length }));
   }, [contest, prefs, personalized, used]);
 
   // Issues where at least one choice has a sourced position, or one being rechecked; the voter's issues first.
   const rows = contest.issues
     .filter((id) => contest.choices.some((ch) => ch.stances[id] || ch.held?.[id]))
     .sort((a, b) => Number(prefs.sel.includes(b)) - Number(prefs.sel.includes(a)) || ISSUES.findIndex((i) => i.id === a) - ISSUES.findIndex((i) => i.id === b));
-  // Mark a leader only when one choice fits strictly better than every other. A tie shows no winner,
-  // and neither does a race where a choice can't be compared because its positions are held.
-  const leads = !noLeader && choices.length > 1 && choices[0].fit !== null && choices[0].fit > (choices[1].fit ?? -1);
+  // Mark a leader only when one choice fits strictly better than every other. A tie shows no winner.
+  const leads = personalized && choices.length > 1 && choices[0].fit !== null && choices[0].fit > (choices[1].fit ?? -1);
   const cols = { gridTemplateColumns: `minmax(120px, 0.8fr) repeat(${choices.length}, minmax(140px, 1fr))`, '--n': choices.length } as React.CSSProperties;
 
   return (
@@ -326,6 +323,7 @@ export function RaceStory({ contest, prefs, showParty, sample, showAllQuotes = f
       <h3 className="pp-office">{contest.office} <span className="pp-district">{contest.sub.split(' · ')[0]}</span></h3>
       {contest.summary && <p className="pp-deck sm">{contest.summary}</p>}
       {shareable && <ShareRaceButton contest={contest} />}
+      {paused && <p className="pp-fine pp-paused">{NO_MATCH_LABEL}</p>}
       {!contest.researched ? (
         <p className="pp-fine">Not researched yet. <a href={`${DATA_REPO_URL}/blob/main/CONTRIBUTING.md`}>Help research it</a>.</p>
       ) : !rows.length ? (
@@ -333,14 +331,14 @@ export function RaceStory({ contest, prefs, showParty, sample, showAllQuotes = f
           <p className="pp-fine">No public positions found yet on the issues we track. <a href={`${DATA_REPO_URL}/blob/main/CONTRIBUTING.md`}>Help research it</a>.</p>
         )
       ) : (
-        <div className={`pp-table${showParty || personalized ? ' has-meta' : ''}`} role="table" aria-label={contest.office}>
+        <div className={`pp-table${showParty || (personalized && !paused) ? ' has-meta' : ''}`} role="table" aria-label={contest.office}>
           <div className="pp-row head" role="row" style={cols}>
             <div role="columnheader" className="pp-corner" />
             {choices.map(({ choice, fit, on }, n) => (
               <div key={choice.id} role="columnheader" className={`pp-cand ${leads && n === 0 ? 'top' : ''}`}>
                 <span className="pp-name">{choice.name}</span>
                 {showParty && choice.party && <span className="pp-party">{choice.party}</span>}
-                {fit !== null && <span className="pp-fit">{fit}% fit{!leads && fit === choices[0].fit && (!noLeader || fit === choices[1]?.fit) ? ' · tied' : ''}</span>}
+                {fit !== null && <span className="pp-fit">{fit}% fit{!leads && fit === choices[0].fit ? ' · tied' : ''}</span>}
                 {fit !== null && <span className="pp-basis">based on {on} {on === 1 ? 'issue' : 'issues'}</span>}
               </div>
             ))}

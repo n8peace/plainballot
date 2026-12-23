@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { Pick } from '@/lib/match';
 import { issueById, readout } from '@/lib/issues';
-import { compareText, inviteText, picksText, SITE_URL } from '@/lib/share';
+import { compareText, inviteText, picksText, pickWords, SITE_URL } from '@/lib/share';
 import type { Prefs } from '@/lib/types';
 
 type Mode = 'invite' | 'compare' | 'picks';
@@ -13,7 +13,7 @@ export function SharePanel({ picks, prefs, electionDate, sample = false }: { pic
   const issueCount = prefs.sel.length;
   const [mode, setMode] = useState<Mode>('invite');
   const date = electionDate ? new Date(`${electionDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-  const samplePicks = [`Sample ballot example${date ? ` for ${date}` : ''}. The candidates and races are fictional:`, ...picks.map((p) => `• ${p.office}: ${p.pick ?? 'deciding myself'}`), '', `Find your real ballot: ${SITE_URL}`].join('\n');
+  const samplePicks = [`Sample ballot example${date ? ` for ${date}` : ''}. The candidates and races are fictional:`, ...picks.map((p) => `• ${p.office}: ${pickWords(p)}`), '', `Find your real ballot: ${SITE_URL}`].join('\n');
   const generated = mode === 'invite' ? inviteText() : mode === 'compare' ? (issueCount ? compareText(prefs) : 'Set a few dials first, then send them to a friend.') : sample ? samplePicks : picksText(picks, electionDate);
   // Keep the voter's edits until the generated message itself changes.
   const [edit, setEdit] = useState<{ base: string; text: string } | null>(null);
@@ -57,7 +57,7 @@ export function SharePanel({ picks, prefs, electionDate, sample = false }: { pic
           <>
             <ol>
               {picks.map((p) => (
-                <li key={p.office}><span className={`o ${p.pick ? 'f' : ''}`} /><span className="ro">{p.office}</span><span className="pk">{p.pick ?? 'Your call'}</span></li>
+                <li key={p.office}><span className={`o ${p.pick ? 'f' : ''}`} /><span className="ro">{p.office}</span><span className="pk">{p.pick ?? (p.rechecking ? 'Rechecking a source' : 'Your call')}</span></li>
               ))}
             </ol>
             <div className="foot">Matched to my own priorities on {issueCount} issues, with sources for every race.</div>

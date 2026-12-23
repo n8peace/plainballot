@@ -26,7 +26,7 @@ export default function Methodology() {
       <h2>The math</h2>
       <p>Each dial runs from −2 to +2. For each issue you chose that a contest decides, we measure how far your dial is from the candidate’s position (0 to 4) and weight it by how much it matters to you (low 1, medium 2, high 3). The match is 100 minus the weighted average distance, scaled to 0 to 100.</p>
       <p>If a candidate has no sourced position on an issue, that issue is left out of their score. We never fill it in, and the ballot tells you when this happened.</p>
-      <p>If a quote is no longer on its source page, we can take the position down while we recheck it. The ballot then says “{HELD_LABEL}” and links the original source. That position is left out of the score too, so it never counts for or against anyone. The rule is the same for every party.</p>
+      <p>If a quote is no longer on its source page, we can take the position down while we recheck it. The ballot then says “{HELD_LABEL}” and links the original source. If that issue is one you chose, the race shows no fit and no best match for anyone, so the gap never counts for or against a candidate. The rule is the same for every party.</p>
       <p>Judges can’t promise how they’ll rule, so appellate judges are matched only on opinions they’ve written, and trial judges only on sentencing records.</p>
 
       <h2>Where AI is used, and where it isn’t</h2>

@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ReportForm } from './ReportForm';
 import { issueById, leanPhrase, type IssueId } from '@/lib/issues';
-import { CLOSE_CALL, explain, heldBack, rank, RETAIN_THRESHOLD, retentionMatch, type Ranked } from '@/lib/match';
+import { CLOSE_CALL, explain, rank, rechecking, RETAIN_THRESHOLD, retentionMatch, type Ranked } from '@/lib/match';
 import { researchIssueUrl } from '@/lib/share';
-import { HELD_LABEL, type Choice, type Contest, type Prefs } from '@/lib/types';
+import { HELD_LABEL, NO_MATCH_LABEL, type Choice, type Contest, type Prefs } from '@/lib/types';
 
 const lower = (id: IssueId) => issueById[id].name.toLowerCase();
 const isYesNo = (c: Choice) => c.name === 'Yes' || c.name === 'No';
@@ -37,7 +37,7 @@ function Basis({ contest, prefs, onAdd }: { contest: Contest; prefs: Prefs; onAd
   const shown = all ? unused : unused.slice(0, 5);
   return (
     <p className="basis">
-      {used.length > 0 && <>Matched on <b>{used.map((id) => issueById[id].name).join(', ')}</b>. </>}
+      {used.length > 0 && !rechecking(contest, prefs) && <>Matched on <b>{used.map((id) => issueById[id].name).join(', ')}</b>. </>}
       {unused.length > 0 && (
         <>
           {used.length ? 'Also at stake: ' : 'Pick an issue to see a match: '}
@@ -57,7 +57,6 @@ function Why({ contest, prefs, ranked, onReport }: { contest: Contest; prefs: Pr
   const [win, run] = ranked;
   const ex = explain(contest, prefs, ranked);
   const missing = win.score.missing;
-  const anyHeld = win.score.held.length + run.score.held.length > 0;
   return (
     <>
       {ex.decisive ? (
@@ -80,12 +79,12 @@ function Why({ contest, prefs, ranked, onReport }: { contest: Contest; prefs: Pr
           </ul>
         </>
       ) : (
-        <p><b>Too close to call on your issues.</b> These options are equally close to your dials on everything {anyHeld ? 'we could compare' : 'you chose'}. This one is up to you.</p>
+        <p><b>Too close to call on your issues.</b> These options are equally close to your dials on everything you chose. This one is up to you.</p>
       )}
       {missing.length > 0 && (
         <p className="missing">
           {win.choice.name} hasn’t taken a public position on {missing.map(lower).join(' and ')}. We left it out instead of guessing, so this
-          match is based on {ex.used.length - missing.length - win.score.held.length} of your issues, not {ex.used.length}.
+          match is based on {ex.used.length - missing.length} of your issues, not {ex.used.length}.
         </p>
       )}
       <details>
@@ -99,7 +98,7 @@ function Why({ contest, prefs, ranked, onReport }: { contest: Contest; prefs: Pr
                 : `But even if ${lower(ex.counter)} mattered most to you, ${shortName(win.choice)} would still be the closer match.`}
             </>
           ) : (
-            `${longName(run.choice)} isn’t closer to you on any issue ${anyHeld ? 'we could compare' : 'you chose'}. Changing how much each one matters wouldn’t flip this. Changing where you stand, or adding issues, could.`
+            `${longName(run.choice)} isn’t closer to you on any issue you chose. Changing how much each one matters wouldn’t flip this. Changing where you stand, or adding issues, could.`
           )}
         </p>
       </details>
@@ -176,7 +175,8 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
   }
 
   const ranked = rank(contest, prefs);
-  const none = ranked.length < 2 || ranked[0].score.match === null || heldBack(ranked.map((r) => r.score));
+  const paused = rechecking(contest, prefs);
+  const none = ranked.length < 2 || ranked[0].score.match === null;
   const gap = none ? 0 : ranked[0].score.match! - (ranked[1].score.match ?? 0);
 
   return (
@@ -184,7 +184,7 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
       {head}
       <div className="race-body">
         {contest.summary && <p className="summary">{contest.summary}</p>}
-        <div className="opts-head" aria-hidden="true"><span>{contest.kind === 'measure' ? 'Your vote' : 'Candidates'}</span><span>Fit with your views</span></div>
+        <div className="opts-head" aria-hidden="true"><span>{contest.kind === 'measure' ? 'Your vote' : 'Candidates'}</span><span>{paused ? '' : 'Fit with your views'}</span></div>
         <ul className="opts">
           {contest.choices.map((c) => {
             const r = ranked.find((x) => x.choice.id === c.id)!;
@@ -197,7 +197,7 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
                   {showParty && c.party && <span className="party">{c.party}</span>}
                   {pick && gap < CLOSE_CALL && <span className="tag">Close call</span>}
                 </div>
-                <Meter value={r.score.match} />
+                {paused ? <div className="meter" /> : <Meter value={r.score.match} />}
               </li>
             );
           })}
@@ -205,6 +205,7 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
         <Basis contest={contest} prefs={prefs} onAdd={onAdd} />
         <div className="why">
           {!none && <Why contest={contest} prefs={prefs} ranked={ranked} onReport={(candidate, issue) => setReport({ candidate, issue })} />}
+          {paused && <p><b>{NO_MATCH_LABEL}</b></p>}
           {contest.choices.map((c) => {
             const held = ranked.find((r) => r.choice.id === c.id)!.score.held;
             return held.length > 0 && (

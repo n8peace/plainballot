@@ -80,6 +80,7 @@
 .pp-district { font-family: var(--sans); font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
 .pp-race-share { margin: -12px 0 24px; font-family: var(--sans); font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
 .pp-race-share a { color: var(--ink); }
+.pp-paused { margin: 0 0 16px; color: var(--ink-2); }
 .pp-table { overflow-x: auto; }
 .pp-row { display: grid; gap: 0 24px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--rule); min-width: max-content; }
 .pp-row.head { border-top: 0; padding-bottom: 8px; align-items: end; }

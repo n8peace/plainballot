@@ -36,6 +36,9 @@ export interface Held {
 /** Shown in place of a held position. It says what happened to the page, and nothing about the candidate. */
 export const HELD_LABEL = 'Source changed. We are rechecking this.';
 
+/** Shown where a race's fit and leader would be, when a held position is on one of the voter's issues. */
+export const NO_MATCH_LABEL = 'No best match shown. We are rechecking a source in this race.';
+
 export interface Choice {
   id: string;
   name: string;

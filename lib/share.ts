@@ -38,11 +38,14 @@ export function inviteText(): string {
   return `I just matched my whole ballot to what I actually care about. Every race, with the reasons. It's free, no account, no ads, and it doesn't tell you what to think. Try yours: ${SITE_URL}`;
 }
 
+/** What the shared list says for one race. */
+export const pickWords = (p: Pick): string => p.pick ?? (p.rechecking ? 'no best match shown, a source is being rechecked' : 'deciding myself');
+
 export function picksText(picks: Pick[], electionDate: string): string {
   const date = electionDate
     ? new Date(`${electionDate}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     : 'Election Day';
-  const lines = picks.map((p) => `• ${p.office}: ${p.pick ?? 'deciding myself'}`);
+  const lines = picks.map((p) => `• ${p.office}: ${pickWords(p)}`);
   return [`My ballot for ${date}, matched to my own priorities:`, ...lines, '', `Make yours (free, nonpartisan): ${SITE_URL}`].join('\n');
 }
 
