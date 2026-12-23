@@ -1,14 +1,42 @@
-// Statewide (or, for D.C., districtwide) elections in 2027, from official government pages.
+// Elections in 2027 from official government pages: statewide ones (districtwide for D.C.), and
+// special elections for only some districts, which always carry an area and are never called
+// statewide or counted as a state. A new entry needs two official documents (see confirm below).
+// An order that calls an election never counts alone: a later order can move the date.
 // Same rules as lib/next-election.ts: a date is listed only when an official page prints it, the
 // snippet is that page's exact words, and npm run check:2027 rechecks them every Monday. Offices
 // are listed only as the official page lists them. Candidate names never appear here.
 import { SITE_URL } from './share';
-import { newest } from './page-dates';
-import { electionDay, electionIsOver, todayEastern } from './next-election';
+import { newest } from './newest';
+import { NEXT_ELECTIONS, electionDay, electionIsOver, todayEastern } from './next-election';
 import { STATES, stateSlug } from './states';
+
+/** A second official document that gives the same date. */
+export type Confirmation = {
+  url: string;
+  /** The link's words on the page. */
+  label: string;
+  /** Exact words from the document, including the date (or, for a law, the rule that sets it). */
+  snippet: string;
+  /** As on Election2027: the year, when the document prints it only as a heading. */
+  yearHeading?: string;
+  /** The document is a law that sets the day by rule, so the snippet has no calendar date. */
+  law?: true;
+  /** For a scan with no readable text: the snippet was read once from the image, on `checked`, and
+   *  the weekly check compares the file's SHA-256 fingerprint instead of its words. */
+  sha256?: string;
+};
 
 export type Election2027 = {
   state: string;
+  /** For a special election held in only part of the state: where, in plain words. */
+  area?: string;
+  /** Counties or parishes, shown after the area where there is room. */
+  areaDetail?: string;
+  /** The election is held only if an earlier round leaves the race open. The words that say so are
+   *  in a confirm snippet, or on the page below. */
+  ifNeeded?: true;
+  ifNeededUrl?: string;
+  ifNeededSnippet?: string;
   /** YYYY-MM-DD */
   date: string;
   /** The election's name as the official page gives it. */
@@ -16,6 +44,8 @@ export type Election2027 = {
   sourceUrl: string;
   /** Exact words from the source, including the date. */
   snippet: string;
+  /** More exact words that must be on the source page, such as each other district's own dates. */
+  moreSnippets?: string[];
   /** For a calendar grid that prints the year only as a column heading: that heading, which must
    *  also be on the page. The snippet then needs only the month and day. */
   yearHeading?: string;
@@ -26,10 +56,11 @@ export type Election2027 = {
    *  office above must also appear on that page, in the same words. In a calendar grid, the match
    *  of each office to the 2027 column was read by hand on `checked`. */
   officesSnippets?: string[];
-  /** When the date comes from a local office's calendar: the state law that makes it a statewide
-   *  election, and that law's exact words, which name the election and its day. */
-  lawUrl?: string;
-  lawSnippet?: string;
+  /** The second official document, or one per district. Missing only on entries listed in
+   *  ONE_SOURCE, which were on the page before this rule. */
+  confirm?: Confirmation[];
+  /** What the confirming documents are, shown before their links. */
+  confirmBy?: string;
   /** YYYY-MM-DD, the day the snippets were last matched. */
   checked: string;
   /** YYYY-MM-DD, the day this entry went up or last changed. Bump it on any change. */
@@ -48,27 +79,111 @@ const PA_URL = 'https://www.pa.gov/content/dam/copapwp-pagov/en/dos/programs/vot
 const VA_URL = 'https://www.elections.virginia.gov/media/boardpapers/calendar/Five_year_election_day_calendar-2026_2030.pdf';
 const ON = { checked: '2026-11-17', since: '2026-11-17' };
 
+const NEW = { checked: '2026-12-23', since: '2026-12-23' };
+
+// Florida. Each snippet runs from the district's heading to its election day, so a moved date, or an
+// "UPDATE" line saying a race will not be held (the state adds one there), fails the weekly check.
+const FL_URL = 'https://dos.fl.gov/elections/for-voters/special-elections/';
+const FL_AREA = { area: 'State Senate District 39 and State House Districts 111 and 112', areaDetail: 'part of Miami-Dade County' };
+const FL_DISTRICTS = [
+  { page: 'State Senate - District 39', order: '26-234', label: 'Senate District 39', says: 'Senate District 39', url: 'https://dos.fl.gov/media/711556/eo-26-234.pdf', sha256: '1c36de9723431d9004ec26e47e4f76b732341d03f157b96c75ee4138f5a9c077' },
+  { page: 'State Representative - District 111', order: '26-257', label: 'House District 111', says: 'House of Representatives District 111', url: 'https://dos.fl.gov/media/711574/eo-26-257-hd-111.pdf', sha256: '309bac55562a870e8965512293e6d91cd767eaa98b5120a8348f9ee34b757bd4' },
+  { page: 'State Representative - District 112', order: '26-258', label: 'House District 112', says: 'House of Representatives District 112', url: 'https://dos.fl.gov/media/711575/eo-26-258-hd-112.pdf', sha256: 'aa18b0b4d586f8739d57dd68ad7edb055e1822a8f299e4c9125ad8feb861ecf4' },
+];
+const flPrimary = (d: (typeof FL_DISTRICTS)[number]) =>
+  `${d.page} County within this district: part of Miami-Dade. Executive Order ${d.order} Candidate Memo Committee Memo Notice of Special Election ( English / Spanish ) Special Primary Election – Key Dates: Deadline to register: December 28, 2026 Deadline to request vote-by-mail ballot be mailed: January 14, 2027 Mandatory early voting period: January 16 – 23, 2027 (Up to 6 additional days may be offered by county) Election Day: January 26, 2027`;
+const flSpecial = (d: (typeof FL_DISTRICTS)[number]) =>
+  `${flPrimary(d)} Special Election – Key Dates: Deadline to register: March 8, 2027 Deadline to request vote-by-mail ballot be mailed: March 25, 2027 Mandatory early voting period: March 27 – April 3, 2027 (Up to 6 additional days may be offered by county) Election Day: April 6, 2027`;
+const FL_ORDERS: Confirmation[] = FL_DISTRICTS.map(({ url, label, sha256, says }) => ({
+  url, label, sha256,
+  snippet: `A Special Primary Election shall be held on January 26, 2027. Section 3. A Special Election shall be held on April 6, 2027, if necessary, to select the Representative for ${says}.`,
+}));
+
+// Louisiana. The state's line names every district, so a district added or dropped fails the check.
+const LA_URL = 'https://www.sos.la.gov/elections-voting/election-dates';
+const LA_AREA = {
+  area: 'State House Districts 22, 61, 77, 94, 99, and 103',
+  areaDetail: '22: Grant, LaSalle, and Natchitoches parishes; 61: East Baton Rouge; 77: St. Tammany; 94: Jefferson and Orleans; 99: Orleans; 103: St. Bernard',
+};
+const LA_DISTRICTS = '22nd (Parishes of Grant, LaSalle, and Natchitoches), 61st (Parish of East Baton Rouge), 77th (Parish of St. Tammany), 94th (Parishes of Jefferson and Orleans), 99th (Parish of Orleans), and 103rd (Parish of St. Bernard) Representative Districts Only.';
+const LA_ORDERS: Confirmation[] = [
+  { n: 22, file: 'House%20District%20No.%2022%20Proclamation.pdf', sha256: '90229185ef3a450da71e0a65396f3c17c54510949d48f12508b433e6647e3015' },
+  { n: 61, file: 'House%20District%20No.%2061%20Proclamation.pdf', sha256: '18037b245cc2b1857ab9fd79a20e2be580e717bc846993035e1b9c7645b3aa3a' },
+  { n: 77, file: '0819_26_District%2077%20Proclamation%20signed.pdf', sha256: '75e9babbe8cf91a638a72a1b95bfc89af1095903aa0c490265d2c5f2d2663314' },
+  { n: 94, file: 'District%2094%20Proclamation%20signed.pdf', sha256: '3c66da816281b269950c3af14e9ee506673f6f593979e0ba82ecf56ababcbf91' },
+  { n: 99, file: '12-7-26--District%2099%20Proclamation.pdf', sha256: '77b06528e9f401d7a545498e21c92224b9e997dc6badac01473ba5d9a2880d5d' },
+  { n: 103, file: '1123_26-103-proclamation%20signed%20Bayham.pdf', sha256: '02b20dc0d828ea5e8829ec1c5cc8f3d4a5b7881895afe737e16ff558d949584c' },
+].map(({ n, file, sha256 }) => ({
+  url: `https://house.louisiana.gov/H_Misc/proclamations/${file}`, label: `District ${n}`, sha256,
+  // Two passages from the scan: whose seat it is, then the dates.
+  snippet: `Representative District ${n} [...] I hereby fix the date of the primary election${n === 77 || n === 103 ? ' for' : ''} Saturday, February 6, 2027, and the date for the general election for Saturday, March 13, 2027`,
+}));
+
+const DC_URL = 'https://dcboe.org/elections/at-large_member_of_the_council_special_election';
+const DC_CALENDAR = 'https://dcboe.org/getContentAsset/9159d5c1-1703-4bb4-a278-1f4efbff9969/5ebbd046-860b-4ee1-81c8-43d0e3bc446e/2027-APR-6-AL-CM-Special-Election-Calendar-11092026.pdf?language=en';
+
+/** Entries that went up with one official document, before two were required. Never add to this
+ *  list: give the entry a second document and take it off. */
+export const ONE_SOURCE = ['ky 2027-05-18', 'pa 2027-05-18', 'ms 2027-08-03', 'ms 2027-08-31', 'la 2027-10-09', 'ky 2027-11-02', 'ms 2027-11-02', 'pa 2027-11-02', 'va 2027-11-02', 'la 2027-11-20', 'ms 2027-11-30'];
+
 export const ELECTIONS_2027: Election2027[] = [
   {
-    state: 'dc', date: '2027-04-06', name: 'Special Election',
-    sourceUrl: 'https://dcboe.org/elections/at-large_member_of_the_council_special_election',
-    snippet: 'Tuesday, April 6, 2027 - Special Election At-Large Member of the D.C. Council Special Election',
-    offices: ['At-Large Member of the D.C. Council'],
-    officesSourceUrl: 'https://dcboe.org/elections/at-large_member_of_the_council_special_election',
-    officesSnippets: ['At-Large Member of the D.C. Council Special Election'],
-    ...ON, checked: '2026-12-07',
+    state: 'fl', date: '2027-01-26', name: 'Special Primary Election', ...FL_AREA,
+    sourceUrl: FL_URL, snippet: flPrimary(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flPrimary),
+    confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
+    offices: [],
+    ...NEW,
   },
   {
-    // The state's own page (elections.wi.gov) turns automated readers away, so the weekly check
-    // could never confirm it. A county clerk's calendar prints the date, and state law sets the
-    // spring election statewide on the first Tuesday in April (April 6 in 2027).
-    state: 'wi', date: '2027-04-06', name: 'Spring Election',
-    sourceUrl: 'https://www.co.dodge.wi.gov/government/county-clerk/elections-voting',
-    snippet: 'April 6, 2027 : Spring general election',
-    lawUrl: 'https://docs.legis.wisconsin.gov/statutes/statutes/5/i/02',
-    lawSnippet: '“Spring election” means the election held on the first Tuesday in April',
+    state: 'la', date: '2027-02-06', name: 'Special Legislative Primary Election', ...LA_AREA,
+    sourceUrl: LA_URL,
+    snippet: `February 6, 2027 - Special Legislative Primary Election* * The Special Legislative Primary is for State Representative ${LA_DISTRICTS}`,
+    confirm: LA_ORDERS, confirmBy: 'House Speaker’s proclamations',
     offices: [],
-    checked: '2026-11-19', since: '2026-11-19',
+    ...NEW,
+  },
+  {
+    state: 'la', date: '2027-03-13', name: 'Special Legislative General Election', ...LA_AREA,
+    sourceUrl: LA_URL,
+    snippet: `March 13, 2027 - Special Legislative General Election* * The Special Legislative General is for State Representative ${LA_DISTRICTS}`,
+    ifNeeded: true, ifNeededUrl: 'https://www.sos.la.gov/elections-voting/how-candidates-are-elected',
+    ifNeededSnippet: 'a candidate who receives a majority of the votes cast for an office in a primary election is elected. If no candidate receives a majority, the top two candidates who receive the most votes advance to the general election',
+    confirm: LA_ORDERS, confirmBy: 'House Speaker’s proclamations',
+    offices: [],
+    ...NEW,
+  },
+  {
+    state: 'fl', date: '2027-04-06', name: 'Special Election', ...FL_AREA, ifNeeded: true,
+    sourceUrl: FL_URL, snippet: flSpecial(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flSpecial),
+    confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
+    offices: [],
+    ...NEW,
+  },
+  {
+    state: 'dc', date: '2027-04-06', name: 'Special Election',
+    sourceUrl: DC_URL,
+    snippet: 'Tuesday, April 6, 2027 - Special Election At-Large Member of the D.C. Council Special Election',
+    offices: ['At-Large Member of the D.C. Council'],
+    officesSourceUrl: DC_URL,
+    officesSnippets: ['At-Large Member of the D.C. Council Special Election'],
+    confirm: [{
+      url: DC_CALENDAR, label: 'election calendar',
+      snippet: 'April 6, 2027 Special Election Calendar of Important Dates and Deadlines Election to Fill Vacancies in: At-large Member of the Council of the District of Columbia',
+    }],
+    confirmBy: 'Same office',
+    ...NEW,
+  },
+  {
+    state: 'wi', date: '2027-04-06', name: 'Spring Election',
+    sourceUrl: 'https://elections.wi.gov/sites/default/files/documents/2027%20Wisconsin%20Elections%20Calendar%20Portrait.pdf',
+    snippet: 'Spring Election, Tuesday, April 6, 2027',
+    confirm: [{
+      url: 'https://docs.legis.wisconsin.gov/statutes/statutes/5/i/02', label: 'docs.legis.wisconsin.gov', law: true,
+      snippet: '“Spring election” means the election held on the first Tuesday in April',
+    }],
+    confirmBy: 'State law',
+    offices: [],
+    ...NEW,
   },
   {
     state: 'ky', date: '2027-05-18', name: 'Primary Election',
@@ -190,9 +305,38 @@ export function changed2027(code?: string, today = todayEastern()): string | und
 
 const name = (code: string) => (code === 'dc' ? 'the District of Columbia' : STATES[code]);
 
-/** "Kentucky, Louisiana and the District of Columbia" */
+/** "Kentucky, Louisiana, and the District of Columbia" */
 function list(names: string[]): string {
-  return names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  return names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`;
+}
+
+/** The election's name, with "(if needed)" when an earlier round may settle it. */
+export function electionTitle(e: Election2027): string {
+  return `${e.name}${e.ifNeeded ? ' (if needed)' : ''}`;
+}
+
+/** The codes of states whose upcoming elections include one for the whole state or district. */
+export function wideStates(states: { code: string; elections: Election2027[] }[]): string[] {
+  return states.filter((s) => s.elections.some((e) => !e.area)).map((s) => s.code);
+}
+
+/** The soonest day on any calendar we list, and every place voting that day. Null when none is left. */
+export function comingUp(today = todayEastern(), list2027 = ELECTIONS_2027): { date: string; text: string } | null {
+  const later = Object.entries(NEXT_ELECTIONS).flatMap(([state, e]) => (e && !e.date.startsWith('2027') ? [{ state, name: e.name, date: e.date }] : []));
+  const all: (Pick<Election2027, 'state' | 'name' | 'date'> & Partial<Election2027>)[] = [...list2027, ...later].filter((e) => !electionIsOver(e.date, today));
+  const date = all.map((e) => e.date).sort()[0];
+  if (!date) return null;
+  const that = all.filter((e) => e.date === date);
+  if (that.length === 1) {
+    const [e] = that;
+    const where = e.area ? `, only in ${e.area}` : '';
+    return { date, text: `${STATES[e.state]} ${e.name}${e.ifNeeded ? ' (if needed)' : ''} on ${electionDay(date)}${where}` };
+  }
+  const places = [...new Set(that.map((e) => e.state))].sort((a, b) => STATES[a].localeCompare(STATES[b])).map((code) => {
+    const own = that.filter((e) => e.state === code);
+    return `${own.every((e) => e.area) ? 'parts of ' : ''}${name(code)}${own.every((e) => e.ifNeeded) ? ' (if needed)' : ''}`;
+  });
+  return { date, text: `elections in ${list(places)} on ${electionDay(date)}` };
 }
 
 /** "6 states and the District of Columbia", "1 state" */
@@ -202,14 +346,18 @@ export function count2027(codes: string[]): string {
 }
 
 export function faq2027(today = todayEastern(), list2027 = ELECTIONS_2027) {
-  const states = states2027(list2027, today);
-  const names = states.map((s) => name(s.code));
-  return {
-    q: 'Which states vote in 2027?',
-    a: states.length
-      ? `On official election calendars, ${list(names)} have an upcoming election in 2027 that covers the whole state or district. ${states
-        .map((s) => `${STATES[s.code]}: ${s.elections.map((e) => `${e.name}, ${electionDay(e.date)}`).join('; ')}.`)
-        .join(' ')} Other states may add special elections or ballot measures, and many cities and counties vote in 2027 too.`
-      : 'No statewide or districtwide elections on this list remain in 2027. Special and local elections may still be added.',
-  };
+  const wide = states2027(list2027.filter((e) => !e.area), today);
+  const special = states2027(list2027.filter((e) => e.area), today);
+  const names = wide.map((s) => name(s.code));
+  const lines = (states: typeof wide) => states
+    .map((s) => `${STATES[s.code]}: ${s.elections.map((e) => `${electionTitle(e)}${e.area ? `, only in ${e.area}` : ''}, ${electionDay(e.date)}`).join('; ')}.`)
+    .join(' ');
+  const parts = [
+    wide.length ? `On official election calendars, ${list(names)} have an upcoming election in 2027 that covers the whole state or district. ${lines(wide)}` : 'No statewide or districtwide elections on this list remain in 2027.',
+    special.length ? `These special elections cover only some districts. ${lines(special)}` : '',
+    wide.length || special.length
+      ? 'This is not every 2027 election: more special elections or ballot measures may be added, and many cities and counties vote in 2027 too.'
+      : 'Special and local elections may still be added.',
+  ];
+  return { q: 'Which states vote in 2027?', a: parts.filter(Boolean).join(' ') };
 }

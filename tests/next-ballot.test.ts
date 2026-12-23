@@ -27,6 +27,15 @@ describe('next ballot page', () => {
     }
   });
 
+  it('both pages show the area, "if needed", and the second document', () => {
+    for (const source of [page, readFileSync('app/elections/2027/page.tsx', 'utf8')]) {
+      expect(source).toContain('electionArea(e)');
+      expect(source).toContain('electionTitle(e)');
+      expect(source).toContain('<ElectionSources e={e} />');
+      expect(source).toContain('count2027(wideStates(states))');
+    }
+  });
+
   it('keeps April 6 elections through election day and removes them the day after', () => {
     expect(states2027(ELECTIONS_2027, '2027-04-05').map((s) => s.code)).toEqual(expect.arrayContaining(['dc', 'wi']));
     expect(states2027(ELECTIONS_2027, '2027-04-06').map((s) => s.code)).toEqual(expect.arrayContaining(['dc', 'wi']));

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ElectionSources, electionArea } from '@/components/ElectionSources';
 import { LouieCard } from '@/components/LouieCard';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { longDate } from '@/lib/ballot/state-races';
-import { PAGE_NEXT_BALLOT, changed2027, count2027, states2027 } from '@/lib/elections-2027';
+import { PAGE_NEXT_BALLOT, changed2027, count2027, electionTitle, states2027, wideStates } from '@/lib/elections-2027';
 import { lastChanged, newest } from '@/lib/page-dates';
 import { pageMetadata } from '@/lib/seo';
 import { electionDay, sourceHost } from '@/lib/next-election';
@@ -12,7 +13,7 @@ import { STATES } from '@/lib/states';
 import '../paper.css';
 
 const title = "What's on my next ballot? · Plain Ballot";
-const description = 'Your next ballot: upcoming statewide and D.C. elections already set for 2027, listed by state with dates, names and official election office sources.';
+const description = 'Your next ballot: upcoming statewide, D.C., and special elections already set for 2027, listed by state with dates, names, and official sources.';
 const ballotLookup = '/?ct=pb-next-ballot';
 
 export const metadata: Metadata = pageMetadata({ title, description, path: '/next-ballot' });
@@ -46,7 +47,7 @@ export default function NextBallot() {
           <p className="pp-meta">Next ballot · Updated <time dateTime={updated}>{longDate(updated)}</time></p>
           <h1 className="pp-headline sm">What&apos;s on my next ballot?</h1>
           <p className="pp-deck sm">
-            This page lists upcoming statewide and D.C. elections already set for 2027. Each date and election name comes from an official state, county or D.C. election office page, linked beside it. {count2027(states.map((s) => s.code))} are listed.
+            This page lists upcoming statewide and D.C. elections already set for 2027, and some special elections for only some districts. Each date and election name comes from an official government page, linked beside it. {count2027(wideStates(states))} have an election for the whole state or district.
           </p>
         </div>
         {states.map((s) => (
@@ -54,15 +55,15 @@ export default function NextBallot() {
             <h2 className="pp-kicker">{STATES[s.code]}</h2>
             <ul className="pp-state-list pp-elections">
               {s.elections.map((e) => (
-                <li key={e.date}>
-                  <span>{e.name}, {electionDay(e.date)}</span>
-                  <span className="pp-state-choices">Official source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a></span>
+                <li key={`${e.date} ${e.area ?? ''}`}>
+                  <span>{electionTitle(e)}, {electionDay(e.date)}</span>
+                  <span className="pp-state-choices">{e.area && `${electionArea(e)} · `}Official source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a><ElectionSources e={e} /></span>
                 </li>
               ))}
             </ul>
           </section>
         ))}
-        <p className="pp-meta">Local and special elections can also be set where you live; your county election office lists them. Look up your address for races on your 2026 or 2028 ballot.</p>
+        <p className="pp-meta">Other local and special elections can also be set where you live; your county election office lists them. Registration can close weeks before an election. Check the official page linked beside each date. Look up your address for races on your 2026 or 2028 ballot.</p>
         <p className="pp-race-return"><Link href={ballotLookup}>Look up my ballot</Link></p>
         <LouieCard />
       </main>

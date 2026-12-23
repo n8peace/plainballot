@@ -1,5 +1,6 @@
 import type { Ballot } from './types';
-import { electionDay, nextUpcomingElection } from './next-election';
+import { comingUp } from './elections-2027';
+import { electionDay } from './next-election';
 
 export type SampleBallotHeader = {
   label: 'Sample ballot';
@@ -12,7 +13,7 @@ export function sampleBallotHeader(ballot: Ballot, today?: string): SampleBallot
   const example = ballot.electionDate
     ? `Example election: ${electionDay(ballot.electionDate)}. Fictional candidates.`
     : 'Example election with fictional candidates.';
-  const upcoming = nextUpcomingElection(today);
+  const upcoming = comingUp(today);
   if (!upcoming) return { label: 'Sample ballot', example, next: null };
 
   const year = upcoming.date.slice(0, 4);
@@ -21,7 +22,7 @@ export function sampleBallotHeader(ballot: Ballot, today?: string): SampleBallot
     label: 'Sample ballot',
     example,
     next: {
-      text: `Coming up: ${upcoming.name} on ${electionDay(upcoming.date)}. Some places vote sooner, so check with your local election office.`,
+      text: `Coming up: ${upcoming.text}. Some places vote sooner, so check with your local election office.`,
       ...(hasElectionPage ? { href: `/elections/${year}`, linkText: `See ${year} elections` } : {}),
     },
   };

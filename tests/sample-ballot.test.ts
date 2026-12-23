@@ -10,16 +10,27 @@ describe('sample ballot header', () => {
     expect(header.example).toBe('Example election: Tuesday, November 3, 2026. Fictional candidates.');
     expect(`${header.label} ${header.example}`).not.toContain('General Election');
     expect(header.next).toEqual({
-      text: 'Coming up: Special Election for At-Large Member of the D.C. Council on Tuesday, April 6, 2027. Some places vote sooner, so check with your local election office.',
+      text: 'Coming up: Florida Special Primary Election on Tuesday, January 26, 2027, only in State Senate District 39 and State House Districts 111 and 112. Some places vote sooner, so check with your local election office.',
       href: '/elections/2027',
       linkText: 'See 2027 elections',
     });
   });
 
   it('keeps an upcoming election through its day and removes it the day after', () => {
-    for (const today of ['2027-04-05', '2027-04-06']) {
-      expect(sampleBallotHeader(SAMPLE_BALLOT, today).next?.text).toContain('Special Election for At-Large Member of the D.C. Council');
+    const text = (today: string) => sampleBallotHeader(SAMPLE_BALLOT, today).next?.text;
+    expect(text('2027-01-26')).toContain('Florida Special Primary Election on Tuesday, January 26, 2027');
+    expect(text('2027-01-27')).toContain('Louisiana Special Legislative Primary Election on Saturday, February 6, 2027, only in State House Districts 22, 61, 77, 94, 99, and 103.');
+    expect(text('2027-02-07')).toContain('Louisiana Special Legislative General Election (if needed) on Saturday, March 13, 2027, only in');
+    // Several places on one day: all are named, and a special is only "parts of" its state.
+    for (const today of ['2027-03-14', '2027-04-06']) {
+      expect(text(today)).toContain('Coming up: elections in the District of Columbia, parts of Florida (if needed), and Wisconsin on Tuesday, April 6, 2027.');
     }
-    expect(sampleBallotHeader(SAMPLE_BALLOT, '2027-04-07').next?.text).not.toContain('Special Election for At-Large Member of the D.C. Council');
+    expect(text('2027-04-07')).toContain('elections in Kentucky and Pennsylvania on Tuesday, May 18, 2027');
+  });
+
+  it('moves on to 2028 when 2027 is done, with no 2027 link', () => {
+    const next = sampleBallotHeader(SAMPLE_BALLOT, '2027-12-01').next;
+    expect(next?.text).toContain('Nevada Presidential Preference Primary Election on Tuesday, February 1, 2028');
+    expect(next?.href).toBeUndefined();
   });
 });
