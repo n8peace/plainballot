@@ -3,22 +3,29 @@ import Link from 'next/link';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { allContests } from '@/lib/ballot/data';
 import { ELECTION_DATE, longDate, raceCount, stateSections, statesCovered } from '@/lib/ballot/state-races';
+import { ELECTION_OVER_SENTENCE, electionIsOver, todayEastern } from '@/lib/next-election';
 import { SITE_URL } from '@/lib/share';
 import { STATES, stateSlug } from '@/lib/states';
 import '../paper.css';
 
 const title = 'Races by state · Plain Ballot';
-const description = `Every race Plain Ballot researched for ${longDate(ELECTION_DATE)}, by state, each with exact, sourced quotes.`;
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: `${SITE_URL}/races` },
-  openGraph: { title, description, url: `${SITE_URL}/races` },
-  twitter: { title, description },
-};
+export const revalidate = 86400;
+
+export function generateMetadata(): Metadata {
+  const description = `Every race Plain Ballot researched for ${longDate(ELECTION_DATE)}, by state, each with exact, sourced quotes.${electionIsOver(ELECTION_DATE, todayEastern()) ? ` ${ELECTION_OVER_SENTENCE}` : ''}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: `${SITE_URL}/races` },
+    openGraph: { title, description, url: `${SITE_URL}/races` },
+    twitter: { title, description },
+  };
+}
 
 export default async function RacesByState() {
+  const electionOver = electionIsOver(ELECTION_DATE, todayEastern());
+  const description = `Every race Plain Ballot researched for ${longDate(ELECTION_DATE)}, by state, each with exact, sourced quotes.${electionOver ? ` ${ELECTION_OVER_SENTENCE}` : ''}`;
   const contests = await allContests();
   const states = statesCovered(contests).map((code) => ({ code, count: raceCount(stateSections(contests, code)) }));
   const ld = {
@@ -42,6 +49,7 @@ export default async function RacesByState() {
       <main className="pp-edition">
         <div className="pp-edition-head">
           <p className="pp-meta">General Election · {longDate(ELECTION_DATE)}</p>
+          {electionOver && <p className="pp-meta">{ELECTION_OVER_SENTENCE}</p>}
           <h1 className="pp-headline sm">Races by state</h1>
           <p className="pp-deck sm">Every race in California, plus U.S. House and Senate races in all 50 states. Every position is quoted exactly from its source.</p>
         </div>

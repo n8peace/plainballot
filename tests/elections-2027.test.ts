@@ -35,6 +35,14 @@ describe('2027 elections', () => {
     expect(out[2].elections.map((x) => x.date)).toEqual(['2027-05-18', '2027-11-02']);
   });
 
+  it('keeps an election through its day and removes it the day after', () => {
+    const list = [e('dc', '2027-04-06')];
+    expect(states2027(list, '2027-04-05')).toHaveLength(1);
+    expect(states2027(list, '2027-04-06')).toHaveLength(1);
+    expect(states2027(list, '2027-04-07')).toHaveLength(0);
+    expect(faq2027('2027-04-07', list).a).not.toContain('District of Columbia');
+  });
+
   it('counts states and names D.C. separately', () => {
     expect(count2027(['ky'])).toBe('1 state');
     expect(count2027(['ky', 'va'])).toBe('2 states');

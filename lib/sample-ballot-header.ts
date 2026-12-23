@@ -21,7 +21,7 @@ export function sampleBallotHeader(ballot: Ballot, today?: string): SampleBallot
     label: 'Sample ballot',
     example,
     next: {
-      text: `Next up: ${upcoming.name} on ${electionDay(upcoming.date)}.`,
+      text: `Coming up: ${upcoming.name} on ${electionDay(upcoming.date)}. Some places vote sooner, so check with your local election office.`,
       ...(hasElectionPage ? { href: `/elections/${year}`, linkText: `See ${year} elections` } : {}),
     },
   };

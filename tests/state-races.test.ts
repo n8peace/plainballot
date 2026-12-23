@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RawContest } from '../lib/ballot/data';
-import { raceCount, stateFaq, stateJsonLd, stateSections, statesCovered, stateUpdated } from '../lib/ballot/state-races';
+import { raceCount, stateDescription, stateFaq, stateJsonLd, stateSections, statesCovered, stateUpdated } from '../lib/ballot/state-races';
+import { ELECTION_OVER_SENTENCE } from '../lib/next-election';
 import { STATES, stateFromSlug, stateSlug } from '../lib/states';
 
 const contests: RawContest[] = [
@@ -58,5 +59,16 @@ describe('a state page', () => {
     expect(page.dateModified).toBe('2026-10-02');
     expect(faq['@type']).toBe('FAQPage');
     expect(JSON.stringify(page)).not.toMatch(/Person/); // no candidate is named in the tags
+  });
+
+  it('calls the covered election over only on the day after it', () => {
+    for (const today of ['2026-11-02', '2026-11-03']) {
+      expect(stateFaq('tx', tx, today).a).not.toContain(ELECTION_OVER_SENTENCE);
+      expect(stateDescription('tx', tx, today)).not.toContain(ELECTION_OVER_SENTENCE);
+      expect(stateJsonLd('tx', tx, undefined, today)[0].description).not.toContain(ELECTION_OVER_SENTENCE);
+    }
+    expect(stateFaq('tx', tx, '2026-11-04').a).toContain(ELECTION_OVER_SENTENCE);
+    expect(stateDescription('tx', tx, '2026-11-04')).toContain(ELECTION_OVER_SENTENCE);
+    expect(stateJsonLd('tx', tx, undefined, '2026-11-04')[0].description).toContain(ELECTION_OVER_SENTENCE);
   });
 });

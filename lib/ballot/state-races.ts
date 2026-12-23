@@ -1,7 +1,7 @@
 import type { RawContest } from './data';
 import { SITE_URL, raceShareUrl } from '../share';
 import { STATES, stateSlug } from '../states';
-import { nextElectionChanged, nextElectionFaq, todayEastern } from '../next-election';
+import { ELECTION_OVER_SENTENCE, electionIsOver, nextElectionChanged, nextElectionFaq, todayEastern } from '../next-election';
 import { newest } from '../page-dates';
 import { changed2027 } from '../elections-2027';
 
@@ -82,12 +82,12 @@ export function raceCount(sections: RaceSection[]): string {
 }
 
 /** The question people ask, word for word, and an answer that says only what the page shows. */
-export function stateFaq(code: string, sections: RaceSection[]) {
+export function stateFaq(code: string, sections: RaceSection[], today = todayEastern(), includeElectionStatus = true) {
   const name = STATES[code];
   const parts = sections.map((s) => `${s.title} (${s.races.length})`).join(', ');
   return {
     q: `Who ran for office in ${name} in 2026, in their own words?`,
-    a: `Plain Ballot researched ${raceCount(sections)} on ${name}’s ${longDate(ELECTION_DATE)} ballot: ${parts}. Each race page lists every choice with exact quotes and a link to each source. When our checks agree, a quote is marked as the candidate’s own words, a public record, or a description, not their words. Plain Ballot never endorses anyone, and these pages don’t show results.`,
+    a: `Plain Ballot researched ${raceCount(sections)} on ${name}’s ${longDate(ELECTION_DATE)} ballot: ${parts}. ${includeElectionStatus && electionIsOver(ELECTION_DATE, today) ? `${ELECTION_OVER_SENTENCE} ` : ''}Each race page lists every choice with exact quotes and a link to each source. When our checks agree, a quote is marked as the candidate’s own words, a public record, or a description, not their words. Plain Ballot never endorses anyone, and these pages don’t show results.`,
   };
 }
 
@@ -95,12 +95,12 @@ export function stateFaq(code: string, sections: RaceSection[]) {
 export function stateJsonLd(code: string, sections: RaceSection[], updated: string | undefined, today = todayEastern()) {
   const name = STATES[code];
   const url = statePageUrl(code);
-  const faqs = [stateFaq(code, sections), nextElectionFaq(code, today)].filter((f) => f !== null);
+  const faqs = [stateFaq(code, sections, today), nextElectionFaq(code, today)].filter((f) => f !== null);
   const page = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: `${name} races, ${longDate(ELECTION_DATE)}`,
-    description: stateDescription(code, sections),
+    description: stateDescription(code, sections, today),
     url,
     inLanguage: 'en-US',
     ...(updated ? { dateModified: updated } : {}),
@@ -122,6 +122,6 @@ export function stateJsonLd(code: string, sections: RaceSection[], updated: stri
   return [page, faqPage] as const;
 }
 
-export function stateDescription(code: string, sections: RaceSection[]): string {
-  return `Every race Plain Ballot researched in ${STATES[code]} for ${longDate(ELECTION_DATE)}: ${raceCount(sections)}, each with exact, sourced quotes.`;
+export function stateDescription(code: string, sections: RaceSection[], today = todayEastern()): string {
+  return `Every race Plain Ballot researched in ${STATES[code]} for ${longDate(ELECTION_DATE)}: ${raceCount(sections)}, each with exact, sourced quotes.${electionIsOver(ELECTION_DATE, today) ? ` ${ELECTION_OVER_SENTENCE}` : ''}`;
 }
