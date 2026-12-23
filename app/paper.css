@@ -102,6 +102,9 @@
 @media (pointer: coarse) {
   .pp-stance, .pp-fine .pp-link, .pp-fine a, .pp-meta a, .pp-state-choices a { position: relative; }
   .pp-stance::after, .pp-fine .pp-link::after, .pp-fine a::after, .pp-meta a::after, .pp-state-choices a::after { content: ''; position: absolute; inset: -12px -4px; }
+  /* Several links in a row wrap onto stacked lines, where grown areas would cover each other. */
+  .pp-elections .pp-state-choices .pp-confirm a { display: inline-block; line-height: 44px; }
+  .pp-elections .pp-state-choices .pp-confirm a::after { content: none; }
 }
 .pp-stance:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .pp-strong { font-style: italic; }

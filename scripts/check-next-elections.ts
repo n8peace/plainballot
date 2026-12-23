@@ -54,10 +54,16 @@ export function pageText(url: string): Promise<string> {
   return pages.get(url)!;
 }
 
-async function fetchText(url: string): Promise<string> {
+/** The official page or file, or an error that says why it could not be read. */
+export async function fetchSource(url: string): Promise<Response> {
   const res = await fetch(url, { headers: { 'user-agent': 'PlainBallotCheck/1.0 (+https://plainballot.com)' }, signal: AbortSignal.timeout(20_000) });
   if (res.status === 403 || res.status === 429) throw new Error(`bot check: HTTP ${res.status}`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res;
+}
+
+async function fetchText(url: string): Promise<string> {
+  const res = await fetchSource(url);
   const type = res.headers.get('content-type') ?? '';
   if (type.includes('pdf') || url.toLowerCase().endsWith('.pdf')) {
     const dir = mkdtempSync(path.join(tmpdir(), 'pb-election-'));

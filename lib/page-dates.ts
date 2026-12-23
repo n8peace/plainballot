@@ -15,7 +15,4 @@ export function lastChanged(paths: string[]): string | undefined {
   }
 }
 
-/** The latest of some YYYY-MM-DD dates, ignoring missing ones. */
-export function newest(...dates: (string | undefined)[]): string | undefined {
-  return dates.filter((d): d is string => !!d).sort().at(-1);
-}
+export { newest } from './newest';

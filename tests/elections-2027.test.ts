@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ELECTIONS_2027, anchor2027, changed2027, count2027, faq2027, has2027, states2027, type Election2027 } from '../lib/elections-2027';
+import { ELECTIONS_2027, ONE_SOURCE, anchor2027, changed2027, count2027, electionTitle, faq2027, has2027, states2027, wideStates, type Confirmation, type Election2027 } from '../lib/elections-2027';
 import { dateForms, dayForms } from '../scripts/check-next-elections';
-import { stale } from '../scripts/check-2027';
+import { stale, verdict } from '../scripts/check-2027';
 import { statePageChanged } from '../lib/ballot/state-races';
 import { STATES } from '../lib/states';
 
@@ -9,7 +9,93 @@ const e = (state: string, date: string): Election2027 => ({
   state, date, name: 'General Election', sourceUrl: 'https://example.gov', snippet: date, offices: [], checked: '2026-11-17', since: '2026-11-17',
 });
 
+/** What is wrong with an entry's second document, or null when it has a good one. */
+function twoSourceProblem(x: Election2027): string | null {
+  const names = (c: Confirmation) => (c.law ? true : (c.yearHeading ? dayForms(x.date) : dateForms(x.date)).some((re) => re.test(c.snippet)));
+  if (!x.confirm?.length) return 'no second document';
+  if (!x.confirmBy) return 'the second document is not labeled';
+  if (x.confirm.some((c) => c.url === x.sourceUrl)) return 'the same page twice';
+  if (x.confirm.some((c) => !/^https:\/\/([^/]+\.gov|dcboe\.org)\//.test(c.url))) return 'not an official page';
+  if (!x.confirm.every(names)) return 'the second document does not give the date';
+  return null;
+}
+const key = (x: Election2027) => `${x.state} ${x.date}`;
+
 describe('2027 elections', () => {
+  it('every entry has two official documents, except the ones listed before the rule', () => {
+    for (const x of ELECTIONS_2027) {
+      if (ONE_SOURCE.includes(key(x))) expect(x.confirm, key(x)).toBeUndefined();
+      else expect(twoSourceProblem(x), key(x)).toBeNull();
+    }
+    // This list only ever gets shorter.
+    expect(ONE_SOURCE.length).toBeLessThanOrEqual(11);
+    expect(ONE_SOURCE.every((k) => ELECTIONS_2027.some((x) => key(x) === k && !x.area && x.since === '2026-11-17'))).toBe(true);
+    const good = ELECTIONS_2027.find((x) => x.state === 'fl')!;
+    expect(twoSourceProblem({ ...good, confirm: undefined })).toBe('no second document');
+    expect(twoSourceProblem({ ...good, confirm: [{ ...good.confirm![0], url: good.sourceUrl }] })).toBe('the same page twice');
+    expect(twoSourceProblem({ ...good, date: '2027-01-27' })).toBe('the second document does not give the date');
+  });
+
+  it('a special election names its districts, and each district has its own order', () => {
+    for (const [state, districts] of [['fl', ['39', '111', '112']], ['la', ['22', '61', '77', '94', '99', '103']]] as const) {
+      const own = ELECTIONS_2027.filter((x) => x.state === state && x.area);
+      expect(own).toHaveLength(2);
+      for (const x of own) {
+        expect(x.area!.match(/\d+/g)).toEqual(districts);
+        expect(x.confirm!.map((c) => c.label.match(/\d+/)![0])).toEqual(districts);
+        const onPage = [x.snippet, ...(x.moreSnippets ?? [])].join(' ');
+        for (const [i, d] of districts.entries()) {
+          expect(x.confirm![i].snippet).toContain(`District ${d}`);
+          expect(x.confirm![i].sha256).toMatch(/^[0-9a-f]{64}$/);
+          expect(onPage).toMatch(new RegExp(`\\b${d}(st|nd|rd|th)?\\b`));
+        }
+      }
+    }
+  });
+
+  it('a special election is never called statewide or counted as a state', () => {
+    const special: Election2027 = { ...e('fl', '2027-01-26'), name: 'Special Election', area: 'State House District 1' };
+    const states = states2027([special, e('ky', '2027-11-02')], '2026-12-23');
+    expect(states.map((s) => s.code)).toEqual(['fl', 'ky']);
+    expect(wideStates(states)).toEqual(['ky']);
+    const { a } = faq2027('2026-12-23', [special, e('ky', '2027-11-02')]);
+    expect(a).toContain('On official election calendars, Kentucky have');
+    expect(a).toContain('These special elections cover only some districts. Florida: Special Election, only in State House District 1, Tuesday, January 26, 2027.');
+    expect(faq2027('2026-12-23', [special]).a).toMatch(/^No statewide or districtwide elections/);
+    expect(wideStates(states2027(undefined, '2026-12-23'))).not.toContain('fl');
+    for (const x of ELECTIONS_2027) if (/special|if needed/i.test(electionTitle(x)) && x.state !== 'dc') expect(x.area, key(x)).toBeTruthy();
+  });
+
+  it('says "if needed" only where an official document does', () => {
+    expect(ELECTIONS_2027.filter((x) => x.ifNeeded).map(key)).toEqual(['la 2027-03-13', 'fl 2027-04-06']);
+    for (const x of ELECTIONS_2027.filter((y) => y.ifNeeded)) {
+      expect(electionTitle(x)).toMatch(/ \(if needed\)$/);
+      expect((x.ifNeededUrl && x.ifNeededSnippet) || x.confirm!.every((c) => /if necessary/.test(c.snippet)), key(x)).toBeTruthy();
+    }
+  });
+
+  it('Wisconsin law and calendar agree: April 6 is the first Tuesday in April', () => {
+    const wi = ELECTIONS_2027.find((x) => x.state === 'wi')!;
+    expect(new URL(wi.sourceUrl).hostname).toBe('elections.wi.gov');
+    expect(new Date(`${wi.date}T12:00:00Z`).getUTCDay()).toBe(2);
+    expect(Number(wi.date.slice(8))).toBeLessThanOrEqual(7);
+  });
+
+  it('never lists Arkansas, whose special election was moved and is over', () => {
+    expect(ELECTIONS_2027.some((x) => x.state === 'ar')).toBe(false);
+    expect(has2027('ar', '2026-12-23')).toBe(false);
+    expect(faq2027('2026-12-23').a).not.toMatch(/(?<!K)Arkansas/);
+  });
+
+  it('no hand check goes stale by January 4, even if every page turns the reader away', () => {
+    const today = new Date('2027-01-04T14:17:00Z');
+    const bot = ['could not read the source (bot check: HTTP 403)', null];
+    for (const x of ELECTIONS_2027.filter((y) => y.since === '2026-12-23')) expect(verdict(bot, x.checked, today).status, key(x)).toBe('UNREAD');
+    expect(verdict(bot, '2026-11-19', today).status).toBe('FAIL');
+    expect(verdict([null, null], '2026-11-19', today).status).toBe('PASS');
+    expect(verdict([...bot, 'the scanned file changed; read it again by hand'], '2026-12-23', today).status).toBe('FAIL');
+  });
+
   it('every entry is well formed and names its date in its snippet', () => {
     for (const x of ELECTIONS_2027) {
       expect(STATES[x.state], x.state).toBeTruthy();
@@ -20,10 +106,6 @@ describe('2027 elections', () => {
       const forms = x.yearHeading ? dayForms(x.date) : dateForms(x.date);
       expect(forms.some((re) => re.test(x.snippet)), `${x.state} ${x.date}`).toBe(true);
       if (x.yearHeading) expect(x.yearHeading).toContain('2027');
-      if (x.lawUrl || x.lawSnippet) {
-        expect(x.lawSnippet, `${x.state} law snippet`).toBeTruthy();
-        expect(x.lawUrl).toMatch(/^https:\/\//);
-      }
       // Offices come from an official page, or are left empty.
       if (x.offices.length) expect(x.officesSourceUrl && x.officesSnippets?.length, `${x.state} offices source`).toBeTruthy();
     }

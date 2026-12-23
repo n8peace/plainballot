@@ -15,6 +15,7 @@ export const HOME_PAGE_SOURCES = [
   'components/BallotHero.tsx',
   'components/Paper.tsx',
   'lib/ballot/sample.ts',
+  'lib/elections-2027.ts',
   'lib/faq.ts',
   'lib/next-election.ts',
   'lib/sample-ballot-header.ts',
