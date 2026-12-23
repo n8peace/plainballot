@@ -66,6 +66,12 @@ describe('2027 elections', () => {
     for (const x of ELECTIONS_2027) if (/special|if needed/i.test(electionTitle(x)) && x.state !== 'dc') expect(x.area, key(x)).toBeTruthy();
   });
 
+  it('lists the D.C. Ward 4 seat as its own election, only in Ward 4', () => {
+    const dc = states2027(ELECTIONS_2027, '2027-04-06').find((s) => s.code === 'dc')!.elections;
+    expect(dc.map((x) => x.area)).toEqual([undefined, 'Ward 4']);
+    expect(dc[1].confirm![0].snippet).toContain('Ward 4 Member of the Council');
+  });
+
   it('says "if needed" only where an official document does', () => {
     expect(ELECTIONS_2027.filter((x) => x.ifNeeded).map(key)).toEqual(['la 2027-03-13', 'fl 2027-04-06']);
     for (const x of ELECTIONS_2027.filter((y) => y.ifNeeded)) {
@@ -79,6 +85,11 @@ describe('2027 elections', () => {
     expect(new URL(wi.sourceUrl).hostname).toBe('elections.wi.gov');
     expect(new Date(`${wi.date}T12:00:00Z`).getUTCDay()).toBe(2);
     expect(Number(wi.date.slice(8))).toBeLessThanOrEqual(7);
+  });
+
+  it('lists the New Jersey primary as statewide', () => {
+    expect(states2027(ELECTIONS_2027, '2027-06-08').find((s) => s.code === 'nj')!.elections[0].date).toBe('2027-06-08');
+    expect(wideStates(states2027(ELECTIONS_2027, '2027-06-08'))).toContain('nj');
   });
 
   it('never lists Arkansas, whose special election was moved and is over', () => {

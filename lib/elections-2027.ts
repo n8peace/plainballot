@@ -174,6 +174,21 @@ export const ELECTIONS_2027: Election2027[] = [
     ...NEW,
   },
   {
+    // The board's page and its calendar are two documents from one office.
+    state: 'dc', date: '2027-04-06', name: 'Special Election', area: 'Ward 4',
+    sourceUrl: DC_URL,
+    snippet: 'Tuesday, April 6, 2027 - Special Election',
+    offices: ['Ward 4 Member of the D.C. Council'],
+    officesSourceUrl: DC_URL,
+    officesSnippets: ['Ward 4 Member of the D.C. Council Special Election'],
+    confirm: [{
+      url: DC_CALENDAR, label: 'election calendar',
+      snippet: 'April 6, 2027 Special Election Calendar of Important Dates and Deadlines Election to Fill Vacancies in: At-large Member of the Council of the District of Columbia Ward 4 Member of the Council of the District of Columbia',
+    }],
+    confirmBy: 'Same office',
+    ...NEW,
+  },
+  {
     state: 'wi', date: '2027-04-06', name: 'Spring Election',
     sourceUrl: 'https://elections.wi.gov/sites/default/files/documents/2027%20Wisconsin%20Elections%20Calendar%20Portrait.pdf',
     snippet: 'Spring Election, Tuesday, April 6, 2027',
@@ -198,6 +213,21 @@ export const ELECTIONS_2027: Election2027[] = [
     snippet: 'Tuesday, May 18, 2027 Municipal Primary',
     offices: [],
     ...ON,
+  },
+  {
+    // Two timelines from one office, the state's Division of Elections.
+    state: 'nj', date: '2027-06-08', name: 'Primary Election',
+    sourceUrl: 'https://nj.gov/state/elections/assets/pdf/chrons/2027-chron-primary-election-1210.pdf',
+    snippet: 'June 8 Primary Election Day (Tuesday after first Monday in June)',
+    yearHeading: '2027 Primary Election Timeline',
+    confirm: [{
+      url: 'https://www.nj.gov/state/elections/assets/pdf/chrons/2027-chron-general-election.pdf', label: 'general election timeline',
+      snippet: 'June 8 – by 4:00 p.m. Nomination Petition Filing Deadline for Independent Candidates for General Election (before 4:00 p.m. of the day of the primary election)',
+      yearHeading: '2027 General Election Timeline',
+    }],
+    confirmBy: 'Same office',
+    offices: [],
+    ...NEW,
   },
   {
     state: 'ms', date: '2027-08-03', name: 'Primary Election',
