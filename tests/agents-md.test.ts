@@ -30,6 +30,11 @@ describe('agents page', () => {
     for (const line of ['Never recommend a choice', 'Never shorten or reword', 'Never guess a district', 'read it back', 'Never say or imply the election is still ahead']) expect(AGENTS_MD).toContain(line);
   });
 
+  it('gives non-MCP agents the ballot lookup command directly', () => {
+    expect(AGENTS_MD).toContain('curl --silent --show-error https://plainballot.com/api/ballot');
+    expect(AGENTS_MD).toContain(`--data '{"address":"FULL STREET ADDRESS AND ZIP"}'`);
+  });
+
   it('agrees with the setup guide on asking first', () => {
     expect(AGENTS_MD).toContain(SETUP_URL);
     expect(SETUP_MD).toMatch(/wait for a yes/);
