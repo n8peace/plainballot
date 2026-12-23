@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ELECTIONS_2027, PAGE_NEXT_BALLOT } from '../lib/elections-2027';
+import { ELECTIONS_2027, PAGE_NEXT_BALLOT, states2027 } from '../lib/elections-2027';
 import { refTag } from '../lib/ref';
 
 const page = readFileSync('app/next-ballot/page.tsx', 'utf8');
@@ -25,6 +25,14 @@ describe('next ballot page', () => {
       const host = new URL(election.sourceUrl).hostname;
       expect(host === 'dcboe.org' || host.endsWith('.gov'), election.sourceUrl).toBe(true);
     }
+  });
+
+  it('keeps April 6 elections through election day and removes them the day after', () => {
+    expect(states2027(ELECTIONS_2027, '2027-04-05').map((s) => s.code)).toEqual(expect.arrayContaining(['dc', 'wi']));
+    expect(states2027(ELECTIONS_2027, '2027-04-06').map((s) => s.code)).toEqual(expect.arrayContaining(['dc', 'wi']));
+    const after = states2027(ELECTIONS_2027, '2027-04-07').map((s) => s.code);
+    expect(after).not.toContain('dc');
+    expect(after).not.toContain('wi');
   });
 
   it('tags every internal link with the page campaign', () => {

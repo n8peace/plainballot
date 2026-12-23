@@ -2,13 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ANSWERS, ANSWER_FILES, STATE_OFFICES, answer, answerDescription, answerJsonLd, answerTitle } from '@/lib/answers';
-import { longDate } from '@/lib/ballot/state-races';
+import { ELECTION_DATE, longDate } from '@/lib/ballot/state-races';
 import { lastChanged } from '@/lib/page-dates';
 import { PAGE_NEXT_BALLOT } from '@/lib/elections-2027';
+import { ELECTION_OVER_SENTENCE, electionIsOver, todayEastern } from '@/lib/next-election';
 import { pageMetadata } from '@/lib/seo';
 
 // Only the answer slugs exist at the top level; every other path is a 404, as before.
 export const dynamicParams = false;
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return ANSWERS.map((a) => ({ answer: a.slug }));
@@ -64,7 +66,7 @@ export default async function AnswerPage({ params }: PageProps<'/[answer]'>) {
 
       <h2>About Plain Ballot</h2>
       <p>
-        Plain Ballot is a free, nonpartisan, open-source guide to your ballot. You type your address and see where the candidates it covers stand, each position quoted exactly, with a link to the source. Its November 3, 2026 ballot stays up as a sample, and <Link href={new URL(PAGE_NEXT_BALLOT).pathname}>What&apos;s on my next ballot</Link> lists elections already set for 2027.
+        Plain Ballot is a free, nonpartisan, open-source guide to your ballot. You type your address and see where the candidates it covers stand, each position quoted exactly, with a link to the source. Its November 3, 2026 ballot stays up as a sample. {electionIsOver(ELECTION_DATE, todayEastern()) && <>{ELECTION_OVER_SENTENCE} </>}<Link href={new URL(PAGE_NEXT_BALLOT).pathname}>What&apos;s on my next ballot</Link> lists upcoming elections already set for 2027.
       </p>
       <p><Link href={guide}>Open the ballot guide</Link> · <Link href="/methodology">How the research works</Link></p>
 

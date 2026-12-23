@@ -16,7 +16,7 @@
 
 Who's running, and where do they stand? Pick the issues you care about, set a dial for each, and enter your address. Plain Ballot goes through your ballot and shows who fits you, why, and where that came from. Party labels stay hidden until you ask. No ads, no account, and your address isn’t stored.
 
-Covering every race in California, plus U.S. House and Senate races in all 50 states, for Nov 3, 2026.
+The November 3, 2026 guide remains available, covering every race in California plus U.S. House and Senate races in all 50 states.
 
 **Two projects, both free and open:**
 
@@ -32,7 +32,7 @@ Chatbots get voting facts wrong. Plain Ballot is built so no single model's word
 - **No guessing.** An agent not finding a source never counts as a vote. No majority means the issue stays blank, and the ballot says so.
 - **Matching isn't AI.** It's plain, deterministic arithmetic in your browser ([lib/match.ts](lib/match.ts)). Same answers, same ballot, every time.
 - **Voters can push back.** "Not right?" on any claim files a public issue and reruns the research with fresh agents. Corrections are public.
-- **Every change is checked for bias.** Three models from different companies review each pull request for loaded wording and one-sided logic, and tests require that matching treats both ends of every dial the same.
+- **Code changes are checked for bias.** Three models from different companies review pull requests here for loaded wording and one-sided logic (automated dependency updates and drafts are skipped), and tests require that matching treats both ends of every dial the same.
 - **Every word is public.** The dial wording, the agreement rules and every researched position live in [Open Election Data](https://github.com/n8peace/open-election-data); the matching lives here.
 
 ## Use the data

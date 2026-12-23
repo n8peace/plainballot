@@ -7,6 +7,7 @@ import type { Interpretation } from '@/lib/ai/interpret';
 import type { Importance, IssueId, Position } from '@/lib/issues';
 import { picksFor } from '@/lib/match';
 import { sampleBallotHeader } from '@/lib/sample-ballot-header';
+import { ELECTION_OVER_SENTENCE, electionIsOver, todayEastern } from '@/lib/next-election';
 import { DATA_REPO_URL, decodePrefs, encodePrefs, GITHUB_URL, stateResearchUrl, X_URL } from '@/lib/share';
 import type { Ballot, Prefs } from '@/lib/types';
 import { AddressInput } from './AddressInput';
@@ -149,6 +150,7 @@ export function BallotApp({ initialBallot, friend = null }: { initialBallot: Bal
   const researched = ballot.contests.filter((c) => c.researched).length;
   const stateName = ballot.districts?.find((d) => d.key.endsWith('/state'))?.label;
   const sampleHeader = ballot.sample ? sampleBallotHeader(ballot) : null;
+  const electionOver = !ballot.sample && electionIsOver(ballot.electionDate, todayEastern());
 
   return (
     <>
@@ -159,6 +161,7 @@ export function BallotApp({ initialBallot, friend = null }: { initialBallot: Bal
           <div className="mast-top">
             <span className="mast-election">
               <span>{sampleHeader ? <><b>{sampleHeader.label}</b> · {sampleHeader.example}</> : <>{ballot.electionName}{ballot.electionDate ? ` · ${longDate(ballot.electionDate)}` : ''}</>}</span>
+              {electionOver && <span className="sample-next">{ELECTION_OVER_SENTENCE}</span>}
               {sampleHeader?.next && <span className="sample-next">{sampleHeader.next.text} {sampleHeader.next.href && <Link className="sample-next-link" href={sampleHeader.next.href}>{sampleHeader.next.linkText}</Link>}</span>}
             </span>
             <span>{days !== null && <><b>{days} {days === 1 ? 'day' : 'days'}</b> to go · </>}Free. No account. No ads.</span>

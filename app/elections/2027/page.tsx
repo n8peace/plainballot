@@ -12,9 +12,10 @@ import { STATES } from '@/lib/states';
 import '../../paper.css';
 
 const title = 'Which states vote in 2027? · Plain Ballot';
-const description = 'Every 2027 election for a whole state or D.C., from official calendars, with what is on the ballot when the source says and a link to each source.';
+const description = 'Upcoming 2027 elections for a whole state or D.C., from official calendars, with what is on the ballot when the source says and a link to each source.';
 
 export const metadata: Metadata = pageMetadata({ title, description, path: '/elections/2027' });
+export const revalidate = 86400;
 
 export default function Elections2027() {
   const states = states2027();
@@ -52,8 +53,9 @@ export default function Elections2027() {
           <p className="pp-meta">Elections in 2027 · Updated <time dateTime={updated}>{longDate(updated)}</time></p>
           <h1 className="pp-headline sm">Which states vote in 2027?</h1>
           <p className="pp-deck sm">
-            {count2027(states.map((s) => s.code))} hold an election in 2027 that covers the whole state or district, on their official election calendars. Every date and office below comes from an official government page, linked beside it. No candidates are listed until the state publishes them.
+            {count2027(states.map((s) => s.code))} have an upcoming election in 2027 that covers the whole state or district, on their official election calendars. Every date and office below comes from an official government page, linked beside it. No candidates are listed until the state publishes them.
           </p>
+          <p className="pp-meta">This list covers statewide elections and the D.C. special election only. Special and local elections can come sooner.</p>
         </div>
         {states.map((s) => (
           <section key={s.code} id={anchor2027(s.code)} className="pp-state-section">

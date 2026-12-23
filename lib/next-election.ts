@@ -72,14 +72,6 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
     checked: '2026-11-17',
     since: '2026-11-17',
   },
-  mn: {
-    date: '2028-03-07',
-    name: 'Presidential Nomination Primary',
-    sourceUrl: 'https://www.sos.mn.gov/elections-voting/how-elections-work/presidential-primary/',
-    snippet: 'The next presidential primary will be on March 7, 2028.',
-    checked: '2026-11-17',
-    since: '2026-11-17',
-  },
   ms: {
     date: '2027-08-03',
     name: 'Primary Election',
@@ -117,7 +109,14 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
 
 /** Lines taken off a state page, and the day they came off (state code → YYYY-MM-DD). When an entry
  *  is deleted from NEXT_ELECTIONS because its page no longer says the date, add it here. */
-export const LINES_REMOVED: Partial<Record<string, string>> = {};
+export const LINES_REMOVED: Partial<Record<string, string>> = { mn: '2026-12-22' };
+
+export const ELECTION_OVER_SENTENCE = 'This election is over. These pages show where candidates stood before it.';
+
+/** An election stays current through Election Day itself. */
+export function electionIsOver(date: string, today: string): boolean {
+  return date < today;
+}
 
 /** Today as YYYY-MM-DD in Eastern time. Midnight Eastern is about when the last polls close (Hawaii and
  *  Alaska), so an election stays "next" until voting has ended everywhere, and no later. */

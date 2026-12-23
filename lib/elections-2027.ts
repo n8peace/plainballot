@@ -4,7 +4,7 @@
 // are listed only as the official page lists them. Candidate names never appear here.
 import { SITE_URL } from './share';
 import { newest } from './page-dates';
-import { electionDay } from './next-election';
+import { electionDay, electionIsOver, todayEastern } from './next-election';
 import { STATES, stateSlug } from './states';
 
 export type Election2027 = {
@@ -157,10 +157,12 @@ export const ELECTIONS_2027: Election2027[] = [
 export const PAGE_2027 = `${SITE_URL}/elections/2027`;
 export const PAGE_NEXT_BALLOT = `${SITE_URL}/next-ballot`;
 
-/** States with a 2027 election, ordered by their first election day, then by name. */
-export function states2027(list = ELECTIONS_2027): { code: string; elections: Election2027[] }[] {
+/** States with an upcoming 2027 election, ordered by their first election day, then by name. */
+export function states2027(list = ELECTIONS_2027, today = todayEastern()): { code: string; elections: Election2027[] }[] {
   const by = new Map<string, Election2027[]>();
-  for (const e of [...list].sort((a, b) => a.date.localeCompare(b.date))) by.set(e.state, [...(by.get(e.state) ?? []), e]);
+  for (const e of [...list].filter((candidate) => !electionIsOver(candidate.date, today)).sort((a, b) => a.date.localeCompare(b.date))) {
+    by.set(e.state, [...(by.get(e.state) ?? []), e]);
+  }
   return [...by.entries()]
     .sort(([a, ea], [b, eb]) => ea[0].date.localeCompare(eb[0].date) || STATES[a].localeCompare(STATES[b]))
     .map(([code, elections]) => ({ code, elections }));
@@ -171,13 +173,19 @@ export function anchor2027(code: string): string {
   return stateSlug(code);
 }
 
-export function has2027(code: string): boolean {
-  return ELECTIONS_2027.some((e) => e.state === code);
+export function has2027(code: string, today = todayEastern()): boolean {
+  return ELECTIONS_2027.some((e) => e.state === code && !electionIsOver(e.date, today));
 }
 
 /** The page's date: the newest change to any entry, or to one state's entries. */
-export function changed2027(code?: string): string | undefined {
-  return newest(...ELECTIONS_2027.filter((e) => !code || e.state === code).map((e) => e.since));
+export function changed2027(code?: string, today = todayEastern()): string | undefined {
+  const elections = ELECTIONS_2027.filter((e) => !code || e.state === code);
+  const removals = elections.filter((e) => electionIsOver(e.date, today)).map((e) => {
+    const after = new Date(`${e.date}T12:00:00Z`);
+    after.setUTCDate(after.getUTCDate() + 1);
+    return after.toISOString().slice(0, 10);
+  });
+  return newest(...elections.map((e) => e.since), ...removals);
 }
 
 const name = (code: string) => (code === 'dc' ? 'the District of Columbia' : STATES[code]);
@@ -193,13 +201,15 @@ export function count2027(codes: string[]): string {
   return `${n} ${n === 1 ? 'state' : 'states'}${codes.includes('dc') ? ' and the District of Columbia' : ''}`;
 }
 
-export function faq2027() {
-  const states = states2027();
+export function faq2027(today = todayEastern(), list2027 = ELECTIONS_2027) {
+  const states = states2027(list2027, today);
   const names = states.map((s) => name(s.code));
   return {
     q: 'Which states vote in 2027?',
-    a: `On official election calendars, ${list(names)} hold an election in 2027 that covers the whole state or district. ${states
-      .map((s) => `${STATES[s.code]}: ${s.elections.map((e) => `${e.name}, ${electionDay(e.date)}`).join('; ')}.`)
-      .join(' ')} Other states may add special elections or ballot measures, and many cities and counties vote in 2027 too.`,
+    a: states.length
+      ? `On official election calendars, ${list(names)} have an upcoming election in 2027 that covers the whole state or district. ${states
+        .map((s) => `${STATES[s.code]}: ${s.elections.map((e) => `${e.name}, ${electionDay(e.date)}`).join('; ')}.`)
+        .join(' ')} Other states may add special elections or ballot measures, and many cities and counties vote in 2027 too.`
+      : 'No statewide or districtwide elections on this list remain in 2027. Special and local elections may still be added.',
   };
 }

@@ -6,9 +6,11 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { allContests } from '@/lib/ballot/data';
 import { ELECTION_DATE, longDate, raceCount, stateDescription, stateFaq, stateJsonLd, statePageUrl, statePageChanged, stateSections } from '@/lib/ballot/state-races';
 import { STATES, stateFromSlug } from '@/lib/states';
-import { electionDay, nextElection, nextElectionFaq, scope, sourceHost } from '@/lib/next-election';
+import { ELECTION_OVER_SENTENCE, electionDay, electionIsOver, nextElection, nextElectionFaq, scope, sourceHost, todayEastern } from '@/lib/next-election';
 import { anchor2027, has2027 } from '@/lib/elections-2027';
 import '../../paper.css';
+
+export const revalidate = 86400;
 
 const load = cache(async (slug: string) => {
   const code = stateFromSlug(slug);
@@ -31,9 +33,11 @@ export default async function StateRaces({ params }: PageProps<'/races/[state]'>
   const page = await load((await params).state);
   if (!page) notFound();
   const name = STATES[page.code];
-  const faq = stateFaq(page.code, page.sections);
+  // The status already appears under the date above, so do not repeat it in the visible FAQ.
+  const faq = stateFaq(page.code, page.sections, todayEastern(), false);
   const next = nextElection(page.code);
   const nextFaq = nextElectionFaq(page.code);
+  const electionOver = electionIsOver(ELECTION_DATE, todayEastern());
 
   return (
     <div className="paper" id="top">
@@ -46,6 +50,7 @@ export default async function StateRaces({ params }: PageProps<'/races/[state]'>
       <main className="pp-edition">
         <div className="pp-edition-head">
           <p className="pp-meta"><Link href="/races">Races by state</Link> · General Election · {longDate(ELECTION_DATE)}</p>
+          {electionOver && <p className="pp-meta">{ELECTION_OVER_SENTENCE}</p>}
           <h1 className="pp-headline sm">{name}</h1>
           <p className="pp-deck sm">{raceCount(page.sections)}. Every position on these pages is quoted exactly from its source.</p>
           {next && (

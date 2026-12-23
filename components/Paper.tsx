@@ -28,6 +28,7 @@ import type { Ballot, Choice, Contest, Prefs, Stance } from '@/lib/types';
 import { VOICE_LABEL } from '@/lib/types';
 import { sourceLabel } from '@/lib/source-label';
 import { sampleBallotHeader } from '@/lib/sample-ballot-header';
+import { ELECTION_OVER_SENTENCE, electionDay, electionIsOver, todayEastern } from '@/lib/next-election';
 
 /** "Lower taxes", "Strongly: lower taxes" or "No strong view". */
 function sideOf(id: IssueId, s: Stance): { label: string; strong: boolean } {
@@ -234,11 +235,13 @@ function Edition({ ballot, prefs, showParty, onParty, onPersonalize, onChangeAdd
   const set = prefs.sel.filter((id) => prefs.pos[id] !== undefined).length;
   const personalized = set > 0;
   const sampleHeader = ballot.sample ? sampleBallotHeader(ballot) : null;
+  const electionOver = !ballot.sample && electionIsOver(ballot.electionDate, todayEastern());
   return (
     <main className="pp-edition">
       <div className="pp-edition-head">
         <h2 className="pp-headline sm">{[races && plural(races, 'race', 'races'), measures && plural(measures, 'measure', 'measures')].filter(Boolean).join(' and ')} on your ballot</h2>
-        <p className="pp-meta">{sampleHeader ? <><b>{sampleHeader.label}.</b> {sampleHeader.example}</> : `Your ballot${ballot.place ? `, ${ballot.place}` : ''}`} · <button className="pp-link" onClick={onChangeAddress}>{ballot.sample ? 'Look up your own' : 'Change address'}</button></p>
+        <p className="pp-meta">{sampleHeader ? <><b>{sampleHeader.label}.</b> {sampleHeader.example}</> : `Your ballot${ballot.place ? `, ${ballot.place}` : ''}${ballot.electionDate ? ` · ${electionDay(ballot.electionDate)}` : ''}`} · <button className="pp-link" onClick={onChangeAddress}>{ballot.sample ? 'Look up your own' : 'Change address'}</button></p>
+        {electionOver && <p className="pp-meta">{ELECTION_OVER_SENTENCE}</p>}
         {sampleHeader?.next && <p className="pp-meta pp-next">{sampleHeader.next.text} {sampleHeader.next.href && <Link className="pp-next-link" href={sampleHeader.next.href}>{sampleHeader.next.linkText}</Link>}</p>}
         <p className="pp-meta">Every position below is quoted exactly from its source. Tap one to read it.{ballot.notice && !ballot.sample && <><br />{ballot.notice}</>}</p>
         {(ballot.needsResearch || ballot.partial) && (

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { LINES_REMOVED, NEXT_ELECTIONS, electionDay, nextElection, nextElectionChanged, nextElectionFaq, sourceHost, todayEastern } from '../lib/next-election';
+import { ELECTION_OVER_SENTENCE, LINES_REMOVED, NEXT_ELECTIONS, electionDay, electionIsOver, nextElection, nextElectionChanged, nextElectionFaq, sourceHost, todayEastern } from '../lib/next-election';
 import { statePageChanged, stateJsonLd } from '../lib/ballot/state-races';
 
 const SAMPLE = {
@@ -20,6 +20,13 @@ afterEach(() => {
 });
 
 describe('next election', () => {
+  it('calls an election over only after election day', () => {
+    expect(electionIsOver('2026-11-03', '2026-11-02')).toBe(false);
+    expect(electionIsOver('2026-11-03', '2026-11-03')).toBe(false);
+    expect(electionIsOver('2026-11-03', '2026-11-04')).toBe(true);
+    expect(ELECTION_OVER_SENTENCE).toBe('This election is over. These pages show where candidates stood before it.');
+  });
+
   it('calls D.C. districtwide, not statewide', async () => {
     const { scope } = await import('../lib/next-election');
     expect(scope('dc')).toBe('districtwide');
@@ -88,6 +95,8 @@ describe('next election', () => {
   });
 
   it('every listed state has a well-formed entry from an official page', () => {
+    expect(NEXT_ELECTIONS.mn).toBeUndefined();
+    expect(LINES_REMOVED.mn).toBe('2026-12-22');
     for (const [code, e] of Object.entries(NEXT_ELECTIONS)) {
       expect(e!.date, code).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(e!.checked, code).toMatch(/^\d{4}-\d{2}-\d{2}$/);

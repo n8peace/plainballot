@@ -27,7 +27,7 @@ Look for issues labeled [`good first issue`](../../labels/good%20first%20issue).
 
 Contributors of every political view are welcome, and so is every view in the research, as long as it's sourced. Pull requests that push a side (loaded wording, cherry-picked sources, researching only one candidate) will be closed.
 
-Every pull request gets an automatic bias review: three AI models from different companies read the change, and a concern counts only when two of them raise it. A serious one blocks the merge until it's fixed or a maintainer overrides it. It's a second pair of eyes, not the final word; if it gets something wrong, say so in the pull request. The tests also check that matching treats both ends of every dial exactly the same ([tests/neutrality.test.ts](tests/neutrality.test.ts)).
+Pull requests here get an automatic bias review, except drafts and automated dependency updates: three AI models from different companies read the change, and a concern counts only when two of them raise it. A serious one blocks the merge until it's fixed or a maintainer overrides it. It's a second pair of eyes, not the final word; if it gets something wrong, say so in the pull request. The tests also check that matching treats both ends of every dial exactly the same ([tests/neutrality.test.ts](tests/neutrality.test.ts)).
 
 See the [code of conduct](CODE_OF_CONDUCT.md). Found a security problem? See [SECURITY.md](SECURITY.md) instead of opening an issue. Be kind in reviews: we're all checking facts, not arguing politics.
 
