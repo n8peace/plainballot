@@ -40,6 +40,28 @@ flowchart LR
 | Research | Agents, agreement rules and quote checks | [open-election-data](https://github.com/n8peace/open-election-data) |
 | Protection | Rate limits, bot checks, spend caps, size and time limits | [docs/security.md](security.md) |
 
+## Held positions
+
+When a quote is no longer on its source page, the research data can take the position down and mark it held. The marker sits on the choice, next to `stances`, keyed by issue id:
+
+```json
+{
+  "name": "Pat Example",
+  "stances": {},
+  "held": {
+    "housing": { "reason": "source-changed", "sourceUrl": "https://example.com/issues" }
+  }
+}
+```
+
+- `held` is optional. Leave it out when nothing is held; data without it works as it always has.
+- `reason` is always `"source-changed"`. Any other value, a missing `sourceUrl`, or an unknown issue id makes the site skip the whole contest, as a bad stance does.
+- `sourceUrl` is the address the position had. Don't add the side, the claim or the quote.
+- Move the issue out of `stances` when you hold it, and back when the quote returns. If an issue is in both, held wins and the position is dropped on load.
+- Keep the issue in the contest's `issues` list, or the site has no row to show the label on.
+
+The site shows "Source changed. We are rechecking this." with a link to the original source ([lib/types.ts](../lib/types.ts), `HELD_LABEL`). A held position is never scored ([lib/match.ts](../lib/match.ts)). AI assistants get it as `held`, apart from `positions`.
+
 ## Checks on every change
 
 | Check | Runs | Catches |

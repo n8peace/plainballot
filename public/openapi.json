@@ -116,7 +116,16 @@
           "name": { "type": "string" },
           "party": { "type": "string" },
           "url": { "type": "string" },
-          "stances": { "type": "object", "description": "Keyed by issue id. An issue with no entry means no sourced position was found.", "additionalProperties": { "$ref": "#/components/schemas/Stance" } }
+          "stances": { "type": "object", "description": "Keyed by issue id. An issue with no entry here or in held means no sourced position was found.", "additionalProperties": { "$ref": "#/components/schemas/Stance" } },
+          "held": { "type": "object", "description": "Keyed by issue id. A position taken down because its quote is no longer on its source page, while we recheck it. Say \"Source changed. We are rechecking this.\", not that no position was found. It says nothing about the candidate's view and never counts for or against anyone. Absent when nothing is held.", "additionalProperties": { "$ref": "#/components/schemas/Held" } }
+        }
+      },
+      "Held": {
+        "type": "object",
+        "required": ["reason", "sourceUrl"],
+        "properties": {
+          "reason": { "type": "string", "enum": ["source-changed"] },
+          "sourceUrl": { "type": "string", "description": "The page the quote came from." }
         }
       },
       "Stance": {

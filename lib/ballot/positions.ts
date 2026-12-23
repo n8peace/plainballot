@@ -37,6 +37,9 @@ const StancesSchema = z.partialRecord(z.enum(ISSUE_IDS), StanceSchema).transform
   return out;
 });
 
+// A position taken down because its quote left its source page. It has no side, claim or quote.
+const HeldSchema = z.object({ reason: z.literal('source-changed'), sourceUrl: z.url() });
+
 export const PositionsFileSchema = z.object({
   office: z.string(),
   district: z.string().optional(),
@@ -51,6 +54,8 @@ export const PositionsFileSchema = z.object({
       name: z.string(),
       party: z.string().optional(),
       stances: StancesSchema,
+      /** Positions being rechecked, by issue. See "Held positions" in docs/ARCHITECTURE.md. */
+      held: z.partialRecord(z.enum(ISSUE_IDS), HeldSchema).optional(),
     }),
   ),
   sources: z.string().optional(),
@@ -132,8 +137,10 @@ export function fileToContest(f: PositionsFile): Contest {
       name: ch.name,
       party: ch.party,
       stances: Object.fromEntries(
-        Object.entries(ch.stances).filter(([, s]) => s).map(([id, s]) => [id, { pos: s!.pos, text: s!.text, quote: s!.quote, sourceUrl: s!.sourceUrl, voice: s!.voice, agreement: s!.agreement }]),
+        // Held wins: if a file lists an issue both ways, the position is never shown or scored.
+        Object.entries(ch.stances).filter(([id, s]) => s && !ch.held?.[id as IssueId]).map(([id, s]) => [id, { pos: s!.pos, text: s!.text, quote: s!.quote, sourceUrl: s!.sourceUrl, voice: s!.voice, agreement: s!.agreement }]),
       ),
+      ...(ch.held && Object.keys(ch.held).length ? { held: ch.held } : {}),
     })),
   };
 }

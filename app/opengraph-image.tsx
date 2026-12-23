@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { SAMPLE_BALLOT } from '@/lib/ballot/sample';
+import { HELD_LABEL, type Choice } from '@/lib/types';
 import { issueById, type IssueId } from '@/lib/issues';
 
 export const alt = 'Plain Ballot: who’s on your ballot, and where they stand, with a quoted source for every position';
@@ -36,7 +37,9 @@ export default async function OpengraphImage() {
   const race = SAMPLE_BALLOT.contests.find((c) => c.id === 'state-senate-14')!;
   const [a, b] = race.choices;
   const rows: IssueId[] = ['tax', 'schools', 'safety'];
-  const cell = (pos: number | undefined, id: IssueId) => {
+  const cell = (choice: Choice, id: IssueId) => {
+    if (choice.held?.[id]) return <div style={{ display: 'flex', flex: 1, fontFamily: 'Franklin', fontSize: 20, color: '#77776f' }}>{HELD_LABEL}</div>;
+    const pos = choice.stances[id]?.pos;
     if (pos === undefined) return <div style={{ display: 'flex', flex: 1, fontFamily: 'Franklin', fontSize: 22, color: '#77776f' }}>No public position</div>;
     const i = issueById[id];
     const side = pos === 0 ? 'neither side' : pos < 0 ? i.l : i.r;
@@ -69,8 +72,8 @@ export default async function OpengraphImage() {
           {rows.map((id) => (
             <div key={id} style={{ display: 'flex', alignItems: 'baseline', borderBottom: `1px solid ${RULE}`, padding: '8px 0' }}>
               <div style={{ display: 'flex', width: 220, fontFamily: 'Franklin', fontSize: 22, color: INK2 }}>{issueById[id].name}</div>
-              {cell(a.stances[id]?.pos, id)}
-              {cell(b.stances[id]?.pos, id)}
+              {cell(a, id)}
+              {cell(b, id)}
             </div>
           ))}
         </div>

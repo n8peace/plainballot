@@ -4,9 +4,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ReportForm } from './ReportForm';
 import { issueById, leanPhrase, type IssueId } from '@/lib/issues';
-import { CLOSE_CALL, explain, rank, RETAIN_THRESHOLD, retentionMatch, type Ranked } from '@/lib/match';
+import { CLOSE_CALL, explain, heldBack, rank, RETAIN_THRESHOLD, retentionMatch, type Ranked } from '@/lib/match';
 import { researchIssueUrl } from '@/lib/share';
-import type { Choice, Contest, Prefs } from '@/lib/types';
+import { HELD_LABEL, type Choice, type Contest, type Prefs } from '@/lib/types';
 
 const lower = (id: IssueId) => issueById[id].name.toLowerCase();
 const isYesNo = (c: Choice) => c.name === 'Yes' || c.name === 'No';
@@ -51,10 +51,13 @@ function Basis({ contest, prefs, onAdd }: { contest: Contest; prefs: Prefs; onAd
   );
 }
 
+const AND = new Intl.ListFormat('en-US');
+
 function Why({ contest, prefs, ranked, onReport }: { contest: Contest; prefs: Prefs; ranked: Ranked[]; onReport: (candidate: string, issue: string) => void }) {
   const [win, run] = ranked;
   const ex = explain(contest, prefs, ranked);
   const missing = win.score.missing;
+  const anyHeld = win.score.held.length + run.score.held.length > 0;
   return (
     <>
       {ex.decisive ? (
@@ -77,12 +80,12 @@ function Why({ contest, prefs, ranked, onReport }: { contest: Contest; prefs: Pr
           </ul>
         </>
       ) : (
-        <p><b>Too close to call on your issues.</b> These options are equally close to your dials on everything you chose. This one is up to you.</p>
+        <p><b>Too close to call on your issues.</b> These options are equally close to your dials on everything {anyHeld ? 'we could compare' : 'you chose'}. This one is up to you.</p>
       )}
       {missing.length > 0 && (
         <p className="missing">
           {win.choice.name} hasn’t taken a public position on {missing.map(lower).join(' and ')}. We left it out instead of guessing, so this
-          match is based on {ex.used.length - missing.length} of your issues, not {ex.used.length}.
+          match is based on {ex.used.length - missing.length - win.score.held.length} of your issues, not {ex.used.length}.
         </p>
       )}
       <details>
@@ -96,7 +99,7 @@ function Why({ contest, prefs, ranked, onReport }: { contest: Contest; prefs: Pr
                 : `But even if ${lower(ex.counter)} mattered most to you, ${shortName(win.choice)} would still be the closer match.`}
             </>
           ) : (
-            `${longName(run.choice)} isn’t closer to you on any issue you chose. Changing how much each one matters wouldn’t flip this. Changing where you stand, or adding issues, could.`
+            `${longName(run.choice)} isn’t closer to you on any issue ${anyHeld ? 'we could compare' : 'you chose'}. Changing how much each one matters wouldn’t flip this. Changing where you stand, or adding issues, could.`
           )}
         </p>
       </details>
@@ -173,7 +176,7 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
   }
 
   const ranked = rank(contest, prefs);
-  const none = ranked.length < 2 || ranked[0].score.match === null;
+  const none = ranked.length < 2 || ranked[0].score.match === null || heldBack(ranked.map((r) => r.score));
   const gap = none ? 0 : ranked[0].score.match! - (ranked[1].score.match ?? 0);
 
   return (
@@ -202,6 +205,15 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
         <Basis contest={contest} prefs={prefs} onAdd={onAdd} />
         <div className="why">
           {!none && <Why contest={contest} prefs={prefs} ranked={ranked} onReport={(candidate, issue) => setReport({ candidate, issue })} />}
+          {contest.choices.map((c) => {
+            const held = ranked.find((r) => r.choice.id === c.id)!.score.held;
+            return held.length > 0 && (
+              <p key={c.id} className="missing">
+                <b>{c.name} on {AND.format(held.map(lower))}:</b> {HELD_LABEL} This doesn’t count for or against {c.name}.
+                {held.map((id) => <span key={id}> <a href={c.held![id]!.sourceUrl} target="_blank" rel="noopener noreferrer">Original source for {lower(id)}</a></span>)}
+              </p>
+            );
+          })}
           <p className="src">
             {contest.sources && <>Sources: {contest.sources.replace(/\.$/, '')} · </>}
             {contest.reviewedByPerson ? 'Researched by AI agents and reviewed by a person' : 'Researched by AI agents, not yet reviewed by a person'}. Every quote is checked against its source. <Link href="/methodology">How it works</Link>

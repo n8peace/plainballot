@@ -94,12 +94,17 @@
 .pp-issue.mine::before { content: "● "; font-size: 9px; vertical-align: 2px; }
 .pp-cell { font-size: 16px; }
 .pp-cell.none { font-family: var(--sans); font-size: 13px; color: var(--ink-3); }
+/* Rows are as wide as their longest line; contain keeps this longer label from pushing the columns apart. */
+.pp-cell.held { contain: inline-size; }
+.pp-cell.none.held > :last-child { color: var(--ink-2); }
+.pp-cell.held a { display: inline-block; color: inherit; text-underline-offset: 3px; overflow-wrap: anywhere; }
 .pp-stance { all: unset; cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color 150ms cubic-bezier(0.23, 1, 0.32, 1); }
 .pp-stance:hover { text-decoration-color: var(--ink-3); }
 .pp-stance[aria-expanded="true"] { text-decoration-color: var(--ink); }
 .pp-who { display: none; }
 /* Touch: grow the tap area of small inline controls to about 44 px tall without moving the layout. */
 @media (pointer: coarse) {
+  .pp-cell.held a { display: flex; align-items: center; min-height: 44px; }
   .pp-stance, .pp-fine .pp-link, .pp-fine a, .pp-meta a, .pp-state-choices a { position: relative; }
   .pp-stance::after, .pp-fine .pp-link::after, .pp-fine a::after, .pp-meta a::after, .pp-state-choices a::after { content: ''; position: absolute; inset: -12px -4px; }
   /* Several links in a row wrap onto stacked lines, where grown areas would cover each other. */

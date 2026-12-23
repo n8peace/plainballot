@@ -1,6 +1,7 @@
 import { ISSUES } from './issues';
 import { MCP_URL, SETUP_URL } from './setup';
 import { SITE_URL } from './share';
+import { HELD_LABEL } from './types';
 
 // The page an AI agent (often a voice assistant) reads to use Plain Ballot by ear: how to say
 // things, what to read, what it may do and how it confirms each action, and what it must never
@@ -8,7 +9,7 @@ import { SITE_URL } from './share';
 // lib/setup.ts; this page and that one must agree.
 
 export const AGENTS_URL = `${SITE_URL}/agents.md`;
-export const AGENTS_CHANGED = '2026-12-18';
+export const AGENTS_CHANGED = '2026-12-23';
 
 export const AGENTS_MD = `# Plain Ballot for agents
 
@@ -23,6 +24,7 @@ The ballot it holds is for the November 3, 2026 election. That election has pass
 - For each position, read the quote word for word, then say whose words it is from its quoteIs field ("their own words", "official record", or "a description, not their words"). If quoteIs is empty, say only where it was quoted from. Never call a description the candidate's own words.
 - Name each source by its site name ("from latimes.com"). Never read a web address aloud. Offer to send it.
 - When a choice has no position on an issue, say "No public position was found." Say nothing more about it.
+- When an issue is in a choice's held list, say "${HELD_LABEL}" and offer to send the original source. Do not say no position was found, and do not say or suggest the choice changed their view or removed anything. It counts for nothing in a fit score.
 - Say each side of an issue in Plain Ballot's own words, from list_issues. Do not swap in your own words for a side.
 - Don't say a party unless the voter asks for it.
 - A fit score is a number from 0 to 100 that shows how well a choice matches the priorities the voter gave. Say it as "fits 72 out of 100 on the priorities you gave". It is not a recommendation, and say so the first time you give one.

@@ -93,6 +93,7 @@ function toContest(c: CivicContest, i: number, positions: Awaited<ReturnType<typ
       party: cand.party,
       url: cand.candidateUrl,
       stances: r?.stances ?? {},
+      ...(r?.held ? { held: r.held } : {}),
     };
   });
 

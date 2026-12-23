@@ -4,7 +4,8 @@
 // For each issue the voter chose that a contest decides, distance is how far the
 // voter's dial sits from the choice's position (0–4), weighted by importance.
 // Match % = 100 − weighted average distance scaled to 0–100.
-// An issue where a choice has no sourced position is left out, never guessed. So is an
+// An issue where a choice has no sourced position is left out, never guessed. So is one whose
+// position is held while we recheck its source, and an
 // issue the voter picked but hasn't set a side on yet: it isn't treated as "neither side".
 
 import { WEIGHT, type IssueId } from './issues';
@@ -19,25 +20,29 @@ const userPos = (prefs: Prefs, id: IssueId) => prefs.pos[id] ?? 0;
 
 export interface Score {
   match: number | null;
+  /** The voter's issues left out because no public position was found. */
   missing: IssueId[];
+  /** The voter's issues left out because the position is held while its source is rechecked. */
+  held: IssueId[];
 }
 
 export function score(choice: Choice, contest: Contest, prefs: Prefs, w: WeightFn = weightFor(prefs)): Score {
   let sum = 0;
   let tot = 0;
   const missing: IssueId[] = [];
+  const held: IssueId[] = [];
   for (const id of contest.issues) {
     const k = w(id);
     if (!k) continue;
     const s = choice.stances[id];
     if (!s) {
-      missing.push(id);
+      (choice.held?.[id] ? held : missing).push(id);
       continue;
     }
     sum += k * Math.abs(userPos(prefs, id) - s.pos);
     tot += k;
   }
-  return { match: tot ? Math.round(100 - (sum / (tot * 4)) * 100) : null, missing };
+  return { match: tot ? Math.round(100 - (sum / (tot * 4)) * 100) : null, missing, held };
 }
 
 export interface Ranked {
@@ -50,6 +55,12 @@ export function rank(contest: Contest, prefs: Prefs): Ranked[] {
     .map((choice) => ({ choice, score: score(choice, contest, prefs) }))
     .sort((a, b) => (b.score.match ?? -1) - (a.score.match ?? -1));
 }
+
+/**
+ * True when a choice has no match only because its positions are held. Naming a closest choice
+ * then would count the hold against them, so no leader or pick is shown.
+ */
+export const heldBack = (scores: Score[]): boolean => scores.some((s) => s.match === null && s.held.length > 0);
 
 export interface Explanation {
   /** Issue that most separates the top choice from the runner-up. */
@@ -112,6 +123,6 @@ export function picksFor(contests: Contest[], prefs: Prefs): Pick[] {
     }
     if (!c.researched) return { office: c.office, pick: null };
     const r = rank(c, prefs);
-    return { office: c.office, pick: r[0]?.score.match == null ? null : r[0].choice.name };
+    return { office: c.office, pick: r[0]?.score.match == null || heldBack(r.map((x) => x.score)) ? null : r[0].choice.name };
   });
 }
