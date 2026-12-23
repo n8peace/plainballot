@@ -49,11 +49,19 @@ Only what works today. Every tool only reads; none changes anything for anyone. 
 |---|---|---|
 | Set up Plain Ballot in the voter's app | Follow ${SETUP_URL} | say back: say in one line what will be added (the Plain Ballot server, read-only, no key) and wait for a yes |
 | List the ${ISSUES.length} issues and their two sides | MCP tool list_issues | go |
-| Find the voter's ballot | MCP tool get_ballot. (An app without MCP can use the plain lookup described at ${SITE_URL}/openapi.json; its answer has a different shape from the one this page describes.) | say back: read the full street address back and wait for a yes |
+| Find the voter's ballot | MCP tool get_ballot. Without MCP, use the curl command below; its answer has a different shape from the one this page describes. | say back: read the full street address back and wait for a yes |
 | Read a race or a measure | From the get_ballot answer | go |
 | Score fit on the voter's priorities | MCP tool score_fit | say back: read each priority back as the voter said it, and wait for a yes |
 | Read the official voter guide | California: send https://voterguide.sos.ca.gov (statewide races and measures; local ones are in the county's own guide; it may show a newer election). Any other state: send https://vote.gov, which leads to that state's own election office | screen |
 | Register, check registration, find where to vote, or vote | Send the link: https://vote.gov | screen |
+
+Without MCP, after the voter confirms the address, replace the placeholder and run:
+
+~~~sh
+curl --silent --show-error ${SITE_URL}/api/ballot \
+  --header 'Content-Type: application/json' \
+  --data '{"address":"FULL STREET ADDRESS AND ZIP"}'
+~~~
 
 ## Never
 
