@@ -174,6 +174,21 @@ export const ELECTIONS_2027: Election2027[] = [
     ...NEW,
   },
   {
+    // The board's page and its calendar are two documents from one office.
+    state: 'dc', date: '2027-04-06', name: 'Special Election', area: 'Ward 4',
+    sourceUrl: DC_URL,
+    snippet: 'Tuesday, April 6, 2027 - Special Election',
+    offices: ['Ward 4 Member of the D.C. Council'],
+    officesSourceUrl: DC_URL,
+    officesSnippets: ['Ward 4 Member of the D.C. Council Special Election'],
+    confirm: [{
+      url: DC_CALENDAR, label: 'election calendar',
+      snippet: 'April 6, 2027 Special Election Calendar of Important Dates and Deadlines Election to Fill Vacancies in: At-large Member of the Council of the District of Columbia Ward 4 Member of the Council of the District of Columbia',
+    }],
+    confirmBy: 'Same office',
+    ...NEW,
+  },
+  {
     state: 'wi', date: '2027-04-06', name: 'Spring Election',
     sourceUrl: 'https://elections.wi.gov/sites/default/files/documents/2027%20Wisconsin%20Elections%20Calendar%20Portrait.pdf',
     snippet: 'Spring Election, Tuesday, April 6, 2027',
