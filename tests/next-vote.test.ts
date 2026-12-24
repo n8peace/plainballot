@@ -104,6 +104,19 @@ describe('when do I vote next', () => {
     expect(html).not.toContain('eo-26-258-hd-112.pdf');
   });
 
+  it('opens the soonest election, and folds away only what comes after one that surely applies', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
+    const next = nextVote(fl(39, 111));
+    const open = (n: typeof next) => renderToStaticMarkup(createElement(NextVotePanel, { next: n })).split('nv-more')[0];
+    expect(open(next)).toContain('dateTime="2027-01-26"');
+    expect(open(next)).not.toContain('dateTime="2027-04-06"');
+    // The deadline comes before the primary's rules.
+    expect(open(next).indexOf('Register by')).toBeLessThan(open(next).indexOf('This is a primary.'));
+    const unsure = { ...next, elections: next.elections.map((e, i) => (i === 0 ? { ...e, match: 'maybe' as const } : e)) };
+    expect(open(unsure)).toContain('dateTime="2027-04-06"');
+    expect(open(unsure)).not.toContain('dateTime="2028-03-21"');
+  });
+
   it('makes an all-day calendar file with nothing about the voter', () => {
     const [wide, ward] = nextVote(dc(4), '2026-12-23').elections.map((e) => electionIcs(e, new Date('2026-12-23T17:00:00Z')));
     const text = ward.replace(/\r\n /g, '');
