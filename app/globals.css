@@ -368,3 +368,6 @@ img{max-width:100%}
 .nv .btn{min-height:44px}
 .nv-link{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);text-underline-offset:3px}
 .nv .nv-note{border-top:1px solid var(--rule);margin-top:12px;padding-top:12px}
+.nv .nv-party,.nv .nv-later{color:var(--ink);font-weight:600}
+.nv p a{color:var(--ink);text-underline-offset:3px}
+@media (pointer:coarse){.nv p a{display:inline-block;line-height:44px}}

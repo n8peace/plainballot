@@ -16,6 +16,8 @@ export type NextElection = {
   /** For a calendar grid that prints the year only as a column heading: that heading, which must
    *  also be on the page (see lib/elections-2027.ts). */
   yearHeading?: string;
+  /** As on Election2027: not every voter can take part. */
+  partyPrimary?: true;
   /** YYYY-MM-DD, the day the snippet was last matched on the page. */
   checked: string;
   /** YYYY-MM-DD, the day this line went on the page or last changed. Bump it whenever the date, name
@@ -27,6 +29,7 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
   al: {
     date: '2028-03-07',
     name: 'Primary Election',
+    partyPrimary: true,
     sourceUrl: 'https://www.sos.alabama.gov/sites/default/files/election-data/Alabama%20Election%20Chart%202026-2036%208.7.2026.pdf',
     snippet: '2028 Primary - 3/7/2028; 2028 Runoff - 4/4/2028; 2028 General - 11/7/2028',
     checked: '2026-11-17',
@@ -51,6 +54,7 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
   fl: {
     date: '2028-03-21',
     name: 'Presidential Preference Primary',
+    partyPrimary: true,
     sourceUrl: 'https://dos.fl.gov/elections/for-voters/quick-facts-presidential-preference-primary/',
     snippet: 'next Presidential Preference Primary Election (PPP) is on March 21, 2028.',
     checked: '2026-11-17',
@@ -59,6 +63,7 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
   il: {
     date: '2028-03-21',
     name: 'General Primary Election',
+    partyPrimary: true,
     sourceUrl: 'https://www.elections.il.gov/agencyforms/1%20SCHEDULE%20OF%20FUTURE%20ELECTIONS/Schedule%20of%20Elections%20-%20Revised.pdf',
     snippet: 'March 21, 2028',
     checked: '2026-11-17',
@@ -67,6 +72,7 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
   ky: {
     date: '2027-05-18',
     name: 'Primary Election',
+    partyPrimary: true,
     sourceUrl: 'https://elect.ky.gov/Pages/default.aspx',
     snippet: 'May 18, 2027 - Primary Election Day',
     checked: '2026-11-17',
@@ -75,6 +81,7 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
   ms: {
     date: '2027-08-03',
     name: 'Primary Election',
+    partyPrimary: true,
     sourceUrl: 'https://www.sos.ms.gov/sites/default/files/publications/Election%20Calendar_2026.pdf',
     snippet: 'August 3............................................................Primary Election',
     yearHeading: '2027 Election',
@@ -84,6 +91,7 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
   nv: {
     date: '2028-02-01',
     name: 'Presidential Preference Primary Election',
+    partyPrimary: true,
     sourceUrl: 'https://www.leg.state.nv.us/App/InterimCommittee/REL/Document/33790',
     snippet: 'February 1, 2028 Presidential Preference Primary Election',
     checked: '2026-11-17',
@@ -92,6 +100,7 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
   pa: {
     date: '2027-05-18',
     name: 'Municipal Primary',
+    partyPrimary: true,
     sourceUrl: 'https://www.pa.gov/content/dam/copapwp-pagov/en/dos/programs/voting-and-elections/running-for-office/2027/2027-election-calendar.pdf',
     snippet: 'Tuesday, May 18, 2027 Municipal Primary',
     checked: '2026-11-17',
@@ -100,6 +109,7 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
   vt: {
     date: '2028-03-07',
     name: 'Major Party Presidential Primary',
+    partyPrimary: true,
     sourceUrl: 'https://sos.vermont.gov/elections/election-info-resources/candidates/presidential-candidates',
     snippet: 'Major Party Primary- March 7, 2028',
     checked: '2026-11-17',

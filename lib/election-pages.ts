@@ -75,5 +75,11 @@ export function pageChanged(p: ElectionPage, today = todayEastern()): string {
     after.setUTCDate(after.getUTCDate() + 1);
     return after.toISOString().slice(0, 10);
   });
-  return newest(...p.elections.map((e) => e.since), ...passed)!;
+  // The day a registration deadline comes off the page is a change too.
+  const closed = p.elections.filter((e) => e.registerBy && e.registerBy.date < today).map((e) => {
+    const after = new Date(`${e.registerBy!.date}T12:00:00Z`);
+    after.setUTCDate(after.getUTCDate() + 1);
+    return after.toISOString().slice(0, 10);
+  });
+  return newest(...p.elections.map((e) => e.since), ...passed, ...closed)!;
 }

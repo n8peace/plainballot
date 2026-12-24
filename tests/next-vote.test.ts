@@ -5,6 +5,9 @@ import { NextVotePanel } from '../components/NextVotePanel';
 import { getBallot } from '../lib/ballot';
 import { ELECTIONS_2027, type Election2027 } from '../lib/elections-2027';
 import { electionIcs } from '../lib/ics';
+import ElectionPage from '../app/elections/2027/[slug]/page';
+import { electionPage, pageChanged } from '../lib/election-pages';
+import { NEXT_ELECTIONS } from '../lib/next-election';
 import { nextVote } from '../lib/next-vote';
 
 const ADDRESS = '4200 Example Ave, Washington, DC 20011';
@@ -86,7 +89,7 @@ describe('when do I vote next', () => {
     vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
     const next = nextVote(fl(36, 111));
     const html = renderToStaticMarkup(createElement(NextVotePanel, { next }));
-    for (const words of ['Tuesday, January 26, 2027', '34 days left.', 'Your address is in State House District 111.', 'href="/elections/2027/florida-special-election"', 'https://dos.fl.gov/elections/for-voters/special-elections/', 'eo-26-257-hd-111.pdf', 'Add to calendar', '(if needed)', 'party registration']) {
+    for (const words of ['Tuesday, January 26, 2027', '34 days left.', 'Your address is in State House District 111.', 'href="/elections/2027/florida-special-election"', 'https://dos.fl.gov/elections/for-voters/special-elections/', 'eo-26-257-hd-111.pdf', 'Add to calendar', '(if needed)']) {
       expect(html).toContain(words);
     }
     // Only the voter's own district order.
@@ -105,6 +108,7 @@ describe('when do I vote next', () => {
     expect(wide.match(/^UID:.*$/m)![0]).not.toBe(ward.match(/^UID:.*$/m)![0]);
     const end = nextVote(fl(39, 111), '2027-04-06').elections[0];
     expect(electionIcs(end)).toContain('SUMMARY:Florida Special Election (if needed)');
+    expect(electionIcs(end)).not.toContain('party');
   });
 
   it('adds only a field to the ballot, with no address in it, and logs nothing', async () => {
@@ -122,5 +126,76 @@ describe('when do I vote next', () => {
   it('works from any list: a district election with no keys is only ever a maybe', () => {
     const e: Election2027 = { ...ELECTIONS_2027[0], districts: undefined };
     expect(nextVote(fl(39, 111), '2026-12-23', [e]).elections[0].match).toBe('maybe');
+  });
+
+  const panel = (today: string, districts = fl(36, 111)) => {
+    vi.useFakeTimers({ now: new Date(`${today}T17:00:00Z`), toFake: ['Date'] });
+    return renderToStaticMarkup(createElement(NextVotePanel, { next: nextVote(districts) }));
+  };
+  const page = async (today: string) => {
+    vi.useFakeTimers({ now: new Date(`${today}T17:00:00Z`), toFake: ['Date'] });
+    return renderToStaticMarkup(await ElectionPage({ params: Promise.resolve({ slug: 'florida-special-election' }) } as never));
+  };
+  const LAW_97 = '0097/Sections/0097.055.html';
+  const LAW_101 = '0101/Sections/0101.021.html';
+
+  it('the registration deadline is 29 days before the primary, with two documents', () => {
+    const e = ELECTIONS_2027.find((x) => x.state === 'fl' && x.date === '2027-01-26')!;
+    const day = new Date(`${e.date}T12:00:00Z`);
+    day.setUTCDate(day.getUTCDate() - 29);
+    expect(e.registerBy!.date).toBe(day.toISOString().slice(0, 10));
+    expect(e.registerBy!.date).toBe('2026-12-28');
+    expect(e.registerBy!.confirm).toHaveLength(2);
+    expect(e.registerBy!.confirm[0].snippet).toContain('December 28, 2026');
+    expect(e.snippet).toContain(e.registerBy!.confirm[0].snippet);
+    expect(e.registerBy!.confirm[1]).toMatchObject({ law: true, snippet: expect.stringContaining('29th day before each election') });
+    // The state's page prints a date for April 6 too, but we have one document for it, so none shows.
+    expect(ELECTIONS_2027.filter((x) => x.registerBy)).toEqual([e]);
+  });
+
+  it.each([['2026-12-23', true], ['2026-12-28', true], ['2026-12-29', false]] as const)('on %s, shows the deadline: %s', async (today, shown) => {
+    for (const html of [panel(today), await page(today)]) {
+      expect(html.includes('Register by Monday, December 28, 2026')).toBe(shown);
+      expect(html.includes(LAW_97)).toBe(shown);
+      expect(html).not.toMatch(/no longer register|registration (is )?closed/i);
+      expect(html).toContain(LAW_101);
+    }
+  });
+
+  it('moves the page date the day the deadline comes off', () => {
+    const p = electionPage('florida-special-election')!;
+    expect(pageChanged(p, '2026-12-28')).toBe('2026-12-23');
+    expect(pageChanged(p, '2026-12-29')).toBe('2026-12-29');
+  });
+
+  it('never says a voter takes part in a party primary, and shows the later date with it', () => {
+    const html = panel('2026-12-23');
+    const primary = html.split('class="nv-item"')[1];
+    for (const words of ['This is a party primary. Not every voter can take part.', 'In Florida you can vote only in the primary of the party you are registered with.', LAW_101, 'Later on our list: Tuesday, April 6, 2027 (if needed).']) {
+      expect(primary).toContain(words);
+    }
+    expect(html).not.toMatch(/you (can )?vote on\b/i);
+    const [first] = nextVote(fl(36, 111), '2026-12-23').elections;
+    expect(electionIcs(first).replace(/\r\n /g, '')).toContain('DESCRIPTION:This is a party primary. Not every voter can take part. In Florida you can vote only in the primary of the party you are registered with. Check the official page\\,');
+  });
+
+  it('after the primary, an April-only view has no party note and no deadline', async () => {
+    const html = panel('2027-01-27');
+    expect(html).toContain('Tuesday, April 6, 2027');
+    expect(html.split('class="nv-item"')[1]).not.toMatch(/party|Register by/);
+    expect(await page('2027-01-27')).not.toMatch(/party primary|Register by/);
+  });
+
+  it('gives no party rule for other states, and marks only party primaries', () => {
+    const rule = 'Rules differ by state. Check with your election office.';
+    for (const code of ['ky', 'pa', 'nj', 'ms']) {
+      expect(nextVote([state(code)], '2026-12-23').elections[0].party).toEqual({ note: 'This is a party primary. Not every voter can take part.', rule, url: null });
+    }
+    // Louisiana's primaries are open, and California's 2028 ballot is not only a party contest.
+    expect(nextVote([state('la'), lower('la', 22)], '2026-12-23').elections.map((e) => e.party)).toEqual([null, null, null, null]);
+    expect(nextVote([state('ca')], '2026-12-23').elections[0].party).toBeNull();
+    const all = [...ELECTIONS_2027, ...Object.entries(NEXT_ELECTIONS).map(([code, e]) => ({ ...e!, state: code }))];
+    const unmarked = all.filter((e) => /primary/i.test(e.name) && !e.partyPrimary).map((e) => e.state);
+    expect([...new Set(unmarked)].sort()).toEqual(['ca', 'la']);
   });
 });

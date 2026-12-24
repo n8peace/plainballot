@@ -26,6 +26,8 @@ export type Confirmation = {
   sha256?: string;
 };
 
+export type PartyRule = { text: string; url: string; snippet: string; checked: string };
+
 export type Election2027 = {
   state: string;
   /** For a special election held in only part of the state: where, in plain words. */
@@ -35,6 +37,12 @@ export type Election2027 = {
   /** The same area as lib/address/census.ts district keys. In the order of `confirm` when there is
    *  one document per district. */
   districts?: string[];
+  /** Only voters the party rules allow can take part, so never tell a voter they vote in it. */
+  partyPrimary?: true;
+  /** The state's party rule, only where we have read the law. */
+  partyRule?: PartyRule;
+  /** The last day to register, with two official documents. Shown through that day, then dropped. */
+  registerBy?: { date: string; confirm: Confirmation[]; checked: string };
   /** The election is held only if an earlier round leaves the race open. The words that say so are
    *  in a confirm snippet, or on the page below. */
   ifNeeded?: true;
@@ -68,6 +76,15 @@ export type Election2027 = {
   checked: string;
   /** YYYY-MM-DD, the day this entry went up or last changed. Bump it on any change. */
   since: string;
+};
+
+const FL_LAW = (chapter: string, section: string) =>
+  `https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=${chapter}/Sections/${section}.html`;
+export const FL_PARTY_RULE: PartyRule = {
+  text: 'In Florida you can vote only in the primary of the party you are registered with.',
+  url: FL_LAW('0100-0199/0101', '0101.021'),
+  snippet: 'In a primary election a qualified elector is entitled to vote the official primary election ballot of the political party designated in the elector’s registration, and no other.',
+  checked: '2026-12-23',
 };
 
 const KY_OFFICES = ['Governor', 'Lieutenant Governor', 'Secretary of State', 'Attorney General', 'Auditor of Public Accounts', 'State Treasurer', 'Commissioner of Agriculture'];
@@ -133,6 +150,16 @@ export const ONE_SOURCE = ['ky 2027-05-18', 'pa 2027-05-18', 'ms 2027-08-03', 'm
 export const ELECTIONS_2027: Election2027[] = [
   {
     state: 'fl', date: '2027-01-26', name: 'Special Primary Election', ...FL_AREA,
+    partyPrimary: true, partyRule: FL_PARTY_RULE,
+    registerBy: {
+      // Both say December 28: the Division prints the date, and the law sets it 29 days before.
+      date: '2026-12-28',
+      confirm: [
+        { url: FL_URL, label: 'Division of Elections', snippet: 'Special Primary Election – Key Dates: Deadline to register: December 28, 2026' },
+        { url: FL_LAW('0000-0099/0097', '0097.055'), label: 'Florida law, section 97.055', law: true, snippet: 'The registration books must be closed on the 29th day before each election' },
+      ],
+      checked: '2026-12-23',
+    },
     sourceUrl: FL_URL, snippet: flPrimary(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flPrimary),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],
@@ -205,14 +232,14 @@ export const ELECTIONS_2027: Election2027[] = [
     ...NEW,
   },
   {
-    state: 'ky', date: '2027-05-18', name: 'Primary Election',
+    state: 'ky', date: '2027-05-18', name: 'Primary Election', partyPrimary: true,
     sourceUrl: 'https://elect.ky.gov/Pages/default.aspx',
     snippet: 'May 18, 2027 - Primary Election Day',
     offices: KY_OFFICES, officesSourceUrl: KY_OFFICES_URL, officesSnippets: KY_OFFICES_SNIPPETS,
     ...ON,
   },
   {
-    state: 'pa', date: '2027-05-18', name: 'Municipal Primary',
+    state: 'pa', date: '2027-05-18', name: 'Municipal Primary', partyPrimary: true,
     sourceUrl: PA_URL,
     snippet: 'Tuesday, May 18, 2027 Municipal Primary',
     offices: [],
@@ -220,7 +247,7 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     // Two timelines from one office, the state's Division of Elections.
-    state: 'nj', date: '2027-06-08', name: 'Primary Election',
+    state: 'nj', date: '2027-06-08', name: 'Primary Election', partyPrimary: true,
     sourceUrl: 'https://nj.gov/state/elections/assets/pdf/chrons/2027-chron-primary-election-1210.pdf',
     snippet: 'June 8 Primary Election Day (Tuesday after first Monday in June)',
     yearHeading: '2027 Primary Election Timeline',
@@ -234,7 +261,7 @@ export const ELECTIONS_2027: Election2027[] = [
     ...NEW,
   },
   {
-    state: 'ms', date: '2027-08-03', name: 'Primary Election',
+    state: 'ms', date: '2027-08-03', name: 'Primary Election', partyPrimary: true,
     sourceUrl: MS_URL,
     snippet: 'August 3............................................................Primary Election',
     yearHeading: '2027 Election',
@@ -242,7 +269,7 @@ export const ELECTIONS_2027: Election2027[] = [
     ...ON,
   },
   {
-    state: 'ms', date: '2027-08-31', name: 'Primary Runoff Election',
+    state: 'ms', date: '2027-08-31', name: 'Primary Runoff Election', partyPrimary: true,
     sourceUrl: MS_URL,
     snippet: 'August 31..............................................Primary Runoff Election',
     yearHeading: '2027 Election',

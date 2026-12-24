@@ -3,7 +3,7 @@
 // Nothing about the address goes in or out, and nothing is stored or logged.
 import { STATE_OFFICES } from './answers';
 import { pagePath } from './election-pages';
-import { ELECTIONS_2027, type Election2027 } from './elections-2027';
+import { ELECTIONS_2027, FL_PARTY_RULE, type Election2027, type PartyRule } from './elections-2027';
 import { NEXT_ELECTIONS, electionIsOver, sourceHost, todayEastern } from './next-election';
 import { STATES } from './states';
 import type { NextVote, UpcomingElection } from './types';
@@ -27,6 +27,15 @@ function reach(e: Election2027, districts: District[]): { match: 'yes' | 'maybe'
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const place = (code: string) => (code === 'dc' ? 'the District of Columbia' : STATES[code]);
 
+/** The same words for every voter: an address does not tell us a party. */
+export function partyNote(rule?: PartyRule): NonNullable<UpcomingElection['party']> {
+  return {
+    note: 'This is a party primary. Not every voter can take part.',
+    rule: rule?.text ?? 'Rules differ by state. Check with your election office.',
+    url: rule?.url ?? null,
+  };
+}
+
 export function nextVote(
   districts: District[],
   today = todayEastern(),
@@ -37,7 +46,7 @@ export function nextVote(
   if (!state) return { status: 'unknown-place', elections: [], officeUrl };
 
   const elections: UpcomingElection[] = [];
-  const add = (e: Pick<UpcomingElection, 'date' | 'name' | 'ifNeeded' | 'match' | 'why' | 'districtsOnly' | 'offices' | 'sources' | 'page'>) =>
+  const add = (e: Pick<UpcomingElection, 'date' | 'name' | 'ifNeeded' | 'match' | 'why' | 'districtsOnly' | 'party' | 'registerBy' | 'offices' | 'sources' | 'page'>) =>
     elections.push({ ...e, state, stateName: STATES[state], daysLeft: daysBetween(today, e.date) });
 
   for (const e of list) {
@@ -53,6 +62,8 @@ export function nextVote(
       ifNeeded: !!e.ifNeeded,
       match,
       districtsOnly: !!e.area,
+      party: e.partyPrimary ? partyNote(e.partyRule) : null,
+      registerBy: e.registerBy && today <= e.registerBy.date ? { date: e.registerBy.date, sources: e.registerBy.confirm.map(({ url, label }) => ({ url, label })) } : null,
       why: !e.area
         ? `Your address is in ${place(state)}, and this election is ${state === 'dc' ? 'districtwide' : 'statewide'}.`
         : match === 'yes'
@@ -76,6 +87,8 @@ export function nextVote(
       ifNeeded: false,
       match: 'yes',
       districtsOnly: false,
+      party: next.partyPrimary ? partyNote(state === 'fl' ? FL_PARTY_RULE : undefined) : null,
+      registerBy: null,
       why: `Your address is in ${place(state)}, and this election is ${state === 'dc' ? 'districtwide' : 'statewide'}.`,
       offices: [],
       sources: [{ url: next.sourceUrl, label: sourceHost(next.sourceUrl) }],

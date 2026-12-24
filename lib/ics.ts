@@ -17,7 +17,7 @@ function fold(line: string): string {
 
 const day = (date: string, plus = 0) => new Date(Date.parse(`${date}T00:00:00Z`) + plus * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '');
 
-export function electionIcs(e: Pick<UpcomingElection, 'state' | 'stateName' | 'date' | 'name' | 'ifNeeded' | 'sources' | 'districtsOnly'>, now = new Date()): string {
+export function electionIcs(e: Pick<UpcomingElection, 'state' | 'stateName' | 'date' | 'name' | 'ifNeeded' | 'sources' | 'districtsOnly' | 'party'>, now = new Date()): string {
   const url = e.sources[0].url;
   const name = `${e.stateName} ${e.name}${e.ifNeeded ? ' (if needed)' : ''}`;
   // A statewide and a district election can share a day and a name, so they need different IDs.
@@ -32,7 +32,7 @@ export function electionIcs(e: Pick<UpcomingElection, 'state' | 'stateName' | 'd
     `DTSTART;VALUE=DATE:${day(e.date)}`,
     `DTEND;VALUE=DATE:${day(e.date, 1)}`,
     `SUMMARY:${escape(name)}`,
-    `DESCRIPTION:${escape(`Check the official page, because dates can change: ${url}`)}`,
+    `DESCRIPTION:${escape(`${e.party ? `${e.party.note} ${e.party.rule} ` : ''}Check the official page, because dates can change: ${url}`)}`,
     `URL:${url}`,
     'TRANSP:TRANSPARENT',
     'END:VEVENT',
