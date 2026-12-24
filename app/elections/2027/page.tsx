@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ElectionSources, electionArea } from '@/components/ElectionSources';
+import { ElectionPageLink, ElectionSources, electionArea } from '@/components/ElectionSources';
 import { LouieCard } from '@/components/LouieCard';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { longDate } from '@/lib/ballot/state-races';
-import { PAGE_2027, anchor2027, changed2027, count2027, electionTitle, faq2027, states2027, wideStates } from '@/lib/elections-2027';
+import { PAGE_2027, anchor2027, changed2027, count2027, electionTitle, faq2027, officesLabel, states2027, wideStates } from '@/lib/elections-2027';
 import { lastChanged, newest } from '@/lib/page-dates';
 import { pageMetadata } from '@/lib/seo';
 import { electionDay, sourceHost } from '@/lib/next-election';
@@ -69,8 +69,8 @@ export default function Elections2027() {
                     {e.area && `${electionArea(e)}${e.offices.length ? ' · ' : ''}`}
                     {e.offices.length ? `On the ballot: ${e.offices.join(', ')}` : e.area ? '' : /runoff/i.test(e.name) ? 'Only races that need a runoff' : 'The source does not list the offices'}
                     {' · '}Source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a>
-                    {e.officesSourceUrl && e.officesSourceUrl !== e.sourceUrl && <>, <a href={e.officesSourceUrl}>{sourceHost(e.officesSourceUrl)}</a></>}
-                    <ElectionSources e={e} />
+                    {e.officesSourceUrl && e.officesSourceUrl !== e.sourceUrl && <>, <a href={e.officesSourceUrl}>{officesLabel(e)}</a></>}
+                    <ElectionSources e={e} /><ElectionPageLink e={e} />
                   </span>
                 </li>
               ))}

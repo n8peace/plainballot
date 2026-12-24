@@ -15,6 +15,7 @@ import { ComparePanel } from './ComparePanel';
 import { ContestCard } from './ContestCard';
 import { Dials } from './Dials';
 import { IssuePicker } from './IssuePicker';
+import { NextVotePanel } from './NextVotePanel';
 import { SharePanel } from './SharePanel';
 import { WordsInput } from './WordsInput';
 
@@ -140,6 +141,8 @@ export function BallotApp({ initialBallot, friend = null }: { initialBallot: Bal
       if (!res.ok) throw new Error(data.error ?? 'Ballot lookup failed.');
       setBallot(data);
       setDays(daysUntil(data.electionDate));
+      // The second address box sits far down the page: bring the answer into view.
+      requestAnimationFrame(() => document.getElementById('s1')?.scrollIntoView());
     } catch (err) {
       setLookupError((err as Error).message);
     } finally {
@@ -197,6 +200,7 @@ export function BallotApp({ initialBallot, friend = null }: { initialBallot: Bal
             <button className="btn" type="submit" disabled={looking || address.trim().length < 5}>{looking ? 'Finding…' : 'Find my ballot'}</button>
           </form>
           {lookupError && <p className="err" role="alert">{lookupError}</p>}
+          {ballot.nextVote && <NextVotePanel next={ballot.nextVote} />}
           <p className="notice" style={{ marginTop: 12 }}>
             {ballot.sample
               ? <>Your address is only used to find your ballot. It isn’t stored.</>
@@ -234,6 +238,7 @@ export function BallotApp({ initialBallot, friend = null }: { initialBallot: Bal
           <div className="step-head">
             <span className="step-num">3</span><h3 id="s3">{ballot.sample ? 'Sample ballot' : 'Your ballot'}</h3>
             {ballot.sample && <span className="sample-tag">Fictional candidates</span>}
+            {electionOver && <span className="sample-tag">An election that is over</span>}
           </div>
           <div className="ballot-tools">
             <label className="switch"><input type="checkbox" id="showParty" checked={showParty} onChange={(e) => setShowParty(e.target.checked)} /> Show party labels</label>

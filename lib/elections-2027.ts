@@ -7,7 +7,7 @@
 // are listed only as the official page lists them. Candidate names never appear here.
 import { SITE_URL } from './share';
 import { newest } from './newest';
-import { NEXT_ELECTIONS, electionDay, electionIsOver, todayEastern } from './next-election';
+import { NEXT_ELECTIONS, electionDay, electionIsOver, sourceHost, todayEastern } from './next-election';
 import { STATES, stateSlug } from './states';
 
 /** A second official document that gives the same date. */
@@ -26,12 +26,25 @@ export type Confirmation = {
   sha256?: string;
 };
 
+/** Exact words from a law. npm run check:2027 reads each page again, so a changed law fails. */
+export type LawFact = { url: string; label: string; snippet: string; checked: string };
+
+/** A sentence in pieces, so that its words can link to the law behind them. */
+export type RulePart = { text: string; url: string | null };
+
 export type Election2027 = {
   state: string;
   /** For a special election held in only part of the state: where, in plain words. */
   area?: string;
   /** Counties or parishes, shown after the area where there is room. */
   areaDetail?: string;
+  /** The same area as lib/address/census.ts district keys. In the order of `confirm` when there is
+   *  one document per district. */
+  districts?: string[];
+  /** The state's party rule, only where we have read the law. */
+  partyRule?: RulePart[];
+  /** The last day to register, with two official documents. Shown through that day, then dropped. */
+  registerBy?: { date: string; confirm: Confirmation[]; checked: string; partyChange?: LawFact & { text: string } };
   /** The election is held only if an earlier round leaves the race open. The words that say so are
    *  in a confirm snippet, or on the page below. */
   ifNeeded?: true;
@@ -67,6 +80,43 @@ export type Election2027 = {
   since: string;
 };
 
+const FL_LAW = (chapter: string, section: string) =>
+  `https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=${chapter}/Sections/${section}.html`;
+const FL_PRIMARY_LAW: LawFact = {
+  url: FL_LAW('0100-0199/0101', '0101.021'), label: 'Florida law, section 101.021', checked: '2026-12-23',
+  snippet: 'In a primary election a qualified elector is entitled to vote the official primary election ballot of the political party designated in the elector’s registration, and no other.',
+};
+const FL_OPEN_PRIMARY_LAW: LawFact = {
+  url: 'https://www.leg.state.fl.us/statutes/index.cfm?submenu=3#A6S05', label: 'Florida Constitution, Article VI, section 5(b)', checked: '2026-12-23',
+  snippet: 'If all candidates for an office have the same party affiliation and the winner will have no opposition in the general election, all qualified electors, regardless of party affiliation, may vote in the primary elections for that office.',
+};
+/** A party change after the books close waits for a later election when this one picks a nominee. */
+const FL_PARTY_CHANGE_LAW = {
+  url: FL_LAW('0000-0099/0097', '0097.055'), label: 'Florida law, section 97.055(1)(c)', checked: '2026-12-23',
+  text: 'A change of party after this date does not count for this primary.',
+  snippet: 'When the registration books are closed for an upcoming election, an update or change to a voter’s party affiliation made pursuant to s. 97.1031 shall be permitted for that upcoming election unless such election is for the purpose of nominating a political party nominee, in which case the update or change shall be permitted only for the purpose of subsequent elections.',
+};
+export const PARTY_LAWS = [FL_PRIMARY_LAW, FL_OPEN_PRIMARY_LAW, FL_PARTY_CHANGE_LAW];
+export const FL_PARTY_RULE: RulePart[] = [
+  { text: 'Florida ', url: null },
+  { text: 'usually limits', url: FL_PRIMARY_LAW.url },
+  { text: ' a primary to voters registered with that party, but ', url: null },
+  { text: 'opens it to everyone', url: FL_OPEN_PRIMARY_LAW.url },
+  { text: ' when all candidates for the office are from one party and the winner has no opponent in the general election.', url: null },
+];
+/** Florida closes registration this many days before each election (section 97.055). */
+const FL_REGISTRATION_LAW = {
+  url: FL_LAW('0000-0099/0097', '0097.055'), label: 'Florida law, section 97.055', law: true as const,
+  snippet: 'The registration books must be closed on the 29th day before each election',
+};
+/** Both documents say the same day: the Division prints the date, and the law sets it. */
+const flRegisterBy = (date: string, divisionSays: string, partyChange?: typeof FL_PARTY_CHANGE_LAW) => ({
+  date,
+  partyChange,
+  confirm: [{ url: FL_URL, label: 'Division of Elections', snippet: divisionSays }, FL_REGISTRATION_LAW],
+  checked: '2026-12-23',
+});
+
 const KY_OFFICES = ['Governor', 'Lieutenant Governor', 'Secretary of State', 'Attorney General', 'Auditor of Public Accounts', 'State Treasurer', 'Commissioner of Agriculture'];
 const KY_OFFICES_URL = 'https://elect.ky.gov/Resources/Documents/Election%20Schedule%202026-2036.pdf';
 const KY_OFFICES_SNIPPETS = ['Governor, Lieutenant Governor, Secretary of State, Attorney General, Auditor of Public Accounts, State Treasurer, Commissioner of Agriculture'];
@@ -84,7 +134,7 @@ const NEW = { checked: '2026-12-23', since: '2026-12-23' };
 // Florida. Each snippet runs from the district's heading to its election day, so a moved date, or an
 // "UPDATE" line saying a race will not be held (the state adds one there), fails the weekly check.
 const FL_URL = 'https://dos.fl.gov/elections/for-voters/special-elections/';
-const FL_AREA = { area: 'State Senate District 39 and State House Districts 111 and 112', areaDetail: 'part of Miami-Dade County' };
+const FL_AREA = { area: 'State Senate District 39 and State House Districts 111 and 112', areaDetail: 'part of Miami-Dade County', districts: ['fl/sldu-39', 'fl/sldl-111', 'fl/sldl-112'] };
 const FL_DISTRICTS = [
   { page: 'State Senate - District 39', order: '26-234', label: 'Senate District 39', says: 'Senate District 39', url: 'https://dos.fl.gov/media/711556/eo-26-234.pdf', sha256: '1c36de9723431d9004ec26e47e4f76b732341d03f157b96c75ee4138f5a9c077' },
   { page: 'State Representative - District 111', order: '26-257', label: 'House District 111', says: 'House of Representatives District 111', url: 'https://dos.fl.gov/media/711574/eo-26-257-hd-111.pdf', sha256: '309bac55562a870e8965512293e6d91cd767eaa98b5120a8348f9ee34b757bd4' },
@@ -103,6 +153,7 @@ const FL_ORDERS: Confirmation[] = FL_DISTRICTS.map(({ url, label, sha256, says }
 const LA_URL = 'https://www.sos.la.gov/elections-voting/election-dates';
 const LA_AREA = {
   area: 'State House Districts 22, 61, 77, 94, 99, and 103',
+  districts: ['la/sldl-22', 'la/sldl-61', 'la/sldl-77', 'la/sldl-94', 'la/sldl-99', 'la/sldl-103'],
   areaDetail: '22: Grant, LaSalle, and Natchitoches parishes; 61: East Baton Rouge; 77: St. Tammany; 94: Jefferson and Orleans; 99: Orleans; 103: St. Bernard',
 };
 const LA_DISTRICTS = '22nd (Parishes of Grant, LaSalle, and Natchitoches), 61st (Parish of East Baton Rouge), 77th (Parish of St. Tammany), 94th (Parishes of Jefferson and Orleans), 99th (Parish of Orleans), and 103rd (Parish of St. Bernard) Representative Districts Only.';
@@ -129,6 +180,8 @@ export const ONE_SOURCE = ['ky 2027-05-18', 'pa 2027-05-18', 'ms 2027-08-03', 'm
 export const ELECTIONS_2027: Election2027[] = [
   {
     state: 'fl', date: '2027-01-26', name: 'Special Primary Election', ...FL_AREA,
+    partyRule: FL_PARTY_RULE,
+    registerBy: flRegisterBy('2026-12-28', 'Special Primary Election – Key Dates: Deadline to register: December 28, 2026', FL_PARTY_CHANGE_LAW),
     sourceUrl: FL_URL, snippet: flPrimary(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flPrimary),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],
@@ -154,6 +207,7 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'fl', date: '2027-04-06', name: 'Special Election', ...FL_AREA, ifNeeded: true,
+    registerBy: flRegisterBy('2027-03-08', 'Special Election – Key Dates: Deadline to register: March 8, 2027'),
     sourceUrl: FL_URL, snippet: flSpecial(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flSpecial),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],
@@ -175,7 +229,7 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     // The board's page and its calendar are two documents from one office.
-    state: 'dc', date: '2027-04-06', name: 'Special Election', area: 'Ward 4',
+    state: 'dc', date: '2027-04-06', name: 'Special Election', area: 'Ward 4', districts: ['dc/sldu-4'],
     sourceUrl: DC_URL,
     snippet: 'Tuesday, April 6, 2027 - Special Election',
     offices: ['Ward 4 Member of the D.C. Council'],
@@ -340,9 +394,18 @@ function list(names: string[]): string {
   return names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`;
 }
 
+/** The offices link's words, never the same as the source link's beside it. */
+export const officesLabel = (e: Pick<Election2027, 'sourceUrl' | 'officesSourceUrl'>) =>
+  `${sourceHost(e.officesSourceUrl!)}${sourceHost(e.officesSourceUrl!) === sourceHost(e.sourceUrl) ? ' (list of offices)' : ''}`;
+
+export const isPrimary = (e: { name: string }) => /primary/i.test(e.name);
+
+/** A runoff happens only if the earlier vote leaves a race open, whatever the calendar prints. */
+export const mayNotBeHeld = (e: { name: string; ifNeeded?: boolean }) => !!e.ifNeeded || /runoff/i.test(e.name);
+
 /** The election's name, with "(if needed)" when an earlier round may settle it. */
 export function electionTitle(e: Election2027): string {
-  return `${e.name}${e.ifNeeded ? ' (if needed)' : ''}`;
+  return `${e.name}${mayNotBeHeld(e) ? ' (if needed)' : ''}`;
 }
 
 /** The codes of states whose upcoming elections include one for the whole state or district. */
@@ -360,11 +423,11 @@ export function comingUp(today = todayEastern(), list2027 = ELECTIONS_2027): { d
   if (that.length === 1) {
     const [e] = that;
     const where = e.area ? `, only in ${e.area}` : '';
-    return { date, text: `${STATES[e.state]} ${e.name}${e.ifNeeded ? ' (if needed)' : ''} on ${electionDay(date)}${where}` };
+    return { date, text: `${STATES[e.state]} ${electionTitle(e as Election2027)} on ${electionDay(date)}${where}` };
   }
   const places = [...new Set(that.map((e) => e.state))].sort((a, b) => STATES[a].localeCompare(STATES[b])).map((code) => {
     const own = that.filter((e) => e.state === code);
-    return `${own.every((e) => e.area) ? 'parts of ' : ''}${name(code)}${own.every((e) => e.ifNeeded) ? ' (if needed)' : ''}`;
+    return `${own.every((e) => e.area) ? 'parts of ' : ''}${name(code)}${own.every(mayNotBeHeld) ? ' (if needed)' : ''}`;
   });
   return { date, text: `elections in ${list(places)} on ${electionDay(date)}` };
 }
@@ -385,6 +448,7 @@ export function faq2027(today = todayEastern(), list2027 = ELECTIONS_2027) {
   const parts = [
     wide.length ? `On official election calendars, ${list(names)} have an upcoming election in 2027 that covers the whole state or district. ${lines(wide)}` : 'No statewide or districtwide elections on this list remain in 2027.',
     special.length ? `These special elections cover only some districts. ${lines(special)}` : '',
+    [...wide, ...special].some((s) => s.elections.some((e) => /primary/i.test(e.name))) ? 'Who can vote in a primary depends on state rules.' : '',
     wide.length || special.length
       ? 'This is not every 2027 election: more special elections or ballot measures may be added, and many cities and counties vote in 2027 too.'
       : 'Special and local elections may still be added.',

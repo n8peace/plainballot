@@ -1,5 +1,8 @@
+import Link from 'next/link';
 import { Fragment } from 'react';
+import { pagePath } from '@/lib/election-pages';
 import type { Election2027 } from '@/lib/elections-2027';
+import { STATES } from '@/lib/states';
 
 /** Links to the second official document behind a date, after the first source's link. */
 export function ElectionSources({ e }: { e: Election2027 }) {
@@ -9,6 +12,11 @@ export function ElectionSources({ e }: { e: Election2027 }) {
       {e.ifNeededUrl && <>{' · '}Why it may not be needed: <a href={e.ifNeededUrl}>how the winner is decided</a></>}
     </>
   );
+}
+
+/** The link from a list to this election's own page. */
+export function ElectionPageLink({ e }: { e: Election2027 }) {
+  return <span className="pp-confirm">{' · '}<Link href={pagePath(e)}>{STATES[e.state]} details and countdown</Link></span>;
 }
 
 /** "Only in State House Districts 111 and 112 (part of Miami-Dade County)" */

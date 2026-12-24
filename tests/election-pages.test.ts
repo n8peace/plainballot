@@ -1,0 +1,118 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import ElectionPage, { generateMetadata, generateStaticParams } from '../app/elections/2027/[slug]/page';
+import Elections2027 from '../app/elections/2027/page';
+import NextBallot from '../app/next-ballot/page';
+import sitemap from '../app/sitemap';
+import { electionPage, electionPages, pageChanged, pageDescription, pagePath, pageSlug, pageTitle } from '../lib/election-pages';
+import { countdown } from '../lib/countdown';
+import { ELECTIONS_2027 } from '../lib/elections-2027';
+import { electionDay } from '../lib/next-election';
+import { SITE_URL } from '../lib/share';
+
+vi.mock('../lib/ballot/data', async (original) => ({ ...(await original<object>()), allContests: async () => [], dataUpdated: async () => undefined }));
+afterEach(() => vi.useRealTimers());
+
+const params = (slug: string) => ({ params: Promise.resolve({ slug }) }) as never;
+const html = async (slug: string) => renderToStaticMarkup(await ElectionPage(params(slug))).replace(/&#x27;/g, '’').replace(/&amp;/g, '&');
+const on = (day: string) => vi.useFakeTimers({ now: new Date(`${day}T17:00:00Z`), toFake: ['Date'] });
+
+describe('2027 election pages', () => {
+  const pages = electionPages();
+
+  it('reaches every entry, from its page, both lists, and the sitemap', async () => {
+    on('2026-12-23');
+    expect(pages.flatMap((p) => p.elections)).toHaveLength(ELECTIONS_2027.length);
+    for (const e of ELECTIONS_2027) expect(electionPage(pageSlug(e))!.elections).toContain(e);
+    expect(generateStaticParams().map((x) => x.slug)).toEqual(pages.map((p) => p.slug));
+    for (const list of [Elections2027, NextBallot]) {
+      const out = renderToStaticMarkup(createElement(list));
+      for (const p of pages) expect(out, p.slug).toContain(`href="${p.path}"`);
+    }
+    const urls = (await sitemap()).map((x) => x.url);
+    for (const p of pages) expect(urls.filter((u) => u === p.url), p.slug).toHaveLength(1);
+  });
+
+  it('keeps these addresses, whatever the dates', () => {
+    expect(pages.map((p) => p.slug).sort()).toEqual([
+      'district-of-columbia-special-election', 'florida-special-election', 'kentucky', 'louisiana', 'louisiana-special-election',
+      'mississippi', 'new-jersey', 'pennsylvania', 'virginia', 'wisconsin',
+    ]);
+    const moved = ELECTIONS_2027.map((e) => ({ ...e, date: '2027-12-30' }));
+    expect(moved.map(pagePath)).toEqual(ELECTIONS_2027.map(pagePath));
+    for (const p of pages) expect(p.path).not.toMatch(/january|february|march|april|\d{2}-\d{2}/);
+  });
+
+  it('has unique titles, headings, descriptions, and a canonical address', async () => {
+    for (const make of [pageTitle, pageDescription, (p: (typeof pages)[number]) => p.heading]) {
+      expect(new Set(pages.map(make)).size).toBe(pages.length);
+    }
+    for (const p of pages) {
+      expect(pageTitle(p), p.slug).not.toMatch(/[–—]/);
+      expect(pageDescription(p).length, p.slug).toBeLessThanOrEqual(160);
+      expect((await generateMetadata(params(p.slug))).alternates?.canonical).toBe(p.path);
+      expect(p.url).toBe(`${SITE_URL}${p.path}`);
+    }
+  });
+
+  it('puts no district number in a heading that its entries lack', () => {
+    for (const p of pages) {
+      const known = p.elections.flatMap((e) => `${e.area ?? ''}`.match(/\d+/g) ?? []);
+      for (const n of p.heading.replace('2027', '').match(/\d+/g) ?? []) expect(known, p.slug).toContain(n);
+    }
+  });
+
+  it('shows each entry’s date, area, offices, and every official source', async () => {
+    on('2026-12-23');
+    for (const p of pages) {
+      const out = await html(p.slug);
+      for (const e of p.elections) {
+        expect(out).toContain(electionDay(e.date));
+        expect(out).toContain(`href="${e.sourceUrl}"`);
+        for (const c of e.confirm ?? []) expect(out).toContain(`href="${c.url}"`);
+        if (e.area) expect(out).toContain(e.area);
+        for (const office of e.offices) expect(out).toContain(office);
+      }
+      expect(out).toContain('href="https://vote.gov/"');
+      expect(out).toContain('href="https://www.usa.gov/state-election-office"');
+      expect(out.match(/class="pp-btn"/g)).toHaveLength(1);
+      expect(out).not.toContain('"@type":"Event"');
+      // No day count is baked into the page: it is counted in the browser.
+      expect(out).not.toMatch(/days? left/);
+    }
+  });
+
+  it('says when both documents come from the same office', async () => {
+    expect(await html('district-of-columbia-special-election')).toContain('Same office: <a');
+    expect(await html('new-jersey')).toContain('Same office: <a');
+    expect(await html('florida-special-election')).not.toContain('Same office');
+  });
+
+  it('counts days through the date, and claims no result after it', async () => {
+    expect(countdown('2027-01-26', false, '2027-01-24')).toBe('2 days left.');
+    expect(countdown('2027-01-26', false, '2027-01-25')).toBe('1 day left.');
+    expect(countdown('2027-01-26', false, '2027-01-26')).toBe('The date is today.');
+    expect(countdown('2027-01-26', false, '2027-01-27')).toBe('This election is over. Plain Ballot does not report results.');
+    expect(countdown('2027-03-15', false, '2027-03-13')).toBe('2 days left.'); // across the clock change
+    expect(countdown('2027-04-06', true, '2027-04-05')).toBe('1 day left. Held only if needed.');
+    expect(countdown('2027-04-06', true, '2027-04-07')).toMatch(/^This date has passed\. Plain Ballot does not say whether/);
+
+    on('2027-01-26');
+    expect(await html('florida-special-election')).not.toMatch(/is over|has passed/);
+    on('2027-01-27');
+    const between = await html('florida-special-election');
+    expect(between.match(/This election is over/g)).toHaveLength(1);
+    expect(between).not.toContain('This date has passed');
+    on('2027-04-07');
+    const after = await html('florida-special-election');
+    expect(after).toContain('This date has passed');
+    expect(after).toContain('(if needed)');
+    expect(pageChanged(electionPage('florida-special-election')!)).toBe('2027-04-07');
+  });
+
+  it('never lists Arkansas', () => {
+    expect(electionPage('arkansas')).toBeUndefined();
+    expect(electionPage('arkansas-special-election')).toBeUndefined();
+  });
+});

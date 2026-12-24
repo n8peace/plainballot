@@ -12,6 +12,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Dials } from './Dials';
 import { IssuePicker } from './IssuePicker';
 import { LouieCard } from './LouieCard';
+import { NextVotePanel } from './NextVotePanel';
 import { ReportForm } from './ReportForm';
 import { WordsInput } from './WordsInput';
 import { BallotHero } from './BallotHero';
@@ -238,8 +239,10 @@ function Edition({ ballot, prefs, showParty, onParty, onPersonalize, onChangeAdd
   const electionOver = !ballot.sample && electionIsOver(ballot.electionDate, todayEastern());
   return (
     <main className="pp-edition">
+      {ballot.nextVote && <NextVotePanel next={ballot.nextVote} />}
       <div className="pp-edition-head">
-        <h2 className="pp-headline sm">{[races && plural(races, 'race', 'races'), measures && plural(measures, 'measure', 'measures')].filter(Boolean).join(' and ')} on your ballot</h2>
+        {electionOver && <p className="pp-kicker">An election that is over</p>}
+        <h2 className="pp-headline sm">{[races && plural(races, 'race', 'races'), measures && plural(measures, 'measure', 'measures')].filter(Boolean).join(' and ')} {electionOver ? 'were on your ballot' : 'on your ballot'}</h2>
         <p className="pp-meta">{sampleHeader ? <><b>{sampleHeader.label}.</b> {sampleHeader.example}</> : `Your ballot${ballot.place ? `, ${ballot.place}` : ''}${ballot.electionDate ? ` · ${electionDay(ballot.electionDate)}` : ''}`} · <button className="pp-link" onClick={onChangeAddress}>{ballot.sample ? 'Look up your own' : 'Change address'}</button></p>
         {electionOver && <p className="pp-meta">{ELECTION_OVER_SENTENCE}</p>}
         {sampleHeader?.next && <p className="pp-meta pp-next">{sampleHeader.next.text} {sampleHeader.next.href && <Link className="pp-next-link" href={sampleHeader.next.href}>{sampleHeader.next.linkText}</Link>}</p>}

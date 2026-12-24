@@ -1,0 +1,125 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ElectionCountdown } from '@/components/ElectionCountdown';
+import { ElectionSources, electionArea } from '@/components/ElectionSources';
+import { PartyNote } from '@/components/PartyNote';
+import { RegisterBy } from '@/components/RegisterBy';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { STATE_OFFICES } from '@/lib/answers';
+import { longDate } from '@/lib/ballot/state-races';
+import { electionPage, electionPages, pageChanged, pageDescription, pageTitle } from '@/lib/election-pages';
+import { PAGE_2027, anchor2027, electionTitle, isPrimary, mayNotBeHeld, officesLabel } from '@/lib/elections-2027';
+import { partyNote } from '@/lib/next-vote';
+import { electionDay, electionIsOver, scope, sourceHost, todayEastern } from '@/lib/next-election';
+import { lastChanged, newest } from '@/lib/page-dates';
+import { pageMetadata } from '@/lib/seo';
+import { SITE_URL } from '@/lib/share';
+import { STATES } from '@/lib/states';
+import '../../../paper.css';
+
+export const dynamicParams = false;
+export const revalidate = 86400;
+
+export function generateStaticParams() {
+  return electionPages().map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<'/elections/2027/[slug]'>): Promise<Metadata> {
+  const p = electionPage((await params).slug);
+  if (!p) return { title: 'Not found · Plain Ballot', robots: { index: false } };
+  return pageMetadata({ title: pageTitle(p), description: pageDescription(p), path: p.path });
+}
+
+export default async function ElectionPage({ params }: PageProps<'/elections/2027/[slug]'>) {
+  const p = electionPage((await params).slug);
+  if (!p) notFound();
+  const state = STATES[p.code];
+  const updated = newest(lastChanged(['app/elections/2027/[slug]/page.tsx']), pageChanged(p))!;
+  // Where: each distinct area, and the whole state or district for an election with none.
+  const wide = p.elections.some((e) => !e.area);
+  const areas = [...new Map(p.elections.filter((e) => e.area).map((e) => [e.area, electionArea(e)])).values()];
+  const where = wide
+    ? [`${scope(p.code) === 'districtwide' ? 'Districtwide' : 'Statewide'} in ${p.code === 'dc' ? 'the District of Columbia' : state}.`, ...areas.map((a) => `A separate election is ${a.replace(/^Only/, 'only')}.`)]
+    : areas.map((a) => `${a}, ${state}.`);
+  // The other page for the same state, when there is one.
+  const sisters = electionPages().filter((o) => o.code === p.code && o.slug !== p.slug);
+  const ld = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: p.heading,
+      description: pageDescription(p),
+      url: p.url,
+      inLanguage: 'en-US',
+      dateModified: updated,
+      isPartOf: { '@type': 'WebSite', name: 'Plain Ballot', url: SITE_URL },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Which states vote in 2027?', item: PAGE_2027 },
+        { '@type': 'ListItem', position: 2, name: p.heading, item: p.url },
+      ],
+    },
+  ];
+
+  return (
+    <div className="paper" id="top">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />
+      <header className="pp-mast">
+        <p className="pp-title"><Link href="/?ct=pb-election">Plain Ballot</Link></p>
+        <span className="pp-promise">Free, with no ads and no account</span>
+        <ThemeToggle />
+      </header>
+      <main className="pp-edition">
+        <div className="pp-edition-head">
+          <p className="pp-meta"><Link href="/elections/2027">Elections in 2027</Link> · {state} · Updated <time dateTime={updated}>{longDate(updated)}</time></p>
+          <h1 className="pp-headline sm">{p.heading}</h1>
+          <p className="pp-deck sm">{where.join(' ')}</p>
+        </div>
+        {p.elections.map((e) => (
+          <section key={`${e.date} ${e.area ?? ''}`} className="pp-state-section">
+            <h2 className="pp-kicker">{electionTitle(e)}{wide && e.area ? `, ${e.area}` : ''}</h2>
+            <ul className="pp-state-list pp-elections">
+              <li>
+                <span><time dateTime={e.date}>{electionDay(e.date)}</time></span>
+                <span className="pp-state-choices">
+                  {e.offices.length ? `On the ballot: ${e.offices.join(', ')} · ` : e.area ? '' : /runoff/i.test(e.name) ? 'Only races that need a runoff · ' : 'The source does not list the offices · '}
+                  Official source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a>
+                  {e.officesSourceUrl && e.officesSourceUrl !== e.sourceUrl && <>, <a href={e.officesSourceUrl}>{officesLabel(e)}</a></>}
+                  <ElectionSources e={e} />
+                </span>
+              </li>
+            </ul>
+            <ElectionCountdown date={e.date} ifNeeded={mayNotBeHeld(e)} builtOn={todayEastern()} />
+            {isPrimary(e) && !electionIsOver(e.date, todayEastern()) && (
+              <PartyNote party={partyNote(e.partyRule)} className="pp-meta pp-law" />
+            )}
+            {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} what={isPrimary(e) ? 'primary' : 'election'} className="pp-meta pp-law" />}
+            <p className="pp-meta">Date last checked against its source: {longDate(e.checked)}</p>
+          </section>
+        ))}
+        <section className="pp-state-section">
+          <h2 className="pp-kicker">Registration and polling place</h2>
+          <p className="pp-meta">Registration can close weeks before an election. Check yours, and where you vote, with an official office.</p>
+          <ul className="pp-state-list">
+            {STATE_OFFICES.map((o) => (
+              <li key={o.url}>
+                <a className="pp-next-link" href={o.url}>{o.name}</a>
+                <span className="pp-state-choices">{o.what}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <div className="pp-race-return">
+          <p className="pp-next-step"><Link className="pp-btn" href={`/elections/2027#${anchor2027(p.code)}`}>See other 2027 elections</Link></p>
+          {sisters.map((o) => (
+            <p key={o.slug} className="pp-meta"><Link className="pp-next-link" href={o.path}>{o.heading}</Link></p>
+          ))}
+        </div>
+      </main>
+    </div>
+  );
+}
