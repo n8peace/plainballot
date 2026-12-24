@@ -13,7 +13,7 @@ import { STATES } from '@/lib/states';
 import '../../paper.css';
 
 const title = 'Which states vote in 2027? · Plain Ballot';
-const description = 'Upcoming 2027 elections for a whole state or D.C., plus special elections for some districts, from official calendars, with a link to each source.';
+const description = 'Upcoming 2027 statewide, local election day, city, county, and special election dates from official documents, with a link to each source.';
 
 export const metadata: Metadata = pageMetadata({ title, description, path: '/elections/2027' });
 export const revalidate = 86400;
@@ -54,7 +54,7 @@ export default function Elections2027() {
           <p className="pp-meta">Elections in 2027 · Updated <time dateTime={updated}>{longDate(updated)}</time></p>
           <h1 className="pp-headline sm">Which states vote in 2027?</h1>
           <p className="pp-deck sm">
-            {count2027(wideStates(states))} have an upcoming election in 2027 that covers the whole state or district, on their official election calendars. Special elections for only some districts are listed too, and each says where. Every date and office below comes from an official government page, linked beside it. No candidates are listed until the state publishes them.
+            {count2027(wideStates(states))} have an upcoming election in 2027 that covers the whole state or district, on their official election calendars. Local election days and elections for a named city, town, county, or district are listed too, and each says who it may cover. Every date and office below comes from an official government page, linked beside it. No candidates are listed until the state publishes them.
           </p>
           <p className="pp-meta">This is not every 2027 election. Other special and local elections can come sooner, so check with your local election office. Registration can close weeks before an election. Check the official page linked beside each date.</p>
         </div>
@@ -68,7 +68,7 @@ export default function Elections2027() {
                   <span className="pp-state-choices">
                     {e.area && `${electionArea(e)}${e.offices.length ? ' · ' : ''}`}
                     {e.offices.length ? `On the ballot: ${e.offices.join(', ')}` : e.area ? '' : /runoff/i.test(e.name) ? 'Only races that need a runoff' : 'The source does not list the offices'}
-                    {' · '}Source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a>
+                    {' · '}Source: <a href={e.sourceUrl}>{e.sourceLabel ?? sourceHost(e.sourceUrl)}</a>
                     {e.officesSourceUrl && e.officesSourceUrl !== e.sourceUrl && <>, <a href={e.officesSourceUrl}>{officesLabel(e)}</a></>}
                     <ElectionSources e={e} /><ElectionPageLink e={e} />
                   </span>

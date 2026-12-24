@@ -39,15 +39,16 @@ export function NextVotePanel({ next }: { next: NextVote }) {
     <div key={`${e.date} ${e.why}`} className="nv-item">
       <p className="nv-date">{e.match === 'maybe' && 'Might apply: '}<time dateTime={e.date}>{electionDay(e.date)}</time>{e.ifNeeded && ' (if needed)'}</p>
       <p className="nv-days">{countdown(e.date, e.ifNeeded, today ?? undefined)}</p>
-      <p className="nv-name">{e.stateName} {e.name}{e.offices.length > 0 && <>. On the ballot: {e.offices.join(', ')}</>}</p>
-      {e.registerBy && <RegisterBy {...e.registerBy} what={e.party ? 'primary' : 'election'} live />}
+      <p className="nv-name">{e.place ? `${e.place}, ${e.stateName}` : e.stateName} {e.name}{e.offices.length > 0 && <>. On the ballot: {e.offices.join(', ')}</>}</p>
+      {e.registerBy && <RegisterBy {...e.registerBy} what={/primary/i.test(e.name) ? 'primary' : 'election'} live />}
+      {e.nonpartisan && <p><a className="nv-link" href={e.nonpartisan.url}>{e.nonpartisan.text}</a></p>}
       {e.party && (
         <>
           <PartyNote party={e.party} />
           {after && <p className="nv-later">Later on our list: {electionDay(after.date)}{after.ifNeeded && ' (if needed)'}{after.match === 'maybe' && ', which might apply to you'}.</p>}
         </>
       )}
-      <p>{e.why}</p>
+      <p>{e.why}{e.contestOnly && e.officialOfficeUrl && <> <a className="nv-link" href={e.officialOfficeUrl}>{e.officialOfficeText ?? 'Check the official office.'}</a></>}</p>
       <p className="nv-actions">
         <button type="button" className="btn" aria-label={`Add to calendar: ${eventTitle(e)}, ${electionDay(e.date)}`} onClick={() => download(e)}>Add to calendar</button>
         {e.page && <Link className="nv-link" href={e.page}>About this election</Link>}

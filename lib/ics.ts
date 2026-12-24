@@ -17,11 +17,12 @@ function fold(line: string): string {
 
 const day = (date: string, plus = 0) => new Date(Date.parse(`${date}T00:00:00Z`) + plus * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '');
 
-type Event = Pick<UpcomingElection, 'state' | 'stateName' | 'date' | 'name' | 'ifNeeded' | 'sources' | 'districtsOnly' | 'match' | 'party'>;
+type Event = Pick<UpcomingElection, 'state' | 'stateName' | 'date' | 'name' | 'place' | 'ifNeeded' | 'sources' | 'districtsOnly' | 'contestOnly' | 'match' | 'party' | 'nonpartisan'>;
 
 /** The calendar title. Two elections on one day for one place must not read the same. */
-export function eventTitle(e: Pick<Event, 'stateName' | 'name' | 'ifNeeded' | 'districtsOnly'>): string {
-  return `${e.stateName} ${e.name}${e.ifNeeded ? ' (if needed)' : ''}${e.districtsOnly ? ' (some districts only)' : ''}`;
+export function eventTitle(e: Pick<Event, 'stateName' | 'name' | 'place' | 'ifNeeded' | 'districtsOnly'>): string {
+  const where = e.place ? `${e.place}, ${e.stateName}` : e.stateName;
+  return `${where} ${e.name}${e.ifNeeded ? ' (if needed)' : ''}${e.districtsOnly && !e.place ? ' (some districts only)' : ''}`;
 }
 
 export function electionIcs(e: Event, now = new Date()): string {
@@ -29,8 +30,11 @@ export function electionIcs(e: Event, now = new Date()): string {
   const notes = [
     e.party?.note,
     e.party?.rule.map((part) => part.text).join(''),
-    e.districtsOnly && 'Only some districts vote in this.',
-    e.match === 'maybe' && 'This might apply to you: we could not tell which district you are in.',
+    e.nonpartisan?.text,
+    e.contestOnly && 'Only if your area has a contest that day.',
+    e.place && `Voters in ${e.place}.`,
+    e.districtsOnly && !e.place && 'Only some districts vote in this.',
+    e.match === 'maybe' && !e.contestOnly && 'This might apply to you: we could not tell which district you are in.',
     `Check the official page, because dates can change: ${url}`,
   ].filter(Boolean).join(' ');
   // A statewide and a district election can share a day and a name, so they need different IDs.

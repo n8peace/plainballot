@@ -36,8 +36,9 @@ describe('2027 election pages', () => {
 
   it('keeps these addresses, whatever the dates', () => {
     expect(pages.map((p) => p.slug).sort()).toEqual([
-      'district-of-columbia-special-election', 'florida-special-election', 'kentucky', 'louisiana', 'louisiana-special-election',
-      'mississippi', 'new-jersey', 'pennsylvania', 'virginia', 'wisconsin',
+      'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-special-election', 'illinois-chicago-city-election', 'illinois-local-election-day',
+      'kentucky', 'louisiana', 'louisiana-special-election', 'mississippi', 'missouri-local-election-day', 'new-jersey', 'pennsylvania', 'virginia',
+      'virginia-special-election', 'wisconsin', 'wisconsin-local-election-day',
     ]);
     const moved = ELECTIONS_2027.map((e) => ({ ...e, date: '2027-12-30' }));
     expect(moved.map(pagePath)).toEqual(ELECTIONS_2027.map(pagePath));
@@ -87,6 +88,45 @@ describe('2027 election pages', () => {
     expect(await html('district-of-columbia-special-election')).toContain('Same office: <a');
     expect(await html('new-jersey')).toContain('Same office: <a');
     expect(await html('florida-special-election')).not.toContain('Same office');
+    expect(await html('colorado-denver-city-election')).toContain('Both documents are from Denver Elections Division, which runs this election.');
+  });
+
+  it('calls city, county, and conditional local elections what they are, never statewide by inference', async () => {
+    const denver = await html('colorado-denver-city-election');
+    expect(denver).toContain('Denver, Colorado General Municipal Election 2027');
+    expect(denver).toContain('Only in Denver');
+    expect(denver).not.toMatch(/special election|statewide/i);
+    const wisconsin = await html('wisconsin-local-election-day');
+    expect(wisconsin).toContain('only where an area has a contest that day');
+    expect(wisconsin).not.toMatch(/statewide/i);
+    const virginia = await html('virginia-special-election');
+    expect(virginia).toContain('Town Council Special Election, Purcellville');
+    expect(virginia).toContain('Special Election, Spotsylvania County, Chancellor District');
+    expect(virginia).toContain('Special Election, Washington County');
+    const areaCopy = [...virginia.matchAll(/<(?:h2|p class="pp-deck sm")[^>]*>(.*?)<\/(?:h2|p)>/g)].map((m) => m[1]).join(' ');
+    expect(areaCopy).not.toMatch(/Spotsylvania County(?!, Chancellor District)/);
+    expect(virginia).toContain('Washington County');
+  });
+
+  it('puts Denver in the new Colorado page address', () => {
+    expect(electionPage('colorado-denver-city-election')?.path).toBe('/elections/2027/colorado-denver-city-election');
+    expect(electionPage('colorado-city-election')).toBeUndefined();
+  });
+
+  it('shows Illinois grace-period registration only with its law linked', async () => {
+    const out = await html('illinois-local-election-day');
+    expect(out).toContain('Illinois also provides in-person grace-period registration through election day.');
+    expect(out).toMatch(/href="https:\/\/www\.ilga\.gov\/documents\/legislation\/ilcs\/documents\/001000050K4-50\.htm"> Illinois also provides/);
+  });
+
+  it('labels Illinois sources by government office and gives Chicago no registration date', async () => {
+    const local = await html('illinois-local-election-day');
+    expect(local).toContain('Official source: <a href="https://sangamonil.gov/departments/a-c/county-clerk/elections/election-information/future-election-dates-election-calendars">Sangamon County</a>');
+    expect(local).toContain('Official source: <a href="https://www.dupagecounty.gov/elected_officials/election_and_voter_information/local_election_officials.php">DuPage County</a>');
+    const chicago = await html('illinois-chicago-city-election');
+    expect(chicago).toContain('Official source: <a href="https://ccpsa.chicago.gov/2027dcelection/">City of Chicago</a>');
+    expect(chicago).toContain('On the ballot: District Councilors, Mayor, City Council');
+    expect(chicago).not.toContain('Register by');
   });
 
   it('counts days through the date, and claims no result after it', async () => {

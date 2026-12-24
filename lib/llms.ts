@@ -25,8 +25,8 @@ Matching is deterministic arithmetic in the browser, not AI. Candidate positions
 - [Release log](https://plainballot.com/releases): every change voters can see, with the date and why
 - [Races by state](https://plainballot.com/races): every researched race in each state (for example https://plainballot.com/races/texas), each linking to its race page with exact, sourced quotes for every choice
 - [Ballot words](https://plainballot.com/what-is): short answers to ballot words voters look up (for example https://plainballot.com/what-is/top-two-primary), each quoting an official election source and listing the real races that show it
-- [Which states vote in 2027?](https://plainballot.com/elections/2027): upcoming 2027 elections for a whole state or D.C., and some special elections with the districts they cover, from official election calendars, with the offices on the ballot when the source lists them, each linked to its source and rechecked weekly
-- [What's on my next ballot?](https://plainballot.com/next-ballot): elections already set for 2027, listed by state with each date, election name and official source
+- [Which states vote in 2027?](https://plainballot.com/elections/2027): upcoming statewide and local 2027 elections, including named city, town, county, and district elections, from official documents, with the offices on the ballot when a source lists them, each linked to its source and rechecked weekly
+- [What's on my next ballot?](https://plainballot.com/next-ballot): statewide and local elections already set for 2027, listed by state with each date, election name and official source
 
 ## Markdown versions
 

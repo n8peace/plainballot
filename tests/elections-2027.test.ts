@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ELECTIONS_2027, ONE_SOURCE, anchor2027, changed2027, count2027, electionTitle, faq2027, has2027, states2027, wideStates, type Confirmation, type Election2027 } from '../lib/elections-2027';
 import { dateForms, dayForms } from '../scripts/check-next-elections';
@@ -15,7 +16,7 @@ function twoSourceProblem(x: Election2027): string | null {
   if (!x.confirm?.length) return 'no second document';
   if (!x.confirmBy) return 'the second document is not labeled';
   if (x.confirm.some((c) => c.url === x.sourceUrl)) return 'the same page twice';
-  if (x.confirm.some((c) => !/^https:\/\/([^/]+\.gov|dcboe\.org)\//.test(c.url))) return 'not an official page';
+  if (x.confirm.some((c) => !/^https:\/\/([^/]+\.gov|dcboe\.org|www\.denvergov\.org)\//.test(c.url))) return 'not an official page';
   if (!x.confirm.every(names)) return 'the second document does not give the date';
   return null;
 }
@@ -60,10 +61,106 @@ describe('2027 elections', () => {
     expect(wideStates(states)).toEqual(['ky']);
     const { a } = faq2027('2026-12-23', [special, e('ky', '2027-11-02')]);
     expect(a).toContain('On official election calendars, Kentucky have');
-    expect(a).toContain('These special elections cover only some districts. Florida: Special Election, only in State House District 1, Tuesday, January 26, 2027.');
+    expect(a).toContain('These city, town, county, or district elections apply only in the area named. Florida: Special Election, only in State House District 1, Tuesday, January 26, 2027.');
     expect(faq2027('2026-12-23', [special]).a).toMatch(/^No statewide or districtwide elections/);
     expect(wideStates(states2027(undefined, '2026-12-23'))).not.toContain('fl');
-    for (const x of ELECTIONS_2027) if ((/special/i.test(electionTitle(x)) || x.ifNeeded) && x.state !== 'dc') expect(x.area, key(x)).toBeTruthy();
+    for (const x of ELECTIONS_2027) if (/special/i.test(electionTitle(x)) && x.state !== 'dc') expect(x.area, key(x)).toBeTruthy();
+  });
+
+  it('calls local election days conditional, never statewide', () => {
+    const local: Election2027 = { ...e('wi', '2027-02-16'), name: 'Spring Primary', localContestOnly: true, ifNeeded: true };
+    const states = states2027([local, e('ky', '2027-11-02')], '2026-12-23');
+    expect(wideStates(states)).toEqual(['ky']);
+    const answer = faq2027('2026-12-23', [local]).a;
+    expect(answer).toContain('only where an area has a contest that day');
+    expect(answer).not.toMatch(/Wisconsin.{0,80}(statewide|covers the whole state)/i);
+  });
+
+  it('lists every proved spring addition with two official date documents', () => {
+    const additions = ELECTIONS_2027.filter((x) => x.since === '2026-12-24');
+    expect(additions.map(key).sort()).toEqual([
+      'co 2027-04-06',
+      'il 2027-02-23',
+      'il 2027-02-23',
+      'il 2027-04-06',
+      'il 2027-04-06',
+      'mo 2027-04-06',
+      'wi 2027-02-16',
+      'va 2027-03-09',
+      'va 2027-03-16',
+      'va 2027-04-06',
+    ].sort());
+    for (const x of additions) expect(twoSourceProblem(x), key(x)).toBeNull();
+    expect(additions.find((x) => x.state === 'wi')).toMatchObject({ localContestOnly: true, ifNeeded: true });
+    expect(additions.find((x) => x.state === 'co')).toMatchObject({ areaKind: 'city', area: 'Denver', containingCounties: ['co/county-denver'] });
+    expect(additions.filter((x) => x.state === 'va').map((x) => x.areaKind)).toEqual(['town', 'county', 'county']);
+    expect(additions.find((x) => x.date === '2027-03-16')).toMatchObject({ unresolvedArea: 'Chancellor District' });
+  });
+
+  it('uses fingerprints for the Virginia court scans read by eye', () => {
+    const virginia = ELECTIONS_2027.filter((x) => x.state === 'va' && x.since === '2026-12-24');
+    expect(virginia).toHaveLength(3);
+    for (const x of virginia) {
+      expect(x.confirm).toHaveLength(1);
+      expect(x.confirm![0]).toMatchObject({ sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
+      expect(x.confirm![0].snippet).not.toMatch(/Susan Khalil|candidate/i);
+    }
+  });
+
+  it('shows the proved Virginia registration dates without the wrong Spotsylvania banner year', () => {
+    const virginia = ELECTIONS_2027.filter((x) => x.state === 'va' && x.since === '2026-12-24');
+    expect(virginia.map((x) => x.registerBy?.date)).toEqual(['2027-02-26', '2027-03-05', '2027-03-26']);
+    expect(JSON.stringify(virginia)).not.toContain('March 16, 2026');
+    for (const x of virginia) {
+      expect(x.registerBy!.confirm).toHaveLength(2);
+      expect(x.registerBy!.confirm[1]).toMatchObject({
+        law: true,
+        url: 'https://law.lis.virginia.gov/vacode/title24.2/chapter4/section24.2-416/',
+        snippet: 'during the 10 days before any other special election',
+      });
+    }
+  });
+
+  it('backs every registration deadline with exactly two official documents', () => {
+    const deadlines = ELECTIONS_2027.filter((x) => x.registerBy);
+    expect(deadlines.length).toBeGreaterThan(0);
+    for (const x of deadlines) expect(x.registerBy!.confirm, key(x)).toHaveLength(2);
+  });
+
+  it('lists Illinois, Chicago, and Missouri only with the supplied pairs of official documents', () => {
+    const additions = ELECTIONS_2027.filter((x) => ['il', 'mo'].includes(x.state));
+    expect(additions.map((x) => [x.state, x.date, x.area, x.name])).toEqual([
+      ['il', '2027-02-23', undefined, 'Consolidated Primary'],
+      ['il', '2027-02-23', 'Chicago', 'District Council Election'],
+      ['il', '2027-04-06', undefined, 'Consolidated Election'],
+      ['il', '2027-04-06', 'Chicago', 'Mayoral Runoff'],
+      ['mo', '2027-04-06', undefined, 'General Municipal Election Day'],
+    ]);
+    for (const x of additions) expect(twoSourceProblem(x), `${key(x)} ${x.area ?? ''}`).toBeNull();
+    expect(additions.find((x) => x.state === 'mo')!.registerBy?.date).toBe('2027-03-10');
+    const illinois = additions.filter((x) => x.state === 'il');
+    const chicago = illinois.filter((x) => x.area === 'Chicago');
+    expect(illinois.filter((x) => x.registerBy).map((x) => x.registerBy!.date)).toEqual(['2027-01-26', '2027-03-09']);
+    expect(chicago.every((x) => x.registerBy === undefined)).toBe(true);
+    expect(chicago[0]).toMatchObject({
+      offices: ['District Councilors', 'Mayor', 'City Council'],
+      sourceLabel: 'City of Chicago',
+      confirmBy: 'State law',
+    });
+    expect(chicago[0].officesSnippets).toContain('District Councilors serve four-year terms and are elected by voters in their police district on the same ballot as candidates for Mayor and City Council.');
+    expect(chicago[1]).toMatchObject({ sourceLabel: 'State law', confirmBy: 'State law' });
+    expect(illinois.filter((x) => !x.area).map((x) => [x.sourceLabel, x.confirmBy])).toEqual([
+      ['Sangamon County', 'State law'],
+      ['DuPage County', 'State law'],
+    ]);
+    expect(JSON.stringify(illinois)).not.toContain('elections.il.gov');
+    expect(illinois.filter((x) => x.localContestOnly).every((x) => x.officialOfficeUrl === x.sourceUrl)).toBe(true);
+    expect(readFileSync('lib/elections-2027.ts', 'utf8')).toContain('Passover in 2027 begins the\n    // evening of April 21, so the first Tuesday in April remains April 6.');
+    expect(JSON.stringify(additions)).not.toMatch(/cboeprod|chicagoelections|Election Information Pamphlet/);
+  });
+
+  it('documents that every registration deadline needs two official documents', () => {
+    expect(readFileSync('lib/types.ts', 'utf8')).toContain('two official documents for each registration deadline');
   });
 
   it('lists the D.C. Ward 4 seat as its own election, only in Ward 4', () => {
@@ -73,18 +170,25 @@ describe('2027 elections', () => {
   });
 
   it('says "if needed" only where an official document does', () => {
-    expect(ELECTIONS_2027.filter((x) => x.ifNeeded).map(key)).toEqual(['la 2027-03-13', 'fl 2027-04-06']);
+    expect(ELECTIONS_2027.filter((x) => x.ifNeeded).map(key)).toEqual(['wi 2027-02-16', 'il 2027-02-23', 'la 2027-03-13', 'fl 2027-04-06', 'il 2027-04-06']);
     for (const x of ELECTIONS_2027.filter((y) => y.ifNeeded)) {
       expect(electionTitle(x)).toMatch(/ \(if needed\)$/);
-      expect((x.ifNeededUrl && x.ifNeededSnippet) || x.confirm!.every((c) => /if necessary/.test(c.snippet)), key(x)).toBeTruthy();
+      expect((x.ifNeededUrl && x.ifNeededSnippet) || /if (necessary|required)/.test(x.snippet) || x.confirm!.some((c) => /if (necessary|required)/.test(c.snippet)), key(x)).toBeTruthy();
     }
   });
 
   it('Wisconsin law and calendar agree: April 6 is the first Tuesday in April', () => {
-    const wi = ELECTIONS_2027.find((x) => x.state === 'wi')!;
+    const wi = ELECTIONS_2027.find((x) => x.state === 'wi' && x.date === '2027-04-06')!;
     expect(new URL(wi.sourceUrl).hostname).toBe('elections.wi.gov');
     expect(new Date(`${wi.date}T12:00:00Z`).getUTCDay()).toBe(2);
     expect(Number(wi.date.slice(8))).toBeLessThanOrEqual(7);
+  });
+
+  it('calls the Wisconsin spring primary nonpartisan only with its cited law', () => {
+    const wi = ELECTIONS_2027.find((x) => x.state === 'wi' && x.date === '2027-02-16')!;
+    expect(wi.nonpartisan).toMatchObject({ url: wi.confirm![0].url, snippet: expect.stringContaining('nonpartisan primary') });
+    expect(wi.partyRule).toBeUndefined();
+    expect(faq2027('2026-12-23', [wi]).a).not.toContain('Who can vote in a primary depends on state rules.');
   });
 
   it('lists the New Jersey primary as statewide', () => {
@@ -115,7 +219,7 @@ describe('2027 elections', () => {
       expect(x.checked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(x.since).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       const forms = x.yearHeading ? dayForms(x.date) : dateForms(x.date);
-      expect(forms.some((re) => re.test(x.snippet)), `${x.state} ${x.date}`).toBe(true);
+      expect(x.sourceLaw || forms.some((re) => re.test(x.snippet)), `${x.state} ${x.date}`).toBe(true);
       if (x.yearHeading) expect(x.yearHeading).toContain('2027');
       // Offices come from an official page, or are left empty.
       if (x.offices.length) expect(x.officesSourceUrl && x.officesSnippets?.length, `${x.state} offices source`).toBeTruthy();

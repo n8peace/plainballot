@@ -15,10 +15,11 @@ export function registerLine(date: string, today: string | null, what: 'primary'
   return `Register by ${electionDay(date)} for this ${what}.`;
 }
 
-export function RegisterBy({ date, sources, partyChange, what, live, className }: {
+export function RegisterBy({ date, sources, partyChange, laterRegistration, what, live, className }: {
   date: string;
   sources: { url: string; label: string }[];
   partyChange?: { text: string; url: string } | null;
+  laterRegistration?: { text: string; url: string } | null;
   what: 'primary' | 'election';
   /** True where this only renders in the reader's browser. */
   live?: boolean;
@@ -30,6 +31,7 @@ export function RegisterBy({ date, sources, partyChange, what, live, className }
     <p className={className}>
       <b>{registerLine(date, today, what)}</b>
       {open && partyChange && <> <a href={partyChange.url}>{partyChange.text}</a></>}
+      {laterRegistration && <> <a href={laterRegistration.url}> {laterRegistration.text}</a></>}
       {' '}Sources: {sources.map((s, i) => <span key={s.url}>{i > 0 && ', '}<a href={s.url}>{s.label}</a></span>)}
     </p>
   );
