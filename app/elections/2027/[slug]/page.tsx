@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ElectionCountdown } from '@/components/ElectionCountdown';
 import { ElectionSources, electionArea } from '@/components/ElectionSources';
+import { PartyNote } from '@/components/PartyNote';
 import { RegisterBy } from '@/components/RegisterBy';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { STATE_OFFICES } from '@/lib/answers';
@@ -94,9 +95,9 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
             </ul>
             <ElectionCountdown date={e.date} ifNeeded={e.ifNeeded} builtOn={todayEastern()} />
             {e.partyPrimary && !electionIsOver(e.date, todayEastern()) && (
-              <p className="pp-meta">{partyNote(e.partyRule).note} {e.partyRule ? <a href={e.partyRule.url}>{e.partyRule.text}</a> : partyNote().rule}</p>
+              <PartyNote party={partyNote(e.partyRule)} className="pp-meta" />
             )}
-            {e.registerBy && <RegisterBy date={e.registerBy.date} sources={e.registerBy.confirm} builtOn={todayEastern()} className="pp-meta" />}
+            {e.registerBy && <RegisterBy date={e.registerBy.date} sources={e.registerBy.confirm} builtOn={todayEastern()} what={e.partyPrimary ? 'primary' : 'election'} className="pp-meta" />}
             <p className="pp-meta">Date last checked against its source: {longDate(e.checked)}</p>
           </section>
         ))}

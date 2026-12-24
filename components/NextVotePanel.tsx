@@ -2,6 +2,7 @@
 
 // The first thing a voter sees after typing an address: when they vote next, with the proof.
 import Link from 'next/link';
+import { PartyNote } from '@/components/PartyNote';
 import { RegisterBy } from '@/components/RegisterBy';
 import { countdown } from '@/lib/countdown';
 import { electionIcs } from '@/lib/ics';
@@ -45,13 +46,12 @@ export function NextVotePanel({ next }: { next: NextVote }) {
               <p className="nv-name">{e.stateName} {e.name}{e.offices.length > 0 && <>. On the ballot: {e.offices.join(', ')}</>}</p>
               {e.party && (
                 <>
-                  <p className="nv-party">{e.party.note}</p>
-                  {e.party.url ? <a className="nv-link" href={e.party.url}>{e.party.rule}</a> : <p>{e.party.rule}</p>}
+                  <PartyNote party={e.party} />
                   {later && <p className="nv-later">Later on our list: {electionDay(later.date)}{later.ifNeeded && ' (if needed)'}{later.match === 'maybe' && ', which might apply to you'}.</p>}
                 </>
               )}
               <p>{e.why}</p>
-              {e.registerBy && <RegisterBy date={e.registerBy.date} sources={e.registerBy.sources} builtOn={todayEastern()} />}
+              {e.registerBy && <RegisterBy date={e.registerBy.date} sources={e.registerBy.sources} builtOn={todayEastern()} what={e.party ? 'primary' : 'election'} />}
               <p className="nv-actions">
                 <button type="button" className="btn" onClick={() => download(e)}>Add to calendar</button>
                 {e.page && <Link className="nv-link" href={e.page}>About this election</Link>}

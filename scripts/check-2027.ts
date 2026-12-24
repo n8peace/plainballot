@@ -1,6 +1,6 @@
 // Checks every 2027 election against its official pages: the date snippet (and, for a calendar
 // grid, the year heading), each office shown and its snippets, and the second document must appear
-// word for word. A scanned order is compared by file fingerprint. A page behind a bot wall is
+// word for word. So must both documents of a registration deadline, and each law behind a party rule. A scanned order is compared by file fingerprint. A page behind a bot wall is
 // reported, not failed, until its hand check is more than 45 days old. An election whose day has
 // passed is off the site, so it is skipped.
 //   npm run check:2027
@@ -8,7 +8,7 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ELECTIONS_2027, type Confirmation, type Election2027 } from '../lib/elections-2027';
+import { ELECTIONS_2027, PARTY_LAWS, type Confirmation, type Election2027 } from '../lib/elections-2027';
 import { electionIsOver, todayEastern } from '../lib/next-election';
 import { checkEntry, fetchSource } from './check-next-elections';
 import { checkTerm } from './check-terms';
@@ -46,7 +46,7 @@ export function verdict(problems: (string | null)[], checked: string, today = ne
   return { status: 'FAIL', reasons: [...reasons, `unread since ${checked}; read it by hand and update checked`] };
 }
 
-async function problemsWith(e: Election2027): Promise<(string | null)[]> {
+export async function problemsWith(e: Election2027, today = todayEastern()): Promise<(string | null)[]> {
   const problems = [await checkEntry(e)];
   for (const snippet of e.moreSnippets ?? []) problems.push(await checkTerm({ sourceUrl: e.sourceUrl, snippet }).then((p) => p && `"${snippet.slice(0, 40)}...": ${p}`));
   if (e.offices.length) {
@@ -57,6 +57,11 @@ async function problemsWith(e: Election2027): Promise<(string | null)[]> {
   }
   for (const c of e.confirm ?? []) problems.push(await checkConfirmation(c, e.date).then((p) => p && `second document "${c.label}": ${p}`));
   if (e.ifNeededUrl && e.ifNeededSnippet) problems.push(await checkTerm({ sourceUrl: e.ifNeededUrl, snippet: e.ifNeededSnippet }).then((p) => p && `if needed: ${p}`));
+  // A registration deadline is its own date, and is off the site once it has passed.
+  const by = e.registerBy;
+  if (by && !electionIsOver(by.date, today)) {
+    for (const c of by.confirm) problems.push(await checkConfirmation(c, by.date).then((p) => p && `registration "${c.label}": ${p}`));
+  }
   return problems;
 }
 
@@ -67,14 +72,19 @@ async function main() {
   const current = ELECTIONS_2027.filter((e) => !electionIsOver(e.date, todayEastern(today)));
   let failed = 0;
   let unread = 0;
-  for (const e of current) {
-    const { status, reasons } = verdict(await problemsWith(e), e.checked, today);
-    console.log(`${status} ${e.state} ${e.date}${reasons.length ? ` ${reasons.join('; ')}` : ''}`);
+  // The laws are checked on their own, so they stay checked after any one election has passed.
+  const checks = [
+    ...current.map((e) => ({ name: `${e.state} ${e.date}`, checked: e.checked, problems: () => problemsWith(e, todayEastern(today)) })),
+    ...PARTY_LAWS.map((law) => ({ name: law.label, checked: law.checked, problems: async () => [await checkTerm({ sourceUrl: law.url, snippet: law.snippet })] })),
+  ];
+  for (const c of checks) {
+    const { status, reasons } = verdict(await c.problems(), c.checked, today);
+    console.log(`${status} ${c.name}${reasons.length ? ` ${reasons.join('; ')}` : ''}`);
     if (status === 'UNREAD') unread += 1;
     else if (status === 'FAIL') failed += 1;
   }
-  console.log(`${current.length - failed - unread} of ${current.length} match their official pages; ${unread} could not be read; ${failed} failed.`);
-  if (failed || (current.length && unread === current.length)) process.exitCode = 1;
+  console.log(`${checks.length - failed - unread} of ${checks.length} match their official pages; ${unread} could not be read; ${failed} failed.`);
+  if (failed || (checks.length && unread === checks.length)) process.exitCode = 1;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) void main();

@@ -3,7 +3,7 @@
 // Nothing about the address goes in or out, and nothing is stored or logged.
 import { STATE_OFFICES } from './answers';
 import { pagePath } from './election-pages';
-import { ELECTIONS_2027, FL_PARTY_RULE, type Election2027, type PartyRule } from './elections-2027';
+import { ELECTIONS_2027, FL_PARTY_RULE, type Election2027, type RulePart } from './elections-2027';
 import { NEXT_ELECTIONS, electionIsOver, sourceHost, todayEastern } from './next-election';
 import { STATES } from './states';
 import type { NextVote, UpcomingElection } from './types';
@@ -27,13 +27,10 @@ function reach(e: Election2027, districts: District[]): { match: 'yes' | 'maybe'
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const place = (code: string) => (code === 'dc' ? 'the District of Columbia' : STATES[code]);
 
-/** The same words for every voter: an address does not tell us a party. */
-export function partyNote(rule?: PartyRule): NonNullable<UpcomingElection['party']> {
-  return {
-    note: 'This is a party primary. Not every voter can take part.',
-    rule: rule?.text ?? 'Rules differ by state. Check with your election office.',
-    url: rule?.url ?? null,
-  };
+/** The same words for every voter: an address does not tell us a party, and some primaries are
+ *  open to all, so this never says who can or can't take part. */
+export function partyNote(rule: RulePart[] = []): NonNullable<UpcomingElection['party']> {
+  return { note: 'This is a primary. Whether you can vote in it can depend on your party registration and on who is running. Ask your election office.', rule };
 }
 
 export function nextVote(

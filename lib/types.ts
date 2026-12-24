@@ -95,8 +95,9 @@ export interface UpcomingElection {
   why: string;
   /** True when only some districts vote in it. */
   districtsOnly: boolean;
-  /** Set for a party primary: not every voter can take part. `url` is the law behind `rule`. */
-  party: { note: string; rule: string; url: string | null } | null;
+  /** Set for a party primary. `rule` is the state's own rule in pieces, each with the law behind it
+   *  where it has one; empty where we have not confirmed one. */
+  party: { note: string; rule: { text: string; url: string | null }[] } | null;
   /** The last day to register, while it has not passed. Null is not "no deadline". */
   registerBy: { date: string; sources: { url: string; label: string }[] } | null;
   offices: string[];

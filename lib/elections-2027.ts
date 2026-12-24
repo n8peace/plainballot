@@ -26,7 +26,11 @@ export type Confirmation = {
   sha256?: string;
 };
 
-export type PartyRule = { text: string; url: string; snippet: string; checked: string };
+/** Exact words from a law. npm run check:2027 reads each page again, so a changed law fails. */
+export type LawFact = { url: string; label: string; snippet: string; checked: string };
+
+/** A sentence in pieces, so that its words can link to the law behind them. */
+export type RulePart = { text: string; url: string | null };
 
 export type Election2027 = {
   state: string;
@@ -40,7 +44,7 @@ export type Election2027 = {
   /** Only voters the party rules allow can take part, so never tell a voter they vote in it. */
   partyPrimary?: true;
   /** The state's party rule, only where we have read the law. */
-  partyRule?: PartyRule;
+  partyRule?: RulePart[];
   /** The last day to register, with two official documents. Shown through that day, then dropped. */
   registerBy?: { date: string; confirm: Confirmation[]; checked: string };
   /** The election is held only if an earlier round leaves the race open. The words that say so are
@@ -80,12 +84,33 @@ export type Election2027 = {
 
 const FL_LAW = (chapter: string, section: string) =>
   `https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=${chapter}/Sections/${section}.html`;
-export const FL_PARTY_RULE: PartyRule = {
-  text: 'In Florida you can vote only in the primary of the party you are registered with.',
-  url: FL_LAW('0100-0199/0101', '0101.021'),
+const FL_PRIMARY_LAW: LawFact = {
+  url: FL_LAW('0100-0199/0101', '0101.021'), label: 'Florida law, section 101.021', checked: '2026-12-23',
   snippet: 'In a primary election a qualified elector is entitled to vote the official primary election ballot of the political party designated in the elector’s registration, and no other.',
-  checked: '2026-12-23',
 };
+const FL_OPEN_PRIMARY_LAW: LawFact = {
+  url: 'https://www.leg.state.fl.us/statutes/index.cfm?submenu=3#A6S05', label: 'Florida Constitution, Article VI, section 5(b)', checked: '2026-12-23',
+  snippet: 'If all candidates for an office have the same party affiliation and the winner will have no opposition in the general election, all qualified electors, regardless of party affiliation, may vote in the primary elections for that office.',
+};
+export const PARTY_LAWS = [FL_PRIMARY_LAW, FL_OPEN_PRIMARY_LAW];
+export const FL_PARTY_RULE: RulePart[] = [
+  { text: 'Florida ', url: null },
+  { text: 'usually limits', url: FL_PRIMARY_LAW.url },
+  { text: ' a primary to voters registered with that party, but ', url: null },
+  { text: 'opens it to everyone', url: FL_OPEN_PRIMARY_LAW.url },
+  { text: ' when all candidates for the office are from one party and the winner has no opponent in the general election.', url: null },
+];
+/** Florida closes registration this many days before each election (section 97.055). */
+const FL_REGISTRATION_LAW = {
+  url: FL_LAW('0000-0099/0097', '0097.055'), label: 'Florida law, section 97.055', law: true as const,
+  snippet: 'The registration books must be closed on the 29th day before each election',
+};
+/** Both documents say the same day: the Division prints the date, and the law sets it. */
+const flRegisterBy = (date: string, divisionSays: string) => ({
+  date,
+  confirm: [{ url: FL_URL, label: 'Division of Elections', snippet: divisionSays }, FL_REGISTRATION_LAW],
+  checked: '2026-12-23',
+});
 
 const KY_OFFICES = ['Governor', 'Lieutenant Governor', 'Secretary of State', 'Attorney General', 'Auditor of Public Accounts', 'State Treasurer', 'Commissioner of Agriculture'];
 const KY_OFFICES_URL = 'https://elect.ky.gov/Resources/Documents/Election%20Schedule%202026-2036.pdf';
@@ -151,15 +176,7 @@ export const ELECTIONS_2027: Election2027[] = [
   {
     state: 'fl', date: '2027-01-26', name: 'Special Primary Election', ...FL_AREA,
     partyPrimary: true, partyRule: FL_PARTY_RULE,
-    registerBy: {
-      // Both say December 28: the Division prints the date, and the law sets it 29 days before.
-      date: '2026-12-28',
-      confirm: [
-        { url: FL_URL, label: 'Division of Elections', snippet: 'Special Primary Election – Key Dates: Deadline to register: December 28, 2026' },
-        { url: FL_LAW('0000-0099/0097', '0097.055'), label: 'Florida law, section 97.055', law: true, snippet: 'The registration books must be closed on the 29th day before each election' },
-      ],
-      checked: '2026-12-23',
-    },
+    registerBy: flRegisterBy('2026-12-28', 'Special Primary Election – Key Dates: Deadline to register: December 28, 2026'),
     sourceUrl: FL_URL, snippet: flPrimary(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flPrimary),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],
@@ -185,6 +202,7 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'fl', date: '2027-04-06', name: 'Special Election', ...FL_AREA, ifNeeded: true,
+    registerBy: flRegisterBy('2027-03-08', 'Special Election – Key Dates: Deadline to register: March 8, 2027'),
     sourceUrl: FL_URL, snippet: flSpecial(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flSpecial),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],

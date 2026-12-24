@@ -32,7 +32,7 @@ export function electionIcs(e: Pick<UpcomingElection, 'state' | 'stateName' | 'd
     `DTSTART;VALUE=DATE:${day(e.date)}`,
     `DTEND;VALUE=DATE:${day(e.date, 1)}`,
     `SUMMARY:${escape(name)}`,
-    `DESCRIPTION:${escape(`${e.party ? `${e.party.note} ${e.party.rule} ` : ''}Check the official page, because dates can change: ${url}`)}`,
+    `DESCRIPTION:${escape(`${e.party ? `${[e.party.note, e.party.rule.map((part) => part.text).join('')].join(' ').trim()} ` : ''}Check the official page, because dates can change: ${url}`)}`,
     `URL:${url}`,
     'TRANSP:TRANSPARENT',
     'END:VEVENT',
