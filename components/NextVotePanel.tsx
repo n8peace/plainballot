@@ -4,8 +4,9 @@
 import Link from 'next/link';
 import { PartyNote } from '@/components/PartyNote';
 import { RegisterBy } from '@/components/RegisterBy';
+import { useToday } from '@/components/useToday';
 import { countdown } from '@/lib/countdown';
-import { electionIcs } from '@/lib/ics';
+import { electionIcs, eventTitle } from '@/lib/ics';
 import { electionDay, todayEastern } from '@/lib/next-election';
 import type { NextVote, UpcomingElection } from '@/lib/types';
 
@@ -17,10 +18,13 @@ function download(e: UpcomingElection) {
   document.body.append(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // An iPhone may read the file well after the tap.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export function NextVotePanel({ next }: { next: NextVote }) {
+  // This panel only ever renders in the reader's browser, so it can start from their day.
+  const today = useToday(todayEastern());
   const office = <a className="nv-link" href={next.officeUrl}>Find your election office</a>;
   return (
     <section className="nv" aria-labelledby="nv-head">
@@ -42,7 +46,7 @@ export function NextVotePanel({ next }: { next: NextVote }) {
             return (
             <div key={`${e.date} ${e.why}`} className="nv-item">
               <p className="nv-date">{e.match === 'maybe' && 'Might apply: '}<time dateTime={e.date}>{electionDay(e.date)}</time>{e.ifNeeded && ' (if needed)'}</p>
-              <p className="nv-days">{countdown(e.date, e.ifNeeded)}</p>
+              <p className="nv-days">{countdown(e.date, e.ifNeeded, today ?? undefined)}</p>
               <p className="nv-name">{e.stateName} {e.name}{e.offices.length > 0 && <>. On the ballot: {e.offices.join(', ')}</>}</p>
               {e.party && (
                 <>
@@ -51,9 +55,9 @@ export function NextVotePanel({ next }: { next: NextVote }) {
                 </>
               )}
               <p>{e.why}</p>
-              {e.registerBy && <RegisterBy date={e.registerBy.date} sources={e.registerBy.sources} builtOn={todayEastern()} what={e.party ? 'primary' : 'election'} />}
+              {e.registerBy && <RegisterBy {...e.registerBy} what={e.party ? 'primary' : 'election'} live />}
               <p className="nv-actions">
-                <button type="button" className="btn" onClick={() => download(e)}>Add to calendar</button>
+                <button type="button" className="btn" aria-label={`Add to calendar: ${eventTitle(e)}, ${electionDay(e.date)}`} onClick={() => download(e)}>Add to calendar</button>
                 {e.page && <Link className="nv-link" href={e.page}>About this election</Link>}
                 {office}
               </p>

@@ -1,7 +1,7 @@
 // One page per election a voter would search for, built only from lib/elections-2027.ts. An entry's
 // page is its state plus whether it is a special election, so a primary, general, and runoff share a
 // page, and no address carries a date: a moved date never moves a page.
-import { ELECTIONS_2027, type Election2027 } from './elections-2027';
+import { ELECTIONS_2027, mayNotBeHeld, type Election2027 } from './elections-2027';
 import { newest } from './newest';
 import { electionIsOver, todayEastern } from './next-election';
 import { SITE_URL } from './share';
@@ -19,7 +19,7 @@ export function pagePath(e: Pick<Election2027, 'state' | 'name'>): string {
  *  (tests/election-pages.test.ts). A new page without a line gets the plain fallback. */
 const HEADINGS: Record<string, string> = {
   'florida-special-election': 'Florida House 111, 112, and Senate 39 special election 2027',
-  'louisiana-special-election': 'Louisiana House 22, 61, 77, 94, 99, and 103 special election 2027',
+  'louisiana-special-election': 'Louisiana House special election 2027',
   'district-of-columbia-special-election': 'D.C. special election 2027: At-Large and Ward 4 Council',
   wisconsin: 'Wisconsin Spring Election 2027',
   kentucky: 'Kentucky governor election 2027',
@@ -61,7 +61,7 @@ export function pageDescription(p: ElectionPage): string {
   const days = new Map<string, boolean>();
   for (const e of p.elections) {
     const day = new Date(`${e.date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
-    days.set(day, (days.get(day) ?? true) && !!e.ifNeeded);
+    days.set(day, (days.get(day) ?? true) && mayNotBeHeld(e));
   }
   const names = [...days].map(([day, ifNeeded]) => `${day}${ifNeeded ? ' (if needed)' : ''}`);
   const dates = names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`;

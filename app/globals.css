@@ -371,4 +371,6 @@ img{max-width:100%}
 /* Links inside a sentence: a taller tap area on touch screens without moving the lines. */
 .nv .nv-party,.nv .nv-later{color:var(--ink);font-weight:600}
 .nv p a{color:var(--ink);text-underline-offset:3px}
-@media (pointer:coarse){.nv p a{position:relative}.nv p a::after{content:'';position:absolute;inset:-12px -4px}}
+/* Only links inside a sentence: the others are already 44 px tall. Taller lines, not grown areas,
+   so wrapped links never cover each other or the calendar button. */
+@media (pointer:coarse){.nv p a:not(.nv-link){display:inline-block;line-height:44px}}

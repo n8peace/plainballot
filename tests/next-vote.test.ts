@@ -3,17 +3,18 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NextVotePanel } from '../components/NextVotePanel';
 import { getBallot } from '../lib/ballot';
-import { ELECTIONS_2027, PARTY_LAWS, type Election2027 } from '../lib/elections-2027';
+import { ELECTIONS_2027, PARTY_LAWS, comingUp, electionTitle, mayNotBeHeld, type Election2027 } from '../lib/elections-2027';
 import { electionIcs } from '../lib/ics';
 import ElectionPage from '../app/elections/2027/[slug]/page';
-import { electionPage, electionPages, pageChanged } from '../lib/election-pages';
+import { electionPage, electionPages, pageChanged, pageDescription, pageSlug, pageTitle } from '../lib/election-pages';
 import Elections2027 from '../app/elections/2027/page';
 import NextBallot from '../app/next-ballot/page';
 import { htmlToMarkdown } from '../lib/markdown';
 import { STATES } from '../lib/states';
 import { problemsWith } from '../scripts/check-2027';
 import { checkTerm } from '../scripts/check-terms';
-import { NEXT_ELECTIONS } from '../lib/next-election';
+import { countdown } from '../lib/countdown';
+import { registerLine } from '../components/RegisterBy';
 import { nextVote } from '../lib/next-vote';
 
 const ADDRESS = '4200 Example Ave, Washington, DC 20011';
@@ -107,8 +108,8 @@ describe('when do I vote next', () => {
     const [wide, ward] = nextVote(dc(4), '2026-12-23').elections.map((e) => electionIcs(e, new Date('2026-12-23T17:00:00Z')));
     const text = ward.replace(/\r\n /g, '');
     expect(text).toContain('DTSTART;VALUE=DATE:20270406\r\nDTEND;VALUE=DATE:20270407\r\n');
-    expect(text).toContain('SUMMARY:District of Columbia Special Election\r\n');
-    expect(text).toContain('DESCRIPTION:Check the official page\\, because dates can change: https://dcboe.org/');
+    expect(text).toContain('SUMMARY:District of Columbia Special Election (some districts only)\r\n');
+    expect(text).toContain('DESCRIPTION:Only some districts vote in this. Check the official page\\, because dates can change: https://dcboe.org/');
     expect(text).not.toMatch(/ward|address|LOCATION|GEO:/i);
     for (const line of ward.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
     expect(wide.match(/^UID:.*$/m)![0]).not.toBe(ward.match(/^UID:.*$/m)![0]);
@@ -143,7 +144,6 @@ describe('when do I vote next', () => {
     return renderToStaticMarkup(await ElectionPage({ params: Promise.resolve({ slug: 'florida-special-election' }) } as never));
   };
   const LAW_97 = '0097/Sections/0097.055.html';
-  const LAW_101 = '0101/Sections/0101.021.html';
 
   it('the registration deadline is 29 days before the primary, with two documents', () => {
     const e = ELECTIONS_2027.find((x) => x.state === 'fl' && x.date === '2027-01-26')!;
@@ -165,20 +165,33 @@ describe('when do I vote next', () => {
     expect(april.registerBy!.date).toBe('2027-03-08');
     expect(april.snippet).toContain(april.registerBy!.confirm[0].snippet);
     expect(april.registerBy!.confirm[1]).toMatchObject({ law: true });
-    for (const [today, shown] of [['2027-03-08', true], ['2027-03-09', false]] as const) {
-      expect(panel(today).includes('Register by Monday, March 8, 2027')).toBe(shown);
-    }
+    expect(panel('2027-03-08')).toContain('Register by Monday, March 8, 2027 for this election.');
+    expect(panel('2027-03-09')).toContain('The deadline to register for this election was March 8, 2027.');
+    expect(panel('2027-03-09')).not.toContain('Register by');
   });
 
-  it.each([['2026-12-23', true], ['2026-12-28', true], ['2026-12-29', false]] as const)('on %s, shows the deadline: %s', async (today, shown) => {
-    for (const html of [panel(today), await page(today)]) {
-      expect(html.includes('Register by Monday, December 28, 2026')).toBe(shown);
-      // April 6 cites the same law for its own, later deadline.
-      expect(html.split(LAW_97).length - 1).toBe(shown ? 2 : 1);
-      expect(html).not.toMatch(/no longer register|registration (is )?closed/i);
-      expect(html).toContain('Register by Monday, March 8, 2027');
-      expect(html).toContain(LAW_101);
+  const CHANGE = 'A change of party after this date does not count for this primary.';
+  const PASSED = 'The deadline to register for this election was December 28, 2026.';
+
+  it.each([['2026-12-23', true], ['2026-12-28', true], ['2026-12-29', false], ['2027-01-26', false]] as const)('on %s, the January deadline is open: %s', (today, open) => {
+    const [primary, april] = panel(today).split('class="nv-item"').slice(1);
+    expect(primary.includes('Register by Monday, December 28, 2026 for this primary.')).toBe(open);
+    expect(primary.includes(PASSED)).toBe(!open);
+    expect(primary.includes(CHANGE)).toBe(open);
+    expect(primary).toContain(LAW_97);
+    expect(april).not.toContain('change of party');
+  });
+
+  it('a page read without JavaScript or as Markdown prints the date, never a count or "register by"', async () => {
+    for (const today of ['2026-12-23', '2026-12-29']) {
+      const html = await page(today);
+      for (const text of [words(html), htmlToMarkdown(`<main>${html}</main>`, 'https://plainballot.com/x')]) {
+        expect(text).toContain('Registration deadline for this primary: Monday, December 28, 2026.');
+        expect(text).toContain('Registration deadline for this election: Monday, March 8, 2027.');
+        expect(text).not.toMatch(/register by|days? left|the deadline to register/i);
+      }
     }
+    expect(registerLine('2026-12-28', null, 'primary')).not.toMatch(/register by/i);
   });
 
   it('moves the page date the day the deadline comes off', () => {
@@ -187,20 +200,23 @@ describe('when do I vote next', () => {
     expect(pageChanged(p, '2026-12-29')).toBe('2026-12-29');
   });
 
-  const NOTE = 'This is a primary. Whether you can vote in it can depend on your party registration and on who is running. Ask your election office.';
+  const NOTE = 'This is a primary. Who can vote in it depends on state rules. Ask your election office.';
   const FL_SENTENCE = 'Florida usually limits a primary to voters registered with that party, but opens it to everyone when all candidates for the office are from one party and the winner has no opponent in the general election.';
   const words = (html: string) => html.replace(/<[^>]+>/g, '');
 
-  it('says what a primary can depend on, links both laws, and shows the later date with it', () => {
-    const html = panel('2026-12-23');
-    const primary = html.split('class="nv-item"')[1];
-    expect(words(primary)).toContain(NOTE);
-    expect(words(primary)).toContain(FL_SENTENCE);
-    expect(primary).toMatch(/0101\.021\.html">usually limits<\/a>/);
-    expect(primary).toMatch(/submenu=3#A6S05">opens it to everyone<\/a>/);
-    expect(primary).toContain('Later on our list: Tuesday, April 6, 2027 (if needed).');
-    const [first] = nextVote(fl(36, 111), '2026-12-23').elections;
-    expect(electionIcs(first).replace(/\r\n /g, '').replace(/\\,/g, ',')).toContain(`DESCRIPTION:${NOTE} ${FL_SENTENCE} Check the official page,`);
+  it('adds Florida’s one-party rule only to a primary for an office, never the presidential one', async () => {
+    const items = panel('2026-12-23').split('class="nv-item"').slice(1);
+    const [january, , march] = items;
+    expect(words(january)).toContain(NOTE);
+    expect(words(january)).toContain(FL_SENTENCE);
+    expect(january).toMatch(/0101\.021\.html">usually limits<\/a>/);
+    expect(january).toMatch(/submenu=3#A6S05">opens it to everyone<\/a>/);
+    expect(january).toContain('Later on our list: Tuesday, April 6, 2027 (if needed).');
+    expect(words(march)).toContain(NOTE);
+    expect(march).not.toMatch(/usually limits|one party|0101\.021|A6S05/);
+    const [first, , ppp] = nextVote(fl(36, 111), '2026-12-23').elections.map((e) => electionIcs(e).replace(/\r\n /g, '').replace(/\\,/g, ','));
+    expect(first).toContain(`DESCRIPTION:${NOTE} ${FL_SENTENCE} Only some districts vote in this. Check the official page,`);
+    expect(ppp).toContain(`DESCRIPTION:${NOTE} Check the official page,`);
   });
 
   it('never tells a voter they cannot, or will, vote in a primary: panel, calendar file, pages, and Markdown', async () => {
@@ -227,8 +243,9 @@ describe('when do I vote next', () => {
     const laws = [...PARTY_LAWS, ELECTIONS_2027.find((x) => x.registerBy)!.registerBy!.confirm[1]];
     let changed = false;
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const law = laws.find((l) => l.url === url);
-      const text = law ? law.snippet : ELECTIONS_2027.find((x) => x.registerBy)!.registerBy!.confirm[0].snippet;
+      // Two facts can cite one law page.
+      const law = laws.filter((l) => l.url === url).map((l) => l.snippet).join(' ');
+      const text = law ? law : ELECTIONS_2027.find((x) => x.registerBy)!.registerBy!.confirm[0].snippet;
       return new Response(`<p>${changed && law ? 'Amended.' : text}</p>`, { headers: { 'content-type': 'text/html' } });
     }));
     const primary = ELECTIONS_2027.find((x) => x.state === 'fl')!;
@@ -244,24 +261,70 @@ describe('when do I vote next', () => {
     vi.unstubAllGlobals();
   });
 
-  it('after the primary, an April-only view has no party note and no deadline', async () => {
-    const html = panel('2027-01-27');
-    expect(html).toContain('Tuesday, April 6, 2027');
-    const april = html.split('class="nv-item"')[1];
+  it('after the primary, an April-only view has no primary note and no January deadline', async () => {
+    const april = panel('2027-01-27').split('class="nv-item"')[1];
+    expect(april).toContain('Tuesday, April 6, 2027');
     expect(april).not.toContain('This is a primary.');
     expect(april).toContain('for this election.');
-    expect(await page('2027-01-27')).not.toMatch(/This is a primary|December 28, 2026<\/b>/);
+    expect(await page('2027-01-27')).not.toMatch(/This is a primary|December 28, 2026/);
   });
 
-  it('gives no party rule for other states, and marks only party primaries', () => {
-    for (const code of ['ky', 'pa', 'nj', 'ms']) {
-      expect(nextVote([state(code)], '2026-12-23').elections[0].party).toEqual({ note: NOTE, rule: [] });
+  it('puts the same sentence on every primary, on its page too', async () => {
+    for (const e of ELECTIONS_2027.filter((x) => /primary/i.test(x.name))) {
+      vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
+      const html = renderToStaticMarkup(await ElectionPage({ params: Promise.resolve({ slug: pageSlug(e) }) } as never));
+      expect(words(html), `${e.state} ${e.date}`).toContain(NOTE);
     }
-    // Louisiana's primaries are open, and California's 2028 ballot is not only a party contest.
-    expect(nextVote([state('la'), lower('la', 22)], '2026-12-23').elections.map((e) => e.party)).toEqual([null, null, null, null]);
-    expect(nextVote([state('ca')], '2026-12-23').elections[0].party).toBeNull();
-    const all = [...ELECTIONS_2027, ...Object.entries(NEXT_ELECTIONS).map(([code, e]) => ({ ...e!, state: code }))];
-    const unmarked = all.filter((e) => /primary/i.test(e.name) && !e.partyPrimary).map((e) => e.state);
-    expect([...new Set(unmarked)].sort()).toEqual(['ca', 'la']);
+    for (const code of ['al', 'ca', 'il', 'ky', 'la', 'ms', 'nj', 'nv', 'pa', 'vt']) {
+      expect(nextVote([state(code), ...(code === 'la' ? [lower('la', 23)] : [])], '2026-12-23').elections.filter((e) => /primary/i.test(e.name)).map((e) => e.party), code)
+        .toEqual(expect.arrayContaining([{ note: NOTE, rule: [] }]));
+    }
+    expect(nextVote([state('va')], '2026-12-23').elections[0].party).toBeNull();
+  });
+
+  it('treats every runoff as "if needed", and never calls one over that may not have been held', async () => {
+    const ms = (today: string) => nextVote([state('ms')], today).elections;
+    expect(ms('2027-08-01').map((e) => [e.date, e.ifNeeded])).toEqual([['2027-08-03', false], ['2027-08-31', true], ['2027-11-02', false], ['2027-11-30', true]]);
+    const runoffs = ELECTIONS_2027.filter((e) => /runoff/i.test(e.name));
+    expect(runoffs.map(electionTitle)).toEqual(['Primary Runoff Election (if needed)', 'General Runoff Election (if needed)']);
+    expect(runoffs.every((e) => e.ifNeeded === undefined)).toBe(true); // no official words say "if necessary"
+    expect(words(panel('2027-08-01', [state('ms')]))).toContain('Tuesday, August 31, 2027 (if needed)');
+    expect(electionIcs(ms('2027-08-01')[1])).toContain('SUMMARY:Mississippi Primary Runoff Election (if needed)');
+    expect(pageDescription(electionPage('mississippi')!)).toContain('August 31 (if needed)');
+    expect(pageDescription(electionPage('mississippi')!)).toContain('November 30 (if needed)');
+    expect(comingUp('2027-11-21', runoffs)!.text).toContain('(if needed)');
+    for (const e of ELECTIONS_2027.filter(mayNotBeHeld)) expect(countdown(e.date, mayNotBeHeld(e), '2027-12-01')).toMatch(/^This date has passed\./);
+    vi.useFakeTimers({ now: new Date('2027-12-01T17:00:00Z'), toFake: ['Date'] });
+    const html = words(renderToStaticMarkup(await ElectionPage({ params: Promise.resolve({ slug: 'mississippi' }) } as never)));
+    expect(html.match(/This election is over/g)).toHaveLength(2); // the primary and the general
+    expect(html.match(/This date has passed/g)).toHaveLength(2);
+  });
+
+  it('gives each calendar button and file its own name, and says who the date is for', () => {
+    const html = panel('2026-12-23', dc(4));
+    const names = [...html.matchAll(/aria-label="(Add to calendar[^"]*)"/g)].map((m) => m[1]);
+    expect(names).toEqual([
+      'Add to calendar: District of Columbia Special Election, Tuesday, April 6, 2027',
+      'Add to calendar: District of Columbia Special Election (some districts only), Tuesday, April 6, 2027',
+    ]);
+    const text = (districts: { key: string; label: string }[]) => electionIcs(nextVote(districts, '2026-12-23').elections[1]).replace(/\r\n /g, '');
+    expect(text(dc(4))).toContain('SUMMARY:District of Columbia Special Election (some districts only)');
+    expect(text(dc(4))).toContain('Only some districts vote in this.');
+    expect(text(dc(4))).not.toContain('might apply');
+    expect(text([state('dc')])).toContain('This might apply to you');
+  });
+
+  it('keeps page titles to 60, and never names two links beside each other the same', async () => {
+    for (const p of electionPages()) {
+      expect(pageTitle(p).length, p.slug).toBeLessThanOrEqual(60);
+      if (p.slug.endsWith('-special-election')) expect(pageTitle(p)).toMatch(/special/i);
+      expect(pageTitle(p)).toContain('2027');
+      expect(pageTitle(p)).toMatch(new RegExp(p.code === 'dc' ? 'D\\.C\\.' : STATES[p.code]));
+    }
+    vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
+    const ky = renderToStaticMarkup(await ElectionPage({ params: Promise.resolve({ slug: 'kentucky' }) } as never));
+    for (const html of [ky, renderToStaticMarkup(createElement(Elections2027))]) {
+      expect(html).toContain('>elect.ky.gov (list of offices)</a>');
+    }
   });
 });

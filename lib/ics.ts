@@ -17,9 +17,22 @@ function fold(line: string): string {
 
 const day = (date: string, plus = 0) => new Date(Date.parse(`${date}T00:00:00Z`) + plus * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '');
 
-export function electionIcs(e: Pick<UpcomingElection, 'state' | 'stateName' | 'date' | 'name' | 'ifNeeded' | 'sources' | 'districtsOnly' | 'party'>, now = new Date()): string {
+type Event = Pick<UpcomingElection, 'state' | 'stateName' | 'date' | 'name' | 'ifNeeded' | 'sources' | 'districtsOnly' | 'match' | 'party'>;
+
+/** The calendar title. Two elections on one day for one place must not read the same. */
+export function eventTitle(e: Pick<Event, 'stateName' | 'name' | 'ifNeeded' | 'districtsOnly'>): string {
+  return `${e.stateName} ${e.name}${e.ifNeeded ? ' (if needed)' : ''}${e.districtsOnly ? ' (some districts only)' : ''}`;
+}
+
+export function electionIcs(e: Event, now = new Date()): string {
   const url = e.sources[0].url;
-  const name = `${e.stateName} ${e.name}${e.ifNeeded ? ' (if needed)' : ''}`;
+  const notes = [
+    e.party?.note,
+    e.party?.rule.map((part) => part.text).join(''),
+    e.districtsOnly && 'Only some districts vote in this.',
+    e.match === 'maybe' && 'This might apply to you: we could not tell which district you are in.',
+    `Check the official page, because dates can change: ${url}`,
+  ].filter(Boolean).join(' ');
   // A statewide and a district election can share a day and a name, so they need different IDs.
   const id = `${e.state}-${e.date}-${e.districtsOnly ? 'district' : 'all'}-${e.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return [
@@ -31,8 +44,8 @@ export function electionIcs(e: Pick<UpcomingElection, 'state' | 'stateName' | 'd
     `DTSTAMP:${now.toISOString().replace(/[-:]|\.\d{3}/g, '')}`,
     `DTSTART;VALUE=DATE:${day(e.date)}`,
     `DTEND;VALUE=DATE:${day(e.date, 1)}`,
-    `SUMMARY:${escape(name)}`,
-    `DESCRIPTION:${escape(`${e.party ? `${[e.party.note, e.party.rule.map((part) => part.text).join('')].join(' ').trim()} ` : ''}Check the official page, because dates can change: ${url}`)}`,
+    `SUMMARY:${escape(eventTitle(e))}`,
+    `DESCRIPTION:${escape(notes)}`,
     `URL:${url}`,
     'TRANSP:TRANSPARENT',
     'END:VEVENT',

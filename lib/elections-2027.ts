@@ -7,7 +7,7 @@
 // are listed only as the official page lists them. Candidate names never appear here.
 import { SITE_URL } from './share';
 import { newest } from './newest';
-import { NEXT_ELECTIONS, electionDay, electionIsOver, todayEastern } from './next-election';
+import { NEXT_ELECTIONS, electionDay, electionIsOver, sourceHost, todayEastern } from './next-election';
 import { STATES, stateSlug } from './states';
 
 /** A second official document that gives the same date. */
@@ -41,12 +41,10 @@ export type Election2027 = {
   /** The same area as lib/address/census.ts district keys. In the order of `confirm` when there is
    *  one document per district. */
   districts?: string[];
-  /** Only voters the party rules allow can take part, so never tell a voter they vote in it. */
-  partyPrimary?: true;
   /** The state's party rule, only where we have read the law. */
   partyRule?: RulePart[];
   /** The last day to register, with two official documents. Shown through that day, then dropped. */
-  registerBy?: { date: string; confirm: Confirmation[]; checked: string };
+  registerBy?: { date: string; confirm: Confirmation[]; checked: string; partyChange?: LawFact & { text: string } };
   /** The election is held only if an earlier round leaves the race open. The words that say so are
    *  in a confirm snippet, or on the page below. */
   ifNeeded?: true;
@@ -92,7 +90,13 @@ const FL_OPEN_PRIMARY_LAW: LawFact = {
   url: 'https://www.leg.state.fl.us/statutes/index.cfm?submenu=3#A6S05', label: 'Florida Constitution, Article VI, section 5(b)', checked: '2026-12-23',
   snippet: 'If all candidates for an office have the same party affiliation and the winner will have no opposition in the general election, all qualified electors, regardless of party affiliation, may vote in the primary elections for that office.',
 };
-export const PARTY_LAWS = [FL_PRIMARY_LAW, FL_OPEN_PRIMARY_LAW];
+/** A party change after the books close waits for a later election when this one picks a nominee. */
+const FL_PARTY_CHANGE_LAW = {
+  url: FL_LAW('0000-0099/0097', '0097.055'), label: 'Florida law, section 97.055(1)(c)', checked: '2026-12-23',
+  text: 'A change of party after this date does not count for this primary.',
+  snippet: 'When the registration books are closed for an upcoming election, an update or change to a voter’s party affiliation made pursuant to s. 97.1031 shall be permitted for that upcoming election unless such election is for the purpose of nominating a political party nominee, in which case the update or change shall be permitted only for the purpose of subsequent elections.',
+};
+export const PARTY_LAWS = [FL_PRIMARY_LAW, FL_OPEN_PRIMARY_LAW, FL_PARTY_CHANGE_LAW];
 export const FL_PARTY_RULE: RulePart[] = [
   { text: 'Florida ', url: null },
   { text: 'usually limits', url: FL_PRIMARY_LAW.url },
@@ -106,8 +110,9 @@ const FL_REGISTRATION_LAW = {
   snippet: 'The registration books must be closed on the 29th day before each election',
 };
 /** Both documents say the same day: the Division prints the date, and the law sets it. */
-const flRegisterBy = (date: string, divisionSays: string) => ({
+const flRegisterBy = (date: string, divisionSays: string, partyChange?: typeof FL_PARTY_CHANGE_LAW) => ({
   date,
+  partyChange,
   confirm: [{ url: FL_URL, label: 'Division of Elections', snippet: divisionSays }, FL_REGISTRATION_LAW],
   checked: '2026-12-23',
 });
@@ -175,8 +180,8 @@ export const ONE_SOURCE = ['ky 2027-05-18', 'pa 2027-05-18', 'ms 2027-08-03', 'm
 export const ELECTIONS_2027: Election2027[] = [
   {
     state: 'fl', date: '2027-01-26', name: 'Special Primary Election', ...FL_AREA,
-    partyPrimary: true, partyRule: FL_PARTY_RULE,
-    registerBy: flRegisterBy('2026-12-28', 'Special Primary Election – Key Dates: Deadline to register: December 28, 2026'),
+    partyRule: FL_PARTY_RULE,
+    registerBy: flRegisterBy('2026-12-28', 'Special Primary Election – Key Dates: Deadline to register: December 28, 2026', FL_PARTY_CHANGE_LAW),
     sourceUrl: FL_URL, snippet: flPrimary(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flPrimary),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],
@@ -250,14 +255,14 @@ export const ELECTIONS_2027: Election2027[] = [
     ...NEW,
   },
   {
-    state: 'ky', date: '2027-05-18', name: 'Primary Election', partyPrimary: true,
+    state: 'ky', date: '2027-05-18', name: 'Primary Election',
     sourceUrl: 'https://elect.ky.gov/Pages/default.aspx',
     snippet: 'May 18, 2027 - Primary Election Day',
     offices: KY_OFFICES, officesSourceUrl: KY_OFFICES_URL, officesSnippets: KY_OFFICES_SNIPPETS,
     ...ON,
   },
   {
-    state: 'pa', date: '2027-05-18', name: 'Municipal Primary', partyPrimary: true,
+    state: 'pa', date: '2027-05-18', name: 'Municipal Primary',
     sourceUrl: PA_URL,
     snippet: 'Tuesday, May 18, 2027 Municipal Primary',
     offices: [],
@@ -265,7 +270,7 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     // Two timelines from one office, the state's Division of Elections.
-    state: 'nj', date: '2027-06-08', name: 'Primary Election', partyPrimary: true,
+    state: 'nj', date: '2027-06-08', name: 'Primary Election',
     sourceUrl: 'https://nj.gov/state/elections/assets/pdf/chrons/2027-chron-primary-election-1210.pdf',
     snippet: 'June 8 Primary Election Day (Tuesday after first Monday in June)',
     yearHeading: '2027 Primary Election Timeline',
@@ -279,7 +284,7 @@ export const ELECTIONS_2027: Election2027[] = [
     ...NEW,
   },
   {
-    state: 'ms', date: '2027-08-03', name: 'Primary Election', partyPrimary: true,
+    state: 'ms', date: '2027-08-03', name: 'Primary Election',
     sourceUrl: MS_URL,
     snippet: 'August 3............................................................Primary Election',
     yearHeading: '2027 Election',
@@ -287,7 +292,7 @@ export const ELECTIONS_2027: Election2027[] = [
     ...ON,
   },
   {
-    state: 'ms', date: '2027-08-31', name: 'Primary Runoff Election', partyPrimary: true,
+    state: 'ms', date: '2027-08-31', name: 'Primary Runoff Election',
     sourceUrl: MS_URL,
     snippet: 'August 31..............................................Primary Runoff Election',
     yearHeading: '2027 Election',
@@ -389,9 +394,18 @@ function list(names: string[]): string {
   return names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`;
 }
 
+/** The offices link's words, never the same as the source link's beside it. */
+export const officesLabel = (e: Pick<Election2027, 'sourceUrl' | 'officesSourceUrl'>) =>
+  `${sourceHost(e.officesSourceUrl!)}${sourceHost(e.officesSourceUrl!) === sourceHost(e.sourceUrl) ? ' (list of offices)' : ''}`;
+
+export const isPrimary = (e: { name: string }) => /primary/i.test(e.name);
+
+/** A runoff happens only if the earlier vote leaves a race open, whatever the calendar prints. */
+export const mayNotBeHeld = (e: { name: string; ifNeeded?: boolean }) => !!e.ifNeeded || /runoff/i.test(e.name);
+
 /** The election's name, with "(if needed)" when an earlier round may settle it. */
 export function electionTitle(e: Election2027): string {
-  return `${e.name}${e.ifNeeded ? ' (if needed)' : ''}`;
+  return `${e.name}${mayNotBeHeld(e) ? ' (if needed)' : ''}`;
 }
 
 /** The codes of states whose upcoming elections include one for the whole state or district. */
@@ -409,11 +423,11 @@ export function comingUp(today = todayEastern(), list2027 = ELECTIONS_2027): { d
   if (that.length === 1) {
     const [e] = that;
     const where = e.area ? `, only in ${e.area}` : '';
-    return { date, text: `${STATES[e.state]} ${e.name}${e.ifNeeded ? ' (if needed)' : ''} on ${electionDay(date)}${where}` };
+    return { date, text: `${STATES[e.state]} ${electionTitle(e as Election2027)} on ${electionDay(date)}${where}` };
   }
   const places = [...new Set(that.map((e) => e.state))].sort((a, b) => STATES[a].localeCompare(STATES[b])).map((code) => {
     const own = that.filter((e) => e.state === code);
-    return `${own.every((e) => e.area) ? 'parts of ' : ''}${name(code)}${own.every((e) => e.ifNeeded) ? ' (if needed)' : ''}`;
+    return `${own.every((e) => e.area) ? 'parts of ' : ''}${name(code)}${own.every(mayNotBeHeld) ? ' (if needed)' : ''}`;
   });
   return { date, text: `elections in ${list(places)} on ${electionDay(date)}` };
 }

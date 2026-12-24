@@ -98,8 +98,14 @@ export interface UpcomingElection {
   /** Set for a party primary. `rule` is the state's own rule in pieces, each with the law behind it
    *  where it has one; empty where we have not confirmed one. */
   party: { note: string; rule: { text: string; url: string | null }[] } | null;
-  /** The last day to register, while it has not passed. Null is not "no deadline". */
-  registerBy: { date: string; sources: { url: string; label: string }[] } | null;
+  /** The last day to register, where two official documents give it. Null is not "no deadline". */
+  registerBy: {
+    date: string;
+    passed: boolean;
+    sources: { url: string; label: string }[];
+    /** What a party change after that day means, with the law. */
+    partyChange: { text: string; url: string } | null;
+  } | null;
   offices: string[];
   sources: { url: string; label: string }[];
   /** This election's page on plainballot.com, when there is one. */

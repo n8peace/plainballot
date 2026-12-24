@@ -63,7 +63,7 @@ describe('2027 elections', () => {
     expect(a).toContain('These special elections cover only some districts. Florida: Special Election, only in State House District 1, Tuesday, January 26, 2027.');
     expect(faq2027('2026-12-23', [special]).a).toMatch(/^No statewide or districtwide elections/);
     expect(wideStates(states2027(undefined, '2026-12-23'))).not.toContain('fl');
-    for (const x of ELECTIONS_2027) if (/special|if needed/i.test(electionTitle(x)) && x.state !== 'dc') expect(x.area, key(x)).toBeTruthy();
+    for (const x of ELECTIONS_2027) if ((/special/i.test(electionTitle(x)) || x.ifNeeded) && x.state !== 'dc') expect(x.area, key(x)).toBeTruthy();
   });
 
   it('lists the D.C. Ward 4 seat as its own election, only in Ward 4', () => {

@@ -9,7 +9,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { STATE_OFFICES } from '@/lib/answers';
 import { longDate } from '@/lib/ballot/state-races';
 import { electionPage, electionPages, pageChanged, pageDescription, pageTitle } from '@/lib/election-pages';
-import { PAGE_2027, anchor2027, electionTitle } from '@/lib/elections-2027';
+import { PAGE_2027, anchor2027, electionTitle, isPrimary, mayNotBeHeld, officesLabel } from '@/lib/elections-2027';
 import { partyNote } from '@/lib/next-vote';
 import { electionDay, electionIsOver, scope, sourceHost, todayEastern } from '@/lib/next-election';
 import { lastChanged, newest } from '@/lib/page-dates';
@@ -88,16 +88,16 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
                 <span className="pp-state-choices">
                   {e.offices.length ? `On the ballot: ${e.offices.join(', ')} · ` : e.area ? '' : /runoff/i.test(e.name) ? 'Only races that need a runoff · ' : 'The source does not list the offices · '}
                   Official source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a>
-                  {e.officesSourceUrl && e.officesSourceUrl !== e.sourceUrl && <>, <a href={e.officesSourceUrl}>{sourceHost(e.officesSourceUrl)}</a></>}
+                  {e.officesSourceUrl && e.officesSourceUrl !== e.sourceUrl && <>, <a href={e.officesSourceUrl}>{officesLabel(e)}</a></>}
                   <ElectionSources e={e} />
                 </span>
               </li>
             </ul>
-            <ElectionCountdown date={e.date} ifNeeded={e.ifNeeded} builtOn={todayEastern()} />
-            {e.partyPrimary && !electionIsOver(e.date, todayEastern()) && (
-              <PartyNote party={partyNote(e.partyRule)} className="pp-meta" />
+            <ElectionCountdown date={e.date} ifNeeded={mayNotBeHeld(e)} builtOn={todayEastern()} />
+            {isPrimary(e) && !electionIsOver(e.date, todayEastern()) && (
+              <PartyNote party={partyNote(e.partyRule)} className="pp-meta pp-law" />
             )}
-            {e.registerBy && <RegisterBy date={e.registerBy.date} sources={e.registerBy.confirm} builtOn={todayEastern()} what={e.partyPrimary ? 'primary' : 'election'} className="pp-meta" />}
+            {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} what={isPrimary(e) ? 'primary' : 'election'} className="pp-meta pp-law" />}
             <p className="pp-meta">Date last checked against its source: {longDate(e.checked)}</p>
           </section>
         ))}
