@@ -27,7 +27,7 @@ describe('sample ballot header', () => {
     expect(text('2027-03-14')).toContain('Virginia Special Election on Tuesday, March 16, 2027, only in Spotsylvania County, Chancellor District');
     // Several places on one day: named local areas stay named, and a special is only "if needed" in its own place.
     for (const today of ['2027-03-17', '2027-04-06']) {
-      expect(text(today)).toContain('Coming up: elections in Denver in Colorado, the District of Columbia, parts of Florida (if needed), Chicago in Illinois (if needed), Missouri, Washington County in Virginia, and Wisconsin on Tuesday, April 6, 2027.');
+      expect(text(today)).toContain('Coming up: elections in Denver in Colorado, the District of Columbia, parts of Florida (if needed), Chicago in Illinois (if needed), Missouri (only where an area has a contest), Washington County in Virginia, and Wisconsin on Tuesday, April 6, 2027.');
     }
     expect(text('2027-04-07')).toContain('elections in Kentucky and Pennsylvania on Tuesday, May 18, 2027');
   });
