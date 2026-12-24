@@ -39,8 +39,6 @@ const PAGES: Source[] = [
   { id: 'wi-calendar', state: 'wi', kind: 'text', url: 'https://elections.wi.gov/sites/default/files/documents/2027%20Wisconsin%20Elections%20Calendar%20Portrait.pdf', anchors: ['Spring Election'] },
   { id: 'wi-law', state: 'wi', kind: 'words', url: 'https://docs.legis.wisconsin.gov/statutes/statutes/5/i/02', anchors: ['Spring election'] },
   { id: 'il-dates-law', state: 'il', kind: 'words', url: 'https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K2A-1.1.htm', anchors: ['consolidated election', 'consolidated primary election'] },
-  { id: 'il-sangamon-dates', state: 'il', kind: 'rows', url: 'https://sangamonil.gov/departments/a-c/county-clerk/elections/election-information/future-election-dates-election-calendars', anchors: ['Future Election Dates'], keep: /Consolidated/i },
-  { id: 'il-dupage-dates', state: 'il', kind: 'rows', url: 'https://www.dupagecounty.gov/elected_officials/election_and_voter_information/local_election_officials.php', anchors: ['Local Election Officials'], keep: /Consolidated/i },
   { id: 'il-chicago-district-council', state: 'il', kind: 'rows', url: 'https://ccpsa.chicago.gov/2027dcelection/', anchors: ['2027 District Council Election'], keep: /Election Day/i },
   { id: 'il-chicago-runoff-law', state: 'il', kind: 'words', url: 'https://www.ilga.gov/documents/legislation/ilcs/documents/006500200K21-5.htm', anchors: ['runoff election'] },
   { id: 'mo-municipal-date-law', state: 'mo', kind: 'words', url: 'https://revisor.mo.gov/main/OneSection.aspx?section=115.121', anchors: ['general municipal election day'] },

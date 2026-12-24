@@ -101,24 +101,14 @@ describe('when do I vote next', () => {
     expect(result.elections.filter((x) => x.date === '2027-02-23').map((x) => x.name)).toEqual(['Municipal Election']);
   });
 
-  it('shows each real Chicago date once in Chicago and only the conditional state date outside it', () => {
+  it('gives Springfield no 2027 Illinois entry and Chicago exactly February 23 and April 6', () => {
     const chicago = nextVote([state('il'), county('il', 'Cook'), place('il', 'Chicago')], '2026-12-23').elections;
-    expect(chicago.filter((x) => x.date === '2027-02-23').map((x) => [x.place, x.name])).toEqual([['Chicago', 'District Council Election']]);
-    expect(chicago.filter((x) => x.date === '2027-04-06').map((x) => x.place)).toEqual(['Chicago']);
-    const outside = nextVote([state('il'), county('il', 'Sangamon'), place('il', 'Springfield')], '2026-12-23').elections;
-    expect(outside.filter((x) => ['2027-02-23', '2027-04-06'].includes(x.date)).map((x) => x.place)).toEqual([null, null]);
-  });
-
-  it('uses named Illinois sources and sends local-day voters to their county or city office', () => {
-    vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
-    const next = nextVote([state('il'), county('il', 'Sangamon'), place('il', 'Springfield')], '2026-12-23');
-    expect(next.elections.filter((x) => x.state === 'il' && x.date.startsWith('2027')).map((x) => x.sources.map((s) => s.label))).toEqual([
-      ['Sangamon County', 'State law: Illinois law, 10 ILCS 5/2A-1.1'],
-      ['DuPage County', 'State law: Illinois law, 10 ILCS 5/2A-1.1'],
+    expect(chicago.filter((x) => x.state === 'il' && x.date.startsWith('2027')).map((x) => [x.date, x.place, x.name])).toEqual([
+      ['2027-02-23', 'Chicago', 'District Council Election'],
+      ['2027-04-06', 'Chicago', 'Mayoral Runoff'],
     ]);
-    const html = renderToStaticMarkup(createElement(NextVotePanel, { next }));
-    expect(html).toContain('Check your county clerk or city election office.');
-    expect(html).toContain('href="https://sangamonil.gov/departments/a-c/county-clerk/elections/election-information/future-election-dates-election-calendars">Check your county clerk or city election office.</a>');
+    const outside = nextVote([state('il'), county('il', 'Sangamon'), place('il', 'Springfield')], '2026-12-23').elections;
+    expect(outside.filter((x) => x.state === 'il' && x.date.startsWith('2027'))).toEqual([]);
   });
 
   it('links Chicago runoff calendars to the law, never DuPage County', () => {

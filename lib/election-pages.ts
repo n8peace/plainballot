@@ -32,7 +32,6 @@ const HEADINGS: Record<string, string> = {
   'district-of-columbia-special-election': 'D.C. special election 2027: At-Large and Ward 4 Council',
   'colorado-denver-city-election': 'Denver, Colorado General Municipal Election 2027',
   'illinois-chicago-city-election': 'Chicago, Illinois municipal election and runoff 2027',
-  'illinois-local-election-day': 'Illinois local election days 2027',
   'missouri-local-election-day': 'Missouri General Municipal Election Day 2027',
   'virginia-special-election': 'Virginia local special elections 2027',
   'wisconsin-local-election-day': 'Wisconsin Spring Primary 2027',

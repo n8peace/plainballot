@@ -36,7 +36,7 @@ describe('2027 election pages', () => {
 
   it('keeps these addresses, whatever the dates', () => {
     expect(pages.map((p) => p.slug).sort()).toEqual([
-      'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-special-election', 'illinois-chicago-city-election', 'illinois-local-election-day',
+      'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-special-election', 'illinois-chicago-city-election',
       'kentucky', 'louisiana', 'louisiana-special-election', 'mississippi', 'missouri-local-election-day', 'new-jersey', 'pennsylvania', 'virginia',
       'virginia-special-election', 'wisconsin', 'wisconsin-local-election-day',
     ]);
@@ -113,16 +113,7 @@ describe('2027 election pages', () => {
     expect(electionPage('colorado-city-election')).toBeUndefined();
   });
 
-  it('shows Illinois grace-period registration only with its law linked', async () => {
-    const out = await html('illinois-local-election-day');
-    expect(out).toContain('Illinois also provides in-person grace-period registration through election day.');
-    expect(out).toMatch(/href="https:\/\/www\.ilga\.gov\/documents\/legislation\/ilcs\/documents\/001000050K4-50\.htm"> Illinois also provides/);
-  });
-
-  it('labels Illinois sources by government office and gives Chicago no registration date', async () => {
-    const local = await html('illinois-local-election-day');
-    expect(local).toContain('Official source: <a href="https://sangamonil.gov/departments/a-c/county-clerk/elections/election-information/future-election-dates-election-calendars">Sangamon County</a>');
-    expect(local).toContain('Official source: <a href="https://www.dupagecounty.gov/elected_officials/election_and_voter_information/local_election_officials.php">DuPage County</a>');
+  it('labels the Chicago source and gives Chicago no registration date', async () => {
     const chicago = await html('illinois-chicago-city-election');
     expect(chicago).toContain('Official source: <a href="https://ccpsa.chicago.gov/2027dcelection/">City of Chicago</a>');
     expect(chicago).toContain('On the ballot: District Councilors, Mayor, City Council');

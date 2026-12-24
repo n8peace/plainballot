@@ -81,8 +81,6 @@ describe('2027 elections', () => {
     expect(additions.map(key).sort()).toEqual([
       'co 2027-04-06',
       'il 2027-02-23',
-      'il 2027-02-23',
-      'il 2027-04-06',
       'il 2027-04-06',
       'mo 2027-04-06',
       'wi 2027-02-16',
@@ -127,12 +125,10 @@ describe('2027 elections', () => {
     for (const x of deadlines) expect(x.registerBy!.confirm, key(x)).toHaveLength(2);
   });
 
-  it('lists Illinois, Chicago, and Missouri only with the supplied pairs of official documents', () => {
+  it('lists Chicago and Missouri only with the supplied pairs of official documents', () => {
     const additions = ELECTIONS_2027.filter((x) => ['il', 'mo'].includes(x.state));
     expect(additions.map((x) => [x.state, x.date, x.area, x.name])).toEqual([
-      ['il', '2027-02-23', undefined, 'Consolidated Primary'],
       ['il', '2027-02-23', 'Chicago', 'District Council Election'],
-      ['il', '2027-04-06', undefined, 'Consolidated Election'],
       ['il', '2027-04-06', 'Chicago', 'Mayoral Runoff'],
       ['mo', '2027-04-06', undefined, 'General Municipal Election Day'],
     ]);
@@ -140,7 +136,7 @@ describe('2027 elections', () => {
     expect(additions.find((x) => x.state === 'mo')!.registerBy?.date).toBe('2027-03-10');
     const illinois = additions.filter((x) => x.state === 'il');
     const chicago = illinois.filter((x) => x.area === 'Chicago');
-    expect(illinois.filter((x) => x.registerBy).map((x) => x.registerBy!.date)).toEqual(['2027-01-26', '2027-03-09']);
+    expect(chicago).toEqual(illinois);
     expect(chicago.every((x) => x.registerBy === undefined)).toBe(true);
     expect(chicago[0]).toMatchObject({
       offices: ['District Councilors', 'Mayor', 'City Council'],
@@ -149,12 +145,7 @@ describe('2027 elections', () => {
     });
     expect(chicago[0].officesSnippets).toContain('District Councilors serve four-year terms and are elected by voters in their police district on the same ballot as candidates for Mayor and City Council.');
     expect(chicago[1]).toMatchObject({ sourceLabel: 'State law', confirmBy: 'State law' });
-    expect(illinois.filter((x) => !x.area).map((x) => [x.sourceLabel, x.confirmBy])).toEqual([
-      ['Sangamon County', 'State law'],
-      ['DuPage County', 'State law'],
-    ]);
     expect(JSON.stringify(illinois)).not.toContain('elections.il.gov');
-    expect(illinois.filter((x) => x.localContestOnly).every((x) => x.officialOfficeUrl === x.sourceUrl)).toBe(true);
     expect(readFileSync('lib/elections-2027.ts', 'utf8')).toContain('Passover in 2027 begins the\n    // evening of April 21, so the first Tuesday in April remains April 6.');
     expect(JSON.stringify(additions)).not.toMatch(/cboeprod|chicagoelections|Election Information Pamphlet/);
   });
@@ -170,7 +161,7 @@ describe('2027 elections', () => {
   });
 
   it('says "if needed" only where an official document does', () => {
-    expect(ELECTIONS_2027.filter((x) => x.ifNeeded).map(key)).toEqual(['wi 2027-02-16', 'il 2027-02-23', 'la 2027-03-13', 'fl 2027-04-06', 'il 2027-04-06']);
+    expect(ELECTIONS_2027.filter((x) => x.ifNeeded).map(key)).toEqual(['wi 2027-02-16', 'la 2027-03-13', 'fl 2027-04-06', 'il 2027-04-06']);
     for (const x of ELECTIONS_2027.filter((y) => y.ifNeeded)) {
       expect(electionTitle(x)).toMatch(/ \(if needed\)$/);
       expect((x.ifNeededUrl && x.ifNeededSnippet) || /if (necessary|required)/.test(x.snippet) || x.confirm!.some((c) => /if (necessary|required)/.test(c.snippet)), key(x)).toBeTruthy();

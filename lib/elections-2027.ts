@@ -176,11 +176,6 @@ const WI_NONPARTISAN: LawFact = {
 const DENVER_PACKET = 'https://www.denvergov.org/files/assets/public/v/3/clerk-and-recorder/documents/operations-division/compliance/2025/candidate_information_packet-revised_121525.pdf';
 const DENVER_UPCOMING = 'https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Denver-Clerk-and-Recorder/Elections-Division/Upcoming-Elections';
 const IL_DATES_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K2A-1.1.htm';
-const IL_DUPAGE = 'https://www.dupagecounty.gov/elected_officials/election_and_voter_information/local_election_officials.php';
-const IL_SANGAMON = 'https://sangamonil.gov/departments/a-c/county-clerk/elections/election-information/future-election-dates-election-calendars';
-const IL_KANE_CALENDAR = 'https://clerk.kanecountyil.gov/Elections/Documents/Election-Calendar.pdf';
-const IL_REGISTRATION_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K4-6.htm';
-const IL_GRACE_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K4-50.htm';
 const CHICAGO_CITY = 'https://ccpsa.chicago.gov/2027dcelection/';
 const CHICAGO_RUNOFF_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/006500200K21-5.htm';
 const MO_CALENDAR = 'https://www.sos.mo.gov/elections/calendar/2027cal';
@@ -191,22 +186,6 @@ const ON = { checked: '2026-11-17', since: '2026-11-17' };
 
 const NEW = { checked: '2026-12-23', since: '2026-12-23' };
 const SPRING = { checked: '2026-12-24', since: '2026-12-24' };
-
-const IL_LATER_REGISTRATION = {
-  url: IL_GRACE_LAW, label: 'Illinois law, 10 ILCS 5/4-50', checked: '2026-12-24',
-  text: 'Illinois also provides in-person grace-period registration through election day.',
-  snippet: 'during the period from the close of registration for an election until and including the day of the election.',
-};
-const ilRegisterBy = (date: string, monthHeading: string, snippet: string, moreSnippets: string[]) => ({
-  date, checked: '2026-12-24', laterRegistration: IL_LATER_REGISTRATION,
-  confirm: [
-    {
-      url: IL_REGISTRATION_LAW, label: 'Illinois law, 10 ILCS 5/4-6', law: true as const,
-      snippet: 'There shall be no registration at the office of the county clerk or at the office of municipal and township or road district clerks serving as deputy registrars during the 27 days preceding any regular or special election at which',
-    },
-    { url: IL_KANE_CALENDAR, label: 'Kane County election calendar', monthHeading, snippet, moreSnippets },
-  ],
-});
 
 // Florida. Each snippet runs from the district's heading to its election day, so a moved date, or an
 // "UPDATE" line saying a race will not be held (the state adds one there), fails the weekly check.
@@ -285,19 +264,6 @@ export const ELECTIONS_2027: Election2027[] = [
     ...SPRING,
   },
   {
-    state: 'il', date: '2027-02-23', name: 'Consolidated Primary', localContestOnly: true, ifNeeded: true,
-    officialOfficeUrl: IL_SANGAMON, officialOfficeText: 'Check your county clerk or city election office.',
-    registerBy: ilRegisterBy('2027-01-26', 'January 2027', '26 Last Day to Register to', ['Vote (10 ILCS 5/4-6)']),
-    sourceUrl: IL_SANGAMON, sourceLabel: 'Sangamon County',
-    snippet: 'Consolidated Primary - February 23, 2027 (only if required)',
-    confirm: [{
-      url: IL_DATES_LAW, label: 'Illinois law, 10 ILCS 5/2A-1.1', law: true,
-      snippet: 'an election to be known as the consolidated primary election shall be held on the last Tuesday in February.',
-    }],
-    confirmBy: 'State law', offices: [],
-    ...SPRING,
-  },
-  {
     state: 'il', date: '2027-02-23', name: 'District Council Election',
     area: 'Chicago', areaKind: 'city', districts: ['il/place-chicago'], containingCounties: ['il/county-cook', 'il/county-dupage'],
     sourceUrl: CHICAGO_CITY, sourceLabel: 'City of Chicago',
@@ -373,19 +339,6 @@ export const ELECTIONS_2027: Election2027[] = [
   {
     // 10 ILCS 5/2A-1.1a moves this date only for a Passover conflict. Passover in 2027 begins the
     // evening of April 21, so the first Tuesday in April remains April 6.
-    state: 'il', date: '2027-04-06', name: 'Consolidated Election', localContestOnly: true,
-    officialOfficeUrl: IL_DUPAGE, officialOfficeText: 'Check your county clerk or city election office.',
-    registerBy: ilRegisterBy('2027-03-09', 'March 2027', '9 Last Day counting', ['Last Day for voter registration']),
-    sourceUrl: IL_DUPAGE, sourceLabel: 'DuPage County',
-    snippet: 'Consolidated Primary Election - February 23, 2027 Consolidated Election - April 6, 2027',
-    confirm: [{
-      url: IL_DATES_LAW, label: 'Illinois law, 10 ILCS 5/2A-1.1', law: true,
-      snippet: 'In odd-numbered years, an election to be known as the consolidated election shall be held on the first Tuesday in April',
-    }],
-    confirmBy: 'State law', offices: [],
-    ...SPRING,
-  },
-  {
     state: 'il', date: '2027-04-06', name: 'Mayoral Runoff', ifNeeded: true,
     area: 'Chicago', areaKind: 'city', districts: ['il/place-chicago'], containingCounties: ['il/county-cook', 'il/county-dupage'],
     sourceUrl: IL_DATES_LAW, sourceLabel: 'State law', sourceLaw: true,

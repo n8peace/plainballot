@@ -21,13 +21,13 @@ describe('sample ballot header', () => {
     expect(text('2027-01-26')).toContain('Florida Special Primary Election on Tuesday, January 26, 2027');
     expect(text('2027-01-27')).toContain('Louisiana Special Legislative Primary Election on Saturday, February 6, 2027, only in State House Districts 22, 61, 77, 94, 99, and 103.');
     expect(text('2027-02-07')).toContain('Wisconsin Spring Primary (if needed) on Tuesday, February 16, 2027, only where an area has a contest that day');
-    expect(text('2027-02-17')).toContain('elections in Illinois, only where an area has a contest that day, on Tuesday, February 23, 2027');
+    expect(text('2027-02-17')).toContain('Illinois District Council Election on Tuesday, February 23, 2027, only in Chicago');
     expect(text('2027-02-24')).toContain('Virginia Town Council Special Election on Tuesday, March 9, 2027, only in Purcellville');
     expect(text('2027-03-10')).toContain('Louisiana Special Legislative General Election (if needed) on Saturday, March 13, 2027, only in');
     expect(text('2027-03-14')).toContain('Virginia Special Election on Tuesday, March 16, 2027, only in Spotsylvania County, Chancellor District');
     // Several places on one day: named local areas stay named, and a special is only "if needed" in its own place.
     for (const today of ['2027-03-17', '2027-04-06']) {
-      expect(text(today)).toContain('Coming up: elections in Denver in Colorado, the District of Columbia, parts of Florida (if needed), Illinois, Missouri, Washington County in Virginia, and Wisconsin on Tuesday, April 6, 2027.');
+      expect(text(today)).toContain('Coming up: elections in Denver in Colorado, the District of Columbia, parts of Florida (if needed), Chicago in Illinois (if needed), Missouri, Washington County in Virginia, and Wisconsin on Tuesday, April 6, 2027.');
     }
     expect(text('2027-04-07')).toContain('elections in Kentucky and Pennsylvania on Tuesday, May 18, 2027');
   });
