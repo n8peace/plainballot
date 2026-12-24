@@ -72,6 +72,9 @@ describe('election watch', () => {
     expect(texts(await watch(page(TWO.slice(0, 1))))).toContain('gone from the page (canceled or reworded?): Apr 6, 2027');
     expect(texts(await watch(page([TWO[0], TWO[1].replace('April 6', 'April 20')])))).toBe('moved: moved to Apr 20, 2027 (was Apr 6, 2027): Special Election, Washington County');
     expect(texts(await watch(page([...TWO, 'The special election in Washington County will not be held.'])))).toContain('canceled or postponed');
+    const long = 'This election has been cancelled because only one candidate qualified for the office by the filing deadline set in state law, and that candidate is elected.';
+    expect(long.length).toBeGreaterThan(120);
+    expect(texts(await watch(page([...TWO, long])))).toContain('canceled or postponed');
     ok();
     expect(health(state, NOW)).toBeNull();
   });

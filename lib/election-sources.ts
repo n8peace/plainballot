@@ -130,8 +130,9 @@ export function htmlLines(html: string, table = false): string[] {
 
 export type Row = { label: string; date: string; cancel?: true };
 
-// "Cancelled" alone counts in a short line. In long text it is usually a law about cancelling.
-const CANCELS = /^(?=.{0,120}$).*\bcancell?ed\b|will not be held|no (special )?election will be|election (has been |is )?(postponed|rescheduled)/i;
+// "Cancelled" alone counts in a short line; "election has been cancelled" counts at any length.
+// Otherwise long text is usually a law about cancelling.
+const CANCELS = /^(?=.{0,120}$).*\bcancell?ed\b|will not be held|no (special )?election will be|elections? ((has|have) been |is |are |was |were )?(cancell?ed|postponed|rescheduled)/i;
 // Deadlines: dated lines that are not election days.
 const DEADLINES = /deadline|regist|qualif|fil(e|ing)\b|last day|first day|candidates may/i;
 // Banners, clocks, and notes. A line that starts with its date is read even with these words.
