@@ -249,13 +249,13 @@ describe('when do I vote next', () => {
       return new Response(`<p>${changed && law ? 'Amended.' : text}</p>`, { headers: { 'content-type': 'text/html' } });
     }));
     const primary = ELECTIONS_2027.find((x) => x.state === 'fl')!;
-    const registration = async () => (await problemsWith(primary, '2026-12-23')).filter((p) => p?.startsWith('registration'));
+    const registration = async () => (await problemsWith(primary, async () => null, '2026-12-23')).problems.filter((p) => p?.startsWith('registration'));
     for (const law of PARTY_LAWS) expect(await checkTerm({ sourceUrl: law.url, snippet: law.snippet })).toBeNull();
     expect(await registration()).toEqual([]);
     changed = true;
     vi.resetModules();
     const fresh = await import('../scripts/check-2027');
-    expect((await fresh.problemsWith(primary, '2026-12-23')).join()).toContain('registration "Florida law, section 97.055": snippet not found');
+    expect((await fresh.problemsWith(primary, async () => null, '2026-12-23')).problems.join()).toContain('registration "Florida law, section 97.055": snippet not found');
     const terms = await import('../scripts/check-terms');
     for (const law of PARTY_LAWS) expect(await terms.checkTerm({ sourceUrl: law.url, snippet: law.snippet })).toContain('not found');
     vi.unstubAllGlobals();

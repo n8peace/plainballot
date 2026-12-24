@@ -448,6 +448,7 @@ export function faq2027(today = todayEastern(), list2027 = ELECTIONS_2027) {
   const parts = [
     wide.length ? `On official election calendars, ${list(names)} have an upcoming election in 2027 that covers the whole state or district. ${lines(wide)}` : 'No statewide or districtwide elections on this list remain in 2027.',
     special.length ? `These special elections cover only some districts. ${lines(special)}` : '',
+    [...wide, ...special].some((s) => s.elections.some((e) => /primary/i.test(e.name))) ? 'Who can vote in a primary depends on state rules.' : '',
     wide.length || special.length
       ? 'This is not every 2027 election: more special elections or ballot measures may be added, and many cities and counties vote in 2027 too.'
       : 'Special and local elections may still be added.',

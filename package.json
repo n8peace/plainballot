@@ -16,6 +16,7 @@
     "check:elections": "node --import tsx scripts/check-next-elections.ts",
     "check:terms": "node --import tsx scripts/check-terms.ts",
     "check:2027": "node --import tsx scripts/check-2027.ts",
+    "watch:elections": "node --import tsx scripts/watch-elections.ts",
     "indexnow": "node --import tsx scripts/indexnow.ts",
     "pmf": "node --import tsx scripts/pmf.ts",
     "daily": "node --import tsx scripts/daily-number.ts"
