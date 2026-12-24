@@ -5,6 +5,7 @@ import { LouieCard } from '@/components/LouieCard';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { longDate } from '@/lib/ballot/state-races';
 import { PAGE_NEXT_BALLOT, changed2027, count2027, electionTitle, states2027, wideStates } from '@/lib/elections-2027';
+import { localContestOnlyLine } from '@/lib/local-contest-only';
 import { lastChanged, newest } from '@/lib/page-dates';
 import { pageMetadata } from '@/lib/seo';
 import { electionDay, sourceHost } from '@/lib/next-election';
@@ -57,7 +58,7 @@ export default function NextBallot() {
               {s.elections.map((e) => (
                 <li key={`${e.date} ${e.area ?? ''}`}>
                   <span>{electionTitle(e)}, {electionDay(e.date)}</span>
-                  <span className="pp-state-choices">{e.area && `${electionArea(e)} · `}Official source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a><ElectionSources e={e} /><ElectionPageLink e={e} /></span>
+                  <span className="pp-state-choices">{e.area && `${electionArea(e)} · `}{localContestOnlyLine(e) && <>{localContestOnlyLine(e)} · </>}Official source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a><ElectionSources e={e} /><ElectionPageLink e={e} /></span>
                 </li>
               ))}
             </ul>

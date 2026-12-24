@@ -10,6 +10,7 @@ import { STATE_OFFICES } from '@/lib/answers';
 import { longDate } from '@/lib/ballot/state-races';
 import { electionPage, electionPages, pageChanged, pageDescription, pageTitle } from '@/lib/election-pages';
 import { PAGE_2027, anchor2027, electionPlace, electionTitle, isPrimary, mayNotBeHeld, officesLabel } from '@/lib/elections-2027';
+import { localContestOnlyLine } from '@/lib/local-contest-only';
 import { partyNote } from '@/lib/next-vote';
 import { electionDay, electionIsOver, scope, sourceHost, todayEastern } from '@/lib/next-election';
 import { lastChanged, newest } from '@/lib/page-dates';
@@ -90,6 +91,7 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
                 <span><time dateTime={e.date}>{electionDay(e.date)}</time></span>
                 <span className="pp-state-choices">
                   {e.offices.length ? `On the ballot: ${e.offices.join(', ')} · ` : e.area ? '' : /runoff/i.test(e.name) ? 'Only races that need a runoff · ' : 'The source does not list the offices · '}
+                  {localContestOnlyLine(e) && <>{localContestOnlyLine(e)}{' · '}</>}
                   Official source: <a href={e.sourceUrl}>{e.sourceLabel ?? sourceHost(e.sourceUrl)}</a>
                   {e.officesSourceUrl && e.officesSourceUrl !== e.sourceUrl && <>, <a href={e.officesSourceUrl}>{officesLabel(e)}</a></>}
                   <ElectionSources e={e} />

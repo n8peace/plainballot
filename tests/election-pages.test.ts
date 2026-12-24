@@ -7,7 +7,7 @@ import NextBallot from '../app/next-ballot/page';
 import sitemap from '../app/sitemap';
 import { electionPage, electionPages, pageChanged, pageDescription, pagePath, pageSlug, pageTitle } from '../lib/election-pages';
 import { countdown } from '../lib/countdown';
-import { ELECTIONS_2027 } from '../lib/elections-2027';
+import { ELECTIONS_2027, electionTitle } from '../lib/elections-2027';
 import { electionDay } from '../lib/next-election';
 import { SITE_URL } from '../lib/share';
 
@@ -17,6 +17,7 @@ afterEach(() => vi.useRealTimers());
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) }) as never;
 const html = async (slug: string) => renderToStaticMarkup(await ElectionPage(params(slug))).replace(/&#x27;/g, '’').replace(/&amp;/g, '&');
 const on = (day: string) => vi.useFakeTimers({ now: new Date(`${day}T17:00:00Z`), toFake: ['Date'] });
+const LOCAL_CONTEST_LINE = 'Only where your area has a contest';
 
 describe('2027 election pages', () => {
   const pages = electionPages();
@@ -32,6 +33,26 @@ describe('2027 election pages', () => {
     }
     const urls = (await sitemap()).map((x) => x.url);
     for (const p of pages) expect(urls.filter((u) => u === p.url), p.slug).toHaveLength(1);
+  });
+
+  it('labels only local-contest-only entries in every rendered election list', async () => {
+    on('2026-12-23');
+    const local = ELECTIONS_2027.filter((e) => e.localContestOnly);
+    for (const List of [Elections2027, NextBallot]) {
+      const out = renderToStaticMarkup(createElement(List));
+      const rows = [...out.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((match) => match[1]);
+      expect(rows.filter((row) => row.includes(LOCAL_CONTEST_LINE))).toHaveLength(local.length);
+      for (const e of local) {
+        const row = rows.find((text) => text.includes(electionTitle(e)) && text.includes(electionDay(e.date)));
+        expect(row, `${List.name}: ${e.state} ${e.date}`).toContain(LOCAL_CONTEST_LINE);
+      }
+    }
+
+    for (const p of pages) {
+      const out = await html(p.slug);
+      const count = p.elections.filter((e) => e.localContestOnly).length;
+      expect(out.match(new RegExp(LOCAL_CONTEST_LINE, 'g')) ?? [], p.slug).toHaveLength(count);
+    }
   });
 
   it('keeps these addresses, whatever the dates', () => {
@@ -98,6 +119,7 @@ describe('2027 election pages', () => {
     expect(denver).not.toMatch(/special election|statewide/i);
     const wisconsin = await html('wisconsin-local-election-day');
     expect(wisconsin).toContain('only where an area has a contest that day');
+    expect(wisconsin).toContain(LOCAL_CONTEST_LINE);
     expect(wisconsin).not.toMatch(/statewide/i);
     const virginia = await html('virginia-special-election');
     expect(virginia).toContain('Town Council Special Election, Purcellville');

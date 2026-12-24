@@ -631,10 +631,10 @@ export function comingUp(today = todayEastern(), list2027 = ELECTIONS_2027): { d
   const places = [...new Set(that.map((e) => e.state))].sort((a, b) => STATES[a].localeCompare(STATES[b])).map((code) => {
     const own = that.filter((e) => e.state === code);
     const oneNamedArea = own.length === 1 && own[0].area && own[0].areaKind ? `${electionPlace(own[0])} in ${name(code)}` : null;
-    return `${oneNamedArea ?? `${own.every((e) => e.area) ? 'parts of ' : ''}${name(code)}`}${own.every(mayNotBeHeld) ? ' (if needed)' : ''}`;
+    const contestLine = own.every((e) => e.localContestOnly) ? ' (only where an area has a contest)' : '';
+    return `${oneNamedArea ?? `${own.every((e) => e.area) ? 'parts of ' : ''}${name(code)}`}${own.every(mayNotBeHeld) ? ' (if needed)' : ''}${contestLine}`;
   });
-  const where = that.every((e) => e.localContestOnly || e.area) ? ', only where an area has a contest that day,' : '';
-  return { date, text: `elections in ${list(places)}${where} on ${electionDay(date)}` };
+  return { date, text: `elections in ${list(places)} on ${electionDay(date)}` };
 }
 
 /** "6 states and the District of Columbia", "1 state" */
