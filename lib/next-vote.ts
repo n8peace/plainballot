@@ -10,17 +10,27 @@ import type { NextVote, UpcomingElection } from './types';
 
 type District = { key: string; label: string };
 
-/** The state legislative chamber a key belongs to. D.C.'s wards are its "upper chamber" to the
- *  Census (checked Dec 23, 2026: a Ward 4 address gives NAME "Ward 4", BASENAME "4"). */
-const chamber = (key: string) => key.match(/\/(sld[ul])-\d/)?.[1];
+/** A numbered district layer that can safely rule another numbered district out. A custom district
+ *  key stays uncertain, as it did before place matching was added. */
+const numberedLayer = (key: string) => key.match(/\/(sld[ul])-\d+$/)?.[1];
 
-/** 'yes' when the voter's district is in the election, 'no' when every chamber it uses was found
+/** 'yes' when the voter's district is in the election, 'no' when every address layer it uses was found
  *  and none matched, and 'maybe' when we could not tell. */
 function reach(e: Election2027, districts: District[]): { match: 'yes' | 'maybe' | 'no'; own: District[] } {
   const own = districts.filter((d) => e.districts?.includes(d.key));
   if (own.length) return { match: 'yes', own };
-  const found = new Set(districts.map((d) => chamber(d.key)));
-  const ruledOut = !!e.districts?.length && e.districts.every((key) => found.has(chamber(key)));
+  if (e.areaKind === 'city' || e.areaKind === 'town') {
+    if (districts.some((d) => /\/place-/.test(d.key))) return { match: 'no', own };
+    const counties = districts.filter((d) => /\/county-/.test(d.key));
+    if (counties.length && !counties.some((d) => e.containingCounties?.includes(d.key))) return { match: 'no', own };
+    return { match: 'maybe', own };
+  }
+  if (e.areaKind === 'county') {
+    return { match: districts.some((d) => /\/county-/.test(d.key)) ? 'no' : 'maybe', own };
+  }
+  const needed = new Set(e.districts?.map(numberedLayer).filter(Boolean));
+  const found = new Set(districts.map((d) => numberedLayer(d.key)).filter(Boolean));
+  const ruledOut = !!needed.size && [...needed].every((key) => found.has(key));
   return { match: ruledOut ? 'no' : 'maybe', own };
 }
 
@@ -43,39 +53,54 @@ export function nextVote(
   if (!state) return { status: 'unknown-place', elections: [], officeUrl };
 
   const elections: UpcomingElection[] = [];
-  const add = (e: Pick<UpcomingElection, 'date' | 'name' | 'ifNeeded' | 'match' | 'why' | 'districtsOnly' | 'party' | 'registerBy' | 'offices' | 'sources' | 'page'>) =>
+  const add = (e: Pick<UpcomingElection, 'date' | 'name' | 'place' | 'ifNeeded' | 'match' | 'why' | 'districtsOnly' | 'contestOnly' | 'officialOfficeUrl' | 'officialOfficeText' | 'party' | 'nonpartisan' | 'registerBy' | 'offices' | 'sources' | 'page'>) =>
     elections.push({ ...e, state, stateName: STATES[state], daysLeft: daysBetween(today, e.date) });
 
   for (const e of list) {
     if (e.state !== state || electionIsOver(e.date, today)) continue;
-    const { match, own } = e.area ? reach(e, districts) : { match: 'yes' as const, own: [] };
+    // A matching city card is the useful version of a conditional state local-election day on the
+    // same date. Do not show both to that voter.
+    if (e.localContestOnly && list.some((other) => other !== e && other.state === state && other.date === e.date && !!other.area && reach(other, districts).match === 'yes')) continue;
+    const reached = e.area ? reach(e, districts) : { match: 'yes' as const, own: [] };
+    const match = e.localContestOnly || (e.unresolvedArea && reached.match === 'yes') ? 'maybe' as const : reached.match;
+    const { own } = reached;
     if (match === 'no') continue;
-    const where = e.area && `${e.area}${e.areaDetail ? ` (${e.areaDetail})` : ''}`;
+    const where = e.area && `${e.area}${e.unresolvedArea ? `, ${e.unresolvedArea}` : ''}${e.areaDetail ? ` (${e.areaDetail})` : ''}`;
     // Special elections have one official document per district: show the voter's own.
     const confirm = (e.confirm ?? []).filter((_, i) => !own.length || e.confirm!.length !== e.districts!.length || own.some((d) => d.key === e.districts![i]));
     add({
       date: e.date,
       name: e.name,
+      place: e.area ? `${e.area}${e.unresolvedArea ? `, ${e.unresolvedArea}` : ''}` : null,
       ifNeeded: mayNotBeHeld(e),
       match,
-      districtsOnly: !!e.area,
-      party: isPrimary(e) ? partyNote(e.partyRule) : null,
+      districtsOnly: !!e.area && (!e.areaKind || e.areaKind === 'district' || !!e.unresolvedArea),
+      contestOnly: !!e.localContestOnly,
+      officialOfficeUrl: e.officialOfficeUrl ?? null,
+      officialOfficeText: e.officialOfficeText ?? null,
+      party: isPrimary(e) && !e.nonpartisan ? partyNote(e.partyRule) : null,
+      nonpartisan: e.nonpartisan ? { text: 'This primary is nonpartisan under Wisconsin law.', url: e.nonpartisan.url } : null,
       registerBy: e.registerBy
         ? {
             date: e.registerBy.date,
             passed: e.registerBy.date < today,
             sources: e.registerBy.confirm.map(({ url, label }) => ({ url, label })),
             partyChange: e.registerBy.partyChange ? { text: e.registerBy.partyChange.text, url: e.registerBy.partyChange.url } : null,
+            laterRegistration: e.registerBy.laterRegistration ? { text: e.registerBy.laterRegistration.text, url: e.registerBy.laterRegistration.url } : null,
           }
         : null,
-      why: !e.area
+      why: e.localContestOnly
+        ? 'You have something to vote on only if your area has a contest that day.'
+        : e.unresolvedArea && own.length
+          ? `Your address is in ${own.map((d) => d.label).join(' and ')}. You have something to vote on only if you live in the ${e.unresolvedArea}.`
+        : !e.area
         ? `Your address is in ${place(state)}, and this election is ${state === 'dc' ? 'districtwide' : 'statewide'}.`
         : match === 'yes'
           ? `Your address is in ${own.map((d) => d.label).join(' and ')}.`
           : `This election is only in ${where}. We could not tell which district your address is in, so it might apply to you.`,
       offices: e.offices,
       sources: [
-        { url: e.sourceUrl, label: sourceHost(e.sourceUrl) },
+        { url: e.sourceUrl, label: e.sourceLabel ?? sourceHost(e.sourceUrl) },
         ...confirm.map((c) => ({ url: c.url, label: `${e.confirmBy}: ${c.label}` })),
       ],
       page: pagePath(e),
@@ -84,14 +109,19 @@ export function nextVote(
 
   const next = NEXT_ELECTIONS[state];
   // A date already listed above for the whole state is the same election.
-  if (next && !electionIsOver(next.date, today) && !list.some((e) => e.state === state && !e.area && e.date === next.date)) {
+  if (next && !electionIsOver(next.date, today) && !list.some((e) => e.state === state && !e.area && !e.localContestOnly && e.date === next.date)) {
     add({
       date: next.date,
       name: next.name,
+      place: null,
       ifNeeded: mayNotBeHeld(next),
       match: 'yes',
       districtsOnly: false,
+      contestOnly: false,
+      officialOfficeUrl: null,
+      officialOfficeText: null,
       party: isPrimary(next) ? partyNote() : null,
+      nonpartisan: null,
       registerBy: null,
       why: `Your address is in ${place(state)}, and this election is ${state === 'dc' ? 'districtwide' : 'statewide'}.`,
       offices: [],

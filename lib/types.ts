@@ -86,6 +86,8 @@ export interface UpcomingElection {
   stateName: string;
   date: string; // YYYY-MM-DD
   name: string;
+  /** The city, town, county, or district named by a local election. */
+  place: string | null;
   /** Held only if an earlier round leaves the race open. */
   ifNeeded: boolean;
   /** Days from today, in Eastern time. 0 is election day. */
@@ -95,16 +97,25 @@ export interface UpcomingElection {
   why: string;
   /** True when only some districts vote in it. */
   districtsOnly: boolean;
+  /** True when the date is used across the state, but only areas with a contest vote that day. */
+  contestOnly: boolean;
+  /** The official office page for a conditional local election day. */
+  officialOfficeUrl: string | null;
+  /** Specific link words for that office, or null for the standard wording. */
+  officialOfficeText: string | null;
   /** Set for a party primary. `rule` is the state's own rule in pieces, each with the law behind it
    *  where it has one; empty where we have not confirmed one. */
   party: { note: string; rule: { text: string; url: string | null }[] } | null;
-  /** The last day to register, where two official documents give it. Null is not "no deadline". */
+  /** Present only when an official law calls this primary nonpartisan. */
+  nonpartisan: { text: string; url: string } | null;
+  /** The last day to register, with two official documents for each registration deadline. Null is not "no deadline". */
   registerBy: {
     date: string;
     passed: boolean;
     sources: { url: string; label: string }[];
     /** What a party change after that day means, with the law. */
     partyChange: { text: string; url: string } | null;
+    laterRegistration: { text: string; url: string } | null;
   } | null;
   offices: string[];
   sources: { url: string; label: string }[];

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ELECTIONS_2027, PAGE_NEXT_BALLOT, states2027 } from '../lib/elections-2027';
 import { refTag } from '../lib/ref';
+import { LLMS_TXT } from '../lib/llms';
 
 const page = readFileSync('app/next-ballot/page.tsx', 'utf8');
 const sitemap = readFileSync('app/sitemap.ts', 'utf8');
@@ -23,7 +24,7 @@ describe('next ballot page', () => {
     expect(page).toContain('href={e.sourceUrl}');
     for (const election of ELECTIONS_2027) {
       const host = new URL(election.sourceUrl).hostname;
-      expect(host === 'dcboe.org' || host.endsWith('.gov'), election.sourceUrl).toBe(true);
+      expect(host === 'dcboe.org' || host === 'www.denvergov.org' || host.endsWith('.gov'), election.sourceUrl).toBe(true);
     }
   });
 
@@ -49,5 +50,10 @@ describe('next ballot page', () => {
     expect(page.match(/<Link href=/g)).toHaveLength(2);
     expect(page.match(/<Link href=\{ballotLookup\}/g)).toHaveLength(2);
     expect(refTag('?ct=pb-next-ballot')).toBe('pb-next-ballot');
+  });
+
+  it('tells agents that the election pages include local elections', () => {
+    expect(LLMS_TXT).toContain('upcoming statewide and local 2027 elections');
+    expect(LLMS_TXT).toContain('named city, town, county, and district elections');
   });
 });

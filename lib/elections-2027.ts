@@ -1,6 +1,6 @@
-// Elections in 2027 from official government pages: statewide ones (districtwide for D.C.), and
-// special elections for only some districts, which always carry an area and are never called
-// statewide or counted as a state. A new entry needs two official documents (see confirm below).
+// Elections in 2027 from official government pages: statewide ones (districtwide for D.C.), local
+// election days that apply only where an area has a contest, and elections in named areas. A new
+// entry needs two official documents that independently establish the date (see confirm below).
 // An order that calls an election never counts alone: a later order can move the date.
 // Same rules as lib/next-election.ts: a date is listed only when an official page prints it, the
 // snippet is that page's exact words, and npm run check:2027 rechecks them every Monday. Offices
@@ -17,8 +17,12 @@ export type Confirmation = {
   label: string;
   /** Exact words from the document, including the date (or, for a law, the rule that sets it). */
   snippet: string;
+  /** Additional exact pieces needed when a law or calendar cell is split by the document layout. */
+  moreSnippets?: string[];
   /** As on Election2027: the year, when the document prints it only as a heading. */
   yearHeading?: string;
+  /** A calendar-grid cell whose month and year are printed in its heading, not in the cell. */
+  monthHeading?: string;
   /** The document is a law that sets the day by rule, so the snippet has no calendar date. */
   law?: true;
   /** For a scan with no readable text: the snippet was read once from the image, on `checked`, and
@@ -34,17 +38,41 @@ export type RulePart = { text: string; url: string | null };
 
 export type Election2027 = {
   state: string;
-  /** For a special election held in only part of the state: where, in plain words. */
+  /** For an election held in only part of the state: where, in plain words. */
   area?: string;
+  /** What the named area is. Never infer this from the election name. */
+  areaKind?: 'city' | 'town' | 'county' | 'district';
   /** Counties or parishes, shown after the area where there is room. */
   areaDetail?: string;
   /** The same area as lib/address/census.ts district keys. In the order of `confirm` when there is
    *  one document per district. */
   districts?: string[];
+  /** County keys containing a city or town. A known different county rules the place out when the
+   *  address lookup returns no place; a containing county alone is still not enough to say yes. */
+  containingCounties?: string[];
+  /** A smaller voting district that the address lookup does not return. A match to `districts`
+   *  remains uncertain and uses these words to say what the voter must live in. */
+  unresolvedArea?: string;
+  /** The date is used across the state, but a voter has something to vote on only where an area
+   *  has a contest that day. This is not a statewide election. */
+  localContestOnly?: true;
+  /** The official office page voters should check for a local contest, not a calendar download. */
+  officialOfficeUrl?: string;
+  /** More specific link words when the kind of local office matters. */
+  officialOfficeText?: string;
+  /** A primary described as nonpartisan by the linked law. Suppresses the generic party note. */
+  nonpartisan?: LawFact;
   /** The state's party rule, only where we have read the law. */
   partyRule?: RulePart[];
-  /** The last day to register, with two official documents. Shown through that day, then dropped. */
-  registerBy?: { date: string; confirm: Confirmation[]; checked: string; partyChange?: LawFact & { text: string } };
+  /** The last day to register, always with two official documents. Shown through that day, then
+   *  dropped. Later registration is mentioned only when its own official document says so. */
+  registerBy?: {
+    date: string;
+    confirm: Confirmation[];
+    checked: string;
+    partyChange?: LawFact & { text: string };
+    laterRegistration?: LawFact & { text: string };
+  };
   /** The election is held only if an earlier round leaves the race open. The words that say so are
    *  in a confirm snippet, or on the page below. */
   ifNeeded?: true;
@@ -55,6 +83,10 @@ export type Election2027 = {
   /** The election's name as the official page gives it. */
   name: string;
   sourceUrl: string;
+  /** The government office behind the source, when its hostname does not say that clearly. */
+  sourceLabel?: string;
+  /** The source is a law that sets the day by rule, so its snippet has no calendar date. */
+  sourceLaw?: true;
   /** Exact words from the source, including the date. */
   snippet: string;
   /** More exact words that must be on the source page, such as each other district's own dates. */
@@ -74,6 +106,8 @@ export type Election2027 = {
   confirm?: Confirmation[];
   /** What the confirming documents are, shown before their links. */
   confirmBy?: string;
+  /** When both documents come from the office that administers its own election. */
+  sameOffice?: string;
   /** YYYY-MM-DD, the day the snippets were last matched. */
   checked: string;
   /** YYYY-MM-DD, the day this entry went up or last changed. Bump it on any change. */
@@ -127,9 +161,31 @@ const MS_OFFICES_SNIPPETS = ['Elected Offices for 2027'];
 const LA_ETHICS_URL = 'https://www.ethics.la.gov/Pub/CampFinan/Sched/20271009.pdf';
 const PA_URL = 'https://www.pa.gov/content/dam/copapwp-pagov/en/dos/programs/voting-and-elections/running-for-office/2027/2027-election-calendar.pdf';
 const VA_URL = 'https://www.elections.virginia.gov/media/boardpapers/calendar/Five_year_election_day_calendar-2026_2030.pdf';
+const VA_UPCOMING = 'https://www.elections.virginia.gov/casting-a-ballot/calendars-schedules/upcoming-elections.html';
+const VA_REGISTRATION_LAW: Confirmation = {
+  url: 'https://law.lis.virginia.gov/vacode/title24.2/chapter4/section24.2-416/',
+  label: 'Code of Virginia 24.2-416', law: true,
+  snippet: 'during the 10 days before any other special election',
+};
+const WI_URL = 'https://elections.wi.gov/sites/default/files/documents/2027%20Wisconsin%20Elections%20Calendar%20Portrait.pdf';
+const WI_LAW = 'https://docs.legis.wisconsin.gov/statutes/statutes/5/i/02';
+const WI_NONPARTISAN: LawFact = {
+  url: WI_LAW, label: 'Wisconsin law, section 5.02(22)', checked: '2026-12-24',
+  snippet: '“Spring primary” means the nonpartisan primary held on the 3rd Tuesday in February to nominate nonpartisan candidates to be voted for at the spring election.',
+};
+const DENVER_PACKET = 'https://www.denvergov.org/files/assets/public/v/3/clerk-and-recorder/documents/operations-division/compliance/2025/candidate_information_packet-revised_121525.pdf';
+const DENVER_UPCOMING = 'https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Denver-Clerk-and-Recorder/Elections-Division/Upcoming-Elections';
+const IL_DATES_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K2A-1.1.htm';
+const CHICAGO_CITY = 'https://ccpsa.chicago.gov/2027dcelection/';
+const CHICAGO_RUNOFF_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/006500200K21-5.htm';
+const MO_CALENDAR = 'https://www.sos.mo.gov/elections/calendar/2027cal';
+const MO_DATE_LAW = 'https://revisor.mo.gov/main/OneSection.aspx?section=115.121';
+const MO_REGISTRATION_LAW = 'https://revisor.mo.gov/main/OneSection.aspx?section=115.135';
+const MO_OFFICE = 'https://www.sos.mo.gov/elections';
 const ON = { checked: '2026-11-17', since: '2026-11-17' };
 
 const NEW = { checked: '2026-12-23', since: '2026-12-23' };
+const SPRING = { checked: '2026-12-24', since: '2026-12-24' };
 
 // Florida. Each snippet runs from the district's heading to its election day, so a moved date, or an
 // "UPDATE" line saying a race will not be held (the state adds one there), fails the weekly check.
@@ -196,6 +252,32 @@ export const ELECTIONS_2027: Election2027[] = [
     ...NEW,
   },
   {
+    state: 'wi', date: '2027-02-16', name: 'Spring Primary', localContestOnly: true, ifNeeded: true,
+    officialOfficeUrl: 'https://elections.wi.gov/', nonpartisan: WI_NONPARTISAN, sourceUrl: WI_URL,
+    snippet: 'Spring Primary (if necessary): Tuesday, February 16, 2027',
+    confirm: [{
+      url: WI_NONPARTISAN.url, label: WI_NONPARTISAN.label, law: true,
+      snippet: WI_NONPARTISAN.snippet,
+    }],
+    confirmBy: 'State law',
+    offices: [],
+    ...SPRING,
+  },
+  {
+    state: 'il', date: '2027-02-23', name: 'District Council Election',
+    area: 'Chicago', areaKind: 'city', districts: ['il/place-chicago'], containingCounties: ['il/county-cook', 'il/county-dupage'],
+    sourceUrl: CHICAGO_CITY, sourceLabel: 'City of Chicago',
+    snippet: 'February 23, 2027 Election Day',
+    offices: ['District Councilors', 'Mayor', 'City Council'], officesSourceUrl: CHICAGO_CITY,
+    officesSnippets: ['February 23, 2027 Election Day', 'District Councilors serve four-year terms and are elected by voters in their police district on the same ballot as candidates for Mayor and City Council.'],
+    confirm: [{
+      url: IL_DATES_LAW, label: 'Illinois law, 10 ILCS 5/2A-1.1', law: true,
+      snippet: 'an election to be known as the consolidated primary election shall be held on the last Tuesday in February.',
+    }],
+    confirmBy: 'State law',
+    ...SPRING,
+  },
+  {
     state: 'la', date: '2027-03-13', name: 'Special Legislative General Election', ...LA_AREA,
     sourceUrl: LA_URL,
     snippet: `March 13, 2027 - Special Legislative General Election* * The Special Legislative General is for State Representative ${LA_DISTRICTS}`,
@@ -206,12 +288,128 @@ export const ELECTIONS_2027: Election2027[] = [
     ...NEW,
   },
   {
+    state: 'va', date: '2027-03-09', name: 'Town Council Special Election',
+    area: 'Purcellville', areaKind: 'town', districts: ['va/place-purcellville'], containingCounties: ['va/county-loudoun'],
+    registerBy: {
+      date: '2027-02-26', checked: '2026-12-24',
+      confirm: [
+        { url: VA_UPCOMING, label: 'Virginia Department of Elections', snippet: 'Register to Vote/Update Registration: 2/26/2027' },
+        VA_REGISTRATION_LAW,
+      ],
+    },
+    sourceUrl: VA_UPCOMING,
+    snippet: 'March 9, 2027 - Special Election Loudoun County - Member, Town Council, Town of Purcellville',
+    offices: ['Member, Town Council'], officesSourceUrl: VA_UPCOMING,
+    officesSnippets: ['Loudoun County - Member, Town Council, Town of Purcellville'],
+    confirm: [{
+      url: 'https://www.elections.virginia.gov/media/castyourballot/Writ-for-Special-Election-Purcellville.pdf',
+      label: 'Loudoun County Circuit Court writ', sha256: '89a8b56b199a3ca8d96f9361087e77e9902201456d5918412ca4f13e1e92f86e',
+      snippet: 'ORDERED, ADJUDGED AND DECREED, that a special election shall be held on March 9, 2027, to fill the vacancy on the Town Council for the Town of Purcellville, Virginia',
+    }],
+    confirmBy: 'Court order',
+    ...SPRING,
+  },
+  {
+    state: 'va', date: '2027-03-16', name: 'Special Election',
+    area: 'Spotsylvania County', areaKind: 'county', districts: ['va/county-spotsylvania'], unresolvedArea: 'Chancellor District',
+    registerBy: {
+      date: '2027-03-05', checked: '2026-12-24',
+      confirm: [{ url: VA_UPCOMING, label: 'Virginia Department of Elections', snippet: 'Register to Vote/Update Registration: 3/5/2027' }, VA_REGISTRATION_LAW],
+    },
+    sourceUrl: VA_UPCOMING,
+    snippet: 'March 16, 2027 - Special Election Spotsylvania County - Member, Board of Supervisors, Chancellor District',
+    offices: ['Member, Board of Supervisors, Chancellor District'], officesSourceUrl: VA_UPCOMING,
+    officesSnippets: ['Spotsylvania County - Member, Board of Supervisors, Chancellor District'],
+    confirm: [{
+      url: 'https://www.elections.virginia.gov/media/castyourballot/Writ-of-Specil-Election---Spotsyvlvania-Board-of-Supervisors.pdf',
+      label: 'Spotsylvania County Circuit Court writ', sha256: '75a9cdfc326518d72c7cfbce84970118215bb617b8353a12ed84146eaa8cb229',
+      snippet: 'this Court hereby issues a Writ of Election and directs the Spotsylvania County Electoral Board to conduct a special election to fill the unexpired term ending December 31, 2027, of the office of the Chancellor District representative to the Spotsylvania County Board of Supervisors, on Tuesday, March 16, 2027, at the polling places established for the Chancellor District.',
+    }],
+    confirmBy: 'Court order',
+    ...SPRING,
+  },
+  {
     state: 'fl', date: '2027-04-06', name: 'Special Election', ...FL_AREA, ifNeeded: true,
     registerBy: flRegisterBy('2027-03-08', 'Special Election – Key Dates: Deadline to register: March 8, 2027'),
     sourceUrl: FL_URL, snippet: flSpecial(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flSpecial),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],
     ...NEW,
+  },
+  {
+    // 10 ILCS 5/2A-1.1a moves this date only for a Passover conflict. Passover in 2027 begins the
+    // evening of April 21, so the first Tuesday in April remains April 6.
+    state: 'il', date: '2027-04-06', name: 'Mayoral Runoff', ifNeeded: true,
+    area: 'Chicago', areaKind: 'city', districts: ['il/place-chicago'], containingCounties: ['il/county-cook', 'il/county-dupage'],
+    sourceUrl: IL_DATES_LAW, sourceLabel: 'State law', sourceLaw: true,
+    snippet: 'In odd-numbered years, an election to be known as the consolidated election shall be held on the first Tuesday in April',
+    ifNeededUrl: CHICAGO_RUNOFF_LAW,
+    ifNeededSnippet: 'If no candidate receives a majority of the votes, a runoff election shall be held at the consolidated election,',
+    offices: ['Mayor'], officesSourceUrl: CHICAGO_RUNOFF_LAW,
+    officesSnippets: ['Mayor; Term of office'],
+    confirm: [{
+      url: CHICAGO_RUNOFF_LAW, label: 'Illinois law, 65 ILCS 20/21-5', law: true,
+      snippet: 'If no candidate receives a majority of the votes, a runoff election shall be held at the consolidated election,',
+    }],
+    confirmBy: 'State law',
+    ...SPRING,
+  },
+  {
+    state: 'mo', date: '2027-04-06', name: 'General Municipal Election Day', localContestOnly: true,
+    officialOfficeUrl: MO_OFFICE,
+    registerBy: {
+      date: '2027-03-10', checked: '2026-12-24',
+      confirm: [
+        { url: MO_CALENDAR, label: 'Missouri Secretary of State', snippet: 'April 6, 2027 General Municipal Election Day March 10, 2027' },
+        {
+          url: MO_REGISTRATION_LAW, label: 'Missouri law, section 115.135', law: true,
+          snippet: 'a person must be registered to vote in the state of Missouri no later than 5:00 p.m.',
+          moreSnippets: ['on the fourth Wednesday prior to the election, unless the voter is an interstate former resident, a new resident, or a covered voter'],
+        },
+      ],
+    },
+    sourceUrl: MO_CALENDAR,
+    snippet: 'April 6, 2027 General Municipal Election Day March 10, 2027',
+    confirm: [{
+      url: MO_DATE_LAW, label: 'Missouri law, section 115.121', law: true,
+      snippet: 'The election day for the election of political subdivision and special district officers shall be the first Tuesday after the first Monday in April each year, and shall be known as the general municipal election day.',
+    }],
+    confirmBy: 'State law', offices: [],
+    ...SPRING,
+  },
+  {
+    state: 'co', date: '2027-04-06', name: 'General Municipal Election',
+    area: 'Denver', areaKind: 'city', districts: ['co/place-denver'], containingCounties: ['co/county-denver'],
+    sourceUrl: DENVER_PACKET,
+    snippet: 'For the April 6, 2027 General Municipal Election',
+    offices: ['Mayor', 'Auditor', 'Clerk and Recorder', 'thirteen City Council members'],
+    officesSourceUrl: DENVER_PACKET,
+    officesSnippets: ['In 2027, a Municipal General Election will be held on April 6 for the purpose of electing the Mayor, Auditor, Clerk and Recorder, and thirteen City Council members'],
+    confirm: [{
+      url: DENVER_UPCOMING, label: 'upcoming elections page',
+      snippet: 'The Denver Elections Division will administer the 2027 Municipal Election Election on Tuesday, April 6, 2027.',
+    }],
+    confirmBy: 'Same office', sameOffice: 'Denver Elections Division',
+    ...SPRING,
+  },
+  {
+    state: 'va', date: '2027-04-06', name: 'Special Election',
+    area: 'Washington County', areaKind: 'county', districts: ['va/county-washington'],
+    registerBy: {
+      date: '2027-03-26', checked: '2026-12-24',
+      confirm: [{ url: VA_UPCOMING, label: 'Virginia Department of Elections', snippet: 'Register to Vote/Update Registration: 3/26/2027' }, VA_REGISTRATION_LAW],
+    },
+    sourceUrl: VA_UPCOMING,
+    snippet: 'April 6, 2027 - Special Election Washington County - Sales Tax Referendum',
+    offices: ['Sales Tax Referendum'], officesSourceUrl: VA_UPCOMING,
+    officesSnippets: ['Washington County - Sales Tax Referendum'],
+    confirm: [{
+      url: 'https://www.elections.virginia.gov/media/castyourballot/Washington-County-Writ-of-Special-Election.pdf',
+      label: 'Washington County Circuit Court order', sha256: '06da214d5b88f9b5c6ae1156a657681a5d3dfe3a8dc122891c49b48405d8e1c6',
+      snippet: 'A referendum shall be held in Washington County, Virginia, on April 6, 2027, on the question of whether Washington County may levy a local sales tax at a rate not to exceed one percent (1%) with all revenues to be used solely for capital projects for new school construction and major school renovation in Washington County.',
+    }],
+    confirmBy: 'Court order',
+    ...SPRING,
   },
   {
     state: 'dc', date: '2027-04-06', name: 'Special Election',
@@ -244,10 +442,10 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'wi', date: '2027-04-06', name: 'Spring Election',
-    sourceUrl: 'https://elections.wi.gov/sites/default/files/documents/2027%20Wisconsin%20Elections%20Calendar%20Portrait.pdf',
+    sourceUrl: WI_URL,
     snippet: 'Spring Election, Tuesday, April 6, 2027',
     confirm: [{
-      url: 'https://docs.legis.wisconsin.gov/statutes/statutes/5/i/02', label: 'docs.legis.wisconsin.gov', law: true,
+      url: WI_LAW, label: 'docs.legis.wisconsin.gov', law: true,
       snippet: '“Spring election” means the election held on the first Tuesday in April',
     }],
     confirmBy: 'State law',
@@ -408,9 +606,14 @@ export function electionTitle(e: Election2027): string {
   return `${e.name}${mayNotBeHeld(e) ? ' (if needed)' : ''}`;
 }
 
+/** The complete place name shown anywhere an area's scope is named. */
+export function electionPlace(e: Pick<Election2027, 'area' | 'unresolvedArea'>): string {
+  return `${e.area ?? ''}${e.unresolvedArea ? `, ${e.unresolvedArea}` : ''}`;
+}
+
 /** The codes of states whose upcoming elections include one for the whole state or district. */
 export function wideStates(states: { code: string; elections: Election2027[] }[]): string[] {
-  return states.filter((s) => s.elections.some((e) => !e.area)).map((s) => s.code);
+  return states.filter((s) => s.elections.some((e) => !e.area && !e.localContestOnly)).map((s) => s.code);
 }
 
 /** The soonest day on any calendar we list, and every place voting that day. Null when none is left. */
@@ -422,14 +625,16 @@ export function comingUp(today = todayEastern(), list2027 = ELECTIONS_2027): { d
   const that = all.filter((e) => e.date === date);
   if (that.length === 1) {
     const [e] = that;
-    const where = e.area ? `, only in ${e.area}` : '';
+    const where = e.area ? `, only in ${electionPlace(e)}` : e.localContestOnly ? ', only where an area has a contest that day' : '';
     return { date, text: `${STATES[e.state]} ${electionTitle(e as Election2027)} on ${electionDay(date)}${where}` };
   }
   const places = [...new Set(that.map((e) => e.state))].sort((a, b) => STATES[a].localeCompare(STATES[b])).map((code) => {
     const own = that.filter((e) => e.state === code);
-    return `${own.every((e) => e.area) ? 'parts of ' : ''}${name(code)}${own.every(mayNotBeHeld) ? ' (if needed)' : ''}`;
+    const oneNamedArea = own.length === 1 && own[0].area && own[0].areaKind ? `${electionPlace(own[0])} in ${name(code)}` : null;
+    return `${oneNamedArea ?? `${own.every((e) => e.area) ? 'parts of ' : ''}${name(code)}`}${own.every(mayNotBeHeld) ? ' (if needed)' : ''}`;
   });
-  return { date, text: `elections in ${list(places)} on ${electionDay(date)}` };
+  const where = that.every((e) => e.localContestOnly || e.area) ? ', only where an area has a contest that day,' : '';
+  return { date, text: `elections in ${list(places)}${where} on ${electionDay(date)}` };
 }
 
 /** "6 states and the District of Columbia", "1 state" */
@@ -439,17 +644,19 @@ export function count2027(codes: string[]): string {
 }
 
 export function faq2027(today = todayEastern(), list2027 = ELECTIONS_2027) {
-  const wide = states2027(list2027.filter((e) => !e.area), today);
-  const special = states2027(list2027.filter((e) => e.area), today);
+  const wide = states2027(list2027.filter((e) => !e.area && !e.localContestOnly), today);
+  const localDays = states2027(list2027.filter((e) => e.localContestOnly), today);
+  const limited = states2027(list2027.filter((e) => e.area), today);
   const names = wide.map((s) => name(s.code));
   const lines = (states: typeof wide) => states
-    .map((s) => `${STATES[s.code]}: ${s.elections.map((e) => `${electionTitle(e)}${e.area ? `, only in ${e.area}` : ''}, ${electionDay(e.date)}`).join('; ')}.`)
+    .map((s) => `${STATES[s.code]}: ${s.elections.map((e) => `${electionTitle(e)}${e.area ? `, only in ${electionPlace(e)}` : ''}, ${electionDay(e.date)}`).join('; ')}.`)
     .join(' ');
   const parts = [
     wide.length ? `On official election calendars, ${list(names)} have an upcoming election in 2027 that covers the whole state or district. ${lines(wide)}` : 'No statewide or districtwide elections on this list remain in 2027.',
-    special.length ? `These special elections cover only some districts. ${lines(special)}` : '',
-    [...wide, ...special].some((s) => s.elections.some((e) => /primary/i.test(e.name))) ? 'Who can vote in a primary depends on state rules.' : '',
-    wide.length || special.length
+    localDays.length ? `These election dates are used across a state only where an area has a contest that day. ${lines(localDays)}` : '',
+    limited.length ? `These city, town, county, or district elections apply only in the area named. ${lines(limited)}` : '',
+    [...wide, ...localDays, ...limited].some((s) => s.elections.some((e) => isPrimary(e) && !e.nonpartisan)) ? 'Who can vote in a primary depends on state rules.' : '',
+    wide.length || localDays.length || limited.length
       ? 'This is not every 2027 election: more special elections or ballot measures may be added, and many cities and counties vote in 2027 too.'
       : 'Special and local elections may still be added.',
   ];

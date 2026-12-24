@@ -13,7 +13,7 @@ import { STATES } from '@/lib/states';
 import '../paper.css';
 
 const title = "What's on my next ballot? · Plain Ballot";
-const description = 'Your next ballot: upcoming statewide, D.C., and special elections already set for 2027, listed by state with dates, names, and official sources.';
+const description = 'Your next ballot: upcoming statewide and local 2027 election dates, listed by state with names and official sources.';
 const ballotLookup = '/?ct=pb-next-ballot';
 
 export const metadata: Metadata = pageMetadata({ title, description, path: '/next-ballot' });
@@ -47,7 +47,7 @@ export default function NextBallot() {
           <p className="pp-meta">Next ballot · Updated <time dateTime={updated}>{longDate(updated)}</time></p>
           <h1 className="pp-headline sm">What&apos;s on my next ballot?</h1>
           <p className="pp-deck sm">
-            This page lists upcoming statewide and D.C. elections already set for 2027, and some special elections for only some districts. Each date and election name comes from an official government page, linked beside it. {count2027(wideStates(states))} have an election for the whole state or district.
+            This page lists upcoming statewide and D.C. elections already set for 2027, plus local election days and elections for a named city, town, county, or district. Each date and election name comes from an official government page, linked beside it. {count2027(wideStates(states))} have an election for the whole state or district.
           </p>
         </div>
         {states.map((s) => (

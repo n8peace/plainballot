@@ -9,7 +9,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { STATE_OFFICES } from '@/lib/answers';
 import { longDate } from '@/lib/ballot/state-races';
 import { electionPage, electionPages, pageChanged, pageDescription, pageTitle } from '@/lib/election-pages';
-import { PAGE_2027, anchor2027, electionTitle, isPrimary, mayNotBeHeld, officesLabel } from '@/lib/elections-2027';
+import { PAGE_2027, anchor2027, electionPlace, electionTitle, isPrimary, mayNotBeHeld, officesLabel } from '@/lib/elections-2027';
 import { partyNote } from '@/lib/next-vote';
 import { electionDay, electionIsOver, scope, sourceHost, todayEastern } from '@/lib/next-election';
 import { lastChanged, newest } from '@/lib/page-dates';
@@ -37,10 +37,13 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
   const state = STATES[p.code];
   const updated = newest(lastChanged(['app/elections/2027/[slug]/page.tsx']), pageChanged(p))!;
   // Where: each distinct area, and the whole state or district for an election with none.
-  const wide = p.elections.some((e) => !e.area);
-  const areas = [...new Map(p.elections.filter((e) => e.area).map((e) => [e.area, electionArea(e)])).values()];
+  const wide = p.elections.some((e) => !e.area && !e.localContestOnly);
+  const localDay = p.elections.some((e) => e.localContestOnly);
+  const areas = [...new Map(p.elections.filter((e) => e.area).map((e) => [electionPlace(e), electionArea(e)])).values()];
   const where = wide
     ? [`${scope(p.code) === 'districtwide' ? 'Districtwide' : 'Statewide'} in ${p.code === 'dc' ? 'the District of Columbia' : state}.`, ...areas.map((a) => `A separate election is ${a.replace(/^Only/, 'only')}.`)]
+    : localDay
+      ? [`This date is used across ${state}, but you have something to vote on only where an area has a contest that day.`]
     : areas.map((a) => `${a}, ${state}.`);
   // The other page for the same state, when there is one.
   const sisters = electionPages().filter((o) => o.code === p.code && o.slug !== p.slug);
@@ -81,23 +84,24 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
         </div>
         {p.elections.map((e) => (
           <section key={`${e.date} ${e.area ?? ''}`} className="pp-state-section">
-            <h2 className="pp-kicker">{electionTitle(e)}{wide && e.area ? `, ${e.area}` : ''}</h2>
+            <h2 className="pp-kicker">{electionTitle(e)}{e.area ? `, ${electionPlace(e)}` : ''}</h2>
             <ul className="pp-state-list pp-elections">
               <li>
                 <span><time dateTime={e.date}>{electionDay(e.date)}</time></span>
                 <span className="pp-state-choices">
                   {e.offices.length ? `On the ballot: ${e.offices.join(', ')} · ` : e.area ? '' : /runoff/i.test(e.name) ? 'Only races that need a runoff · ' : 'The source does not list the offices · '}
-                  Official source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a>
+                  Official source: <a href={e.sourceUrl}>{e.sourceLabel ?? sourceHost(e.sourceUrl)}</a>
                   {e.officesSourceUrl && e.officesSourceUrl !== e.sourceUrl && <>, <a href={e.officesSourceUrl}>{officesLabel(e)}</a></>}
                   <ElectionSources e={e} />
                 </span>
               </li>
             </ul>
             <ElectionCountdown date={e.date} ifNeeded={mayNotBeHeld(e)} builtOn={todayEastern()} />
-            {isPrimary(e) && !electionIsOver(e.date, todayEastern()) && (
+            {isPrimary(e) && !e.nonpartisan && !electionIsOver(e.date, todayEastern()) && (
               <PartyNote party={partyNote(e.partyRule)} className="pp-meta pp-law" />
             )}
-            {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} what={isPrimary(e) ? 'primary' : 'election'} className="pp-meta pp-law" />}
+            {e.nonpartisan && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law"><a href={e.nonpartisan.url}>This primary is nonpartisan under Wisconsin law.</a></p>}
+            {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} laterRegistration={e.registerBy.laterRegistration} what={isPrimary(e) ? 'primary' : 'election'} className="pp-meta pp-law" />}
             <p className="pp-meta">Date last checked against its source: {longDate(e.checked)}</p>
           </section>
         ))}

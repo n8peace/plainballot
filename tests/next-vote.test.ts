@@ -26,6 +26,8 @@ afterEach(() => vi.useRealTimers());
 const state = (code: string) => ({ key: `${code}/state`, label: code.toUpperCase() });
 const upper = (code: string, n: number, label = `State Senate District ${n}`) => ({ key: `${code}/sldu-${n}`, label });
 const lower = (code: string, n: number) => ({ key: `${code}/sldl-${n}`, label: `State House District ${n}` });
+const county = (code: string, name: string) => ({ key: `${code}/county-${name.toLowerCase().replaceAll(' ', '-')}`, label: `${name} County` });
+const place = (code: string, name: string) => ({ key: `${code}/place-${name.toLowerCase().replaceAll(' ', '-')}`, label: name });
 const fl = (senate: number, house: number) => [state('fl'), upper('fl', senate), lower('fl', house)];
 const dc = (ward: number) => [state('dc'), upper('dc', ward, `Ward ${ward}`)];
 const picked = (districts: { key: string; label: string }[], today = '2026-12-23') =>
@@ -38,7 +40,8 @@ describe('when do I vote next', () => {
   it('every district election names its district keys, matching the numbers it prints', () => {
     for (const e of ELECTIONS_2027) {
       if (!e.area) expect(e.districts).toBeUndefined();
-      else expect(e.districts!.map((k) => k.match(/\d+$/)![0])).toEqual(e.area.match(/\d+/g));
+      else if (e.area.match(/\d+/g)) expect(e.districts!.map((k) => k.match(/\d+$/)![0])).toEqual(e.area.match(/\d+/g));
+      else expect(e.districts?.length).toBeGreaterThan(0);
     }
   });
 
@@ -63,6 +66,68 @@ describe('when do I vote next', () => {
     expect(nextVote(dc(4), '2026-12-23').elections[1].why).toBe('Your address is in Ward 4.');
   });
 
+  it('matches a city or town only inside its limits, with missing place data left uncertain', () => {
+    for (const e of ELECTIONS_2027.filter((x) => x.areaKind === 'city' || x.areaKind === 'town')) expect(e.containingCounties?.length, `${e.state} ${e.area}`).toBeGreaterThan(0);
+    expect(picked([state('co'), county('co', 'Denver'), place('co', 'Denver')])).toContain('2027-04-06 yes');
+    expect(picked([state('co'), county('co', 'Arapahoe'), place('co', 'Aurora')])).not.toContain('2027-04-06 yes');
+    expect(picked([state('co'), county('co', 'Denver')])).toContain('2027-04-06 maybe');
+    expect(nextVote([state('co'), county('co', 'Douglas')], '2026-12-23').elections.some((x) => x.place === 'Denver')).toBe(false);
+    expect(picked([state('va'), county('va', 'Loudoun'), place('va', 'Purcellville')])).toContain('2027-03-09 yes');
+    expect(picked([state('va'), county('va', 'Loudoun')])).toContain('2027-03-09 maybe');
+    expect(nextVote([state('va'), county('va', 'Fairfax')], '2026-12-23').elections.some((x) => x.place === 'Purcellville')).toBe(false);
+    expect(nextVote([state('va'), county('va', 'Loudoun'), place('va', 'Leesburg')], '2026-12-23').elections.some((x) => x.place === 'Purcellville')).toBe(false);
+  });
+
+  it('matches a county inside, rules another county out, and leaves missing county data uncertain', () => {
+    expect(picked([state('va'), county('va', 'Washington')])).toContain('2027-04-06 yes');
+    expect(picked([state('va'), county('va', 'Loudoun')])).not.toContain('2027-04-06 yes');
+    expect(picked([state('va')])).toContain('2027-04-06 maybe');
+  });
+
+  it('never says a Spotsylvania County voter is definitely in Chancellor District', () => {
+    const inside = nextVote([state('va'), county('va', 'Spotsylvania')], '2026-12-23').elections.find((x) => x.date === '2027-03-16')!;
+    expect(inside.match).toBe('maybe');
+    expect(inside.why).toBe('Your address is in Spotsylvania County. You have something to vote on only if you live in the Chancellor District.');
+    expect(nextVote([state('va'), county('va', 'Loudoun')], '2026-12-23').elections.some((x) => x.date === '2027-03-16')).toBe(false);
+    const missingCounty = nextVote([state('va')], '2026-12-23').elections.find((x) => x.date === '2027-03-16')!;
+    expect(missingCounty.place).toBe('Spotsylvania County, Chancellor District');
+    expect(missingCounty.why).toContain('only in Spotsylvania County, Chancellor District');
+  });
+
+  it('replaces a conditional state local-day card with the matching city election on the same date', () => {
+    const local: Election2027 = { ...ELECTIONS_2027.find((x) => x.state === 'wi' && x.date === '2027-02-16')!, state: 'il', date: '2027-02-23', name: 'Consolidated Primary' };
+    const chicago: Election2027 = { ...local, localContestOnly: undefined, area: 'City of Chicago', areaKind: 'city', districts: ['il/place-chicago'], name: 'Municipal Election' };
+    const result = nextVote([state('il'), county('il', 'Cook'), place('il', 'Chicago')], '2026-12-23', [local, chicago]);
+    expect(result.elections.filter((x) => x.date === '2027-02-23').map((x) => x.name)).toEqual(['Municipal Election']);
+  });
+
+  it('gives Springfield no 2027 Illinois entry and Chicago exactly February 23 and April 6', () => {
+    const chicago = nextVote([state('il'), county('il', 'Cook'), place('il', 'Chicago')], '2026-12-23').elections;
+    expect(chicago.filter((x) => x.state === 'il' && x.date.startsWith('2027')).map((x) => [x.date, x.place, x.name])).toEqual([
+      ['2027-02-23', 'Chicago', 'District Council Election'],
+      ['2027-04-06', 'Chicago', 'Mayoral Runoff'],
+    ]);
+    const outside = nextVote([state('il'), county('il', 'Sangamon'), place('il', 'Springfield')], '2026-12-23').elections;
+    expect(outside.filter((x) => x.state === 'il' && x.date.startsWith('2027'))).toEqual([]);
+  });
+
+  it('links Chicago runoff calendars to the law, never DuPage County', () => {
+    const runoff = nextVote([state('il'), county('il', 'Cook'), place('il', 'Chicago')], '2026-12-23').elections.find((x) => x.date === '2027-04-06')!;
+    const calendar = electionIcs(runoff).replace(/\r\n /g, '');
+    expect(calendar).toContain('URL:https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K2A-1.1.htm');
+    expect(calendar).not.toContain('dupagecounty.gov');
+  });
+
+  it('keeps a conditional local day open through the next election that surely applies', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
+    const next = nextVote([state('wi')], '2026-12-23');
+    const open = renderToStaticMarkup(createElement(NextVotePanel, { next })).split('nv-more')[0];
+    expect(open).toContain('dateTime="2027-02-16"');
+    expect(open).toContain('dateTime="2027-04-06"');
+    expect(open).toContain('You have something to vote on only if your area has a contest that day.');
+    expect(open.split('class="nv-item"')[1]).not.toMatch(/this election is statewide/i);
+  });
+
   it('says it might apply, and names the districts, when the district is missing', () => {
     const [first] = nextVote([state('fl'), upper('fl', 36)], '2026-12-23').elections;
     expect(first.match).toBe('maybe');
@@ -71,6 +136,43 @@ describe('when do I vote next', () => {
     expect(picked([state('dc')])).toEqual(['2027-04-06 yes', '2027-04-06 maybe district']);
     // Found in the one chamber it uses, so a missing other chamber does not matter.
     expect(picked([state('la'), upper('la', 1)])[0]).toBe('2027-02-06 maybe district');
+  });
+
+  it('leaves a nonnumeric district key uncertain instead of ruling it out', () => {
+    const custom: Election2027 = { ...ELECTIONS_2027[0], area: 'Custom district', districts: ['fl/sldl-at-large'] };
+    const result = nextVote([state('fl'), lower('fl', 1)], '2026-12-23', [custom]).elections.find((x) => x.date === custom.date)!;
+    expect(result.match).toBe('maybe');
+  });
+
+  it('keeps the match answer for every entry that predates the spring additions', () => {
+    const old = ELECTIONS_2027.filter((x) => x.since !== '2026-12-24');
+    expect(old.map((x) => `${x.state} ${x.date} ${x.name} ${x.area ?? 'wide'}`)).toEqual([
+      'fl 2027-01-26 Special Primary Election State Senate District 39 and State House Districts 111 and 112',
+      'la 2027-02-06 Special Legislative Primary Election State House Districts 22, 61, 77, 94, 99, and 103',
+      'la 2027-03-13 Special Legislative General Election State House Districts 22, 61, 77, 94, 99, and 103',
+      'fl 2027-04-06 Special Election State Senate District 39 and State House Districts 111 and 112',
+      'dc 2027-04-06 Special Election wide',
+      'dc 2027-04-06 Special Election Ward 4',
+      'wi 2027-04-06 Spring Election wide',
+      'ky 2027-05-18 Primary Election wide',
+      'pa 2027-05-18 Municipal Primary wide',
+      'nj 2027-06-08 Primary Election wide',
+      'ms 2027-08-03 Primary Election wide',
+      'ms 2027-08-31 Primary Runoff Election wide',
+      'la 2027-10-09 Gubernatorial Primary wide',
+      'ky 2027-11-02 General Election wide',
+      'ms 2027-11-02 General Election wide',
+      'pa 2027-11-02 Municipal Election wide',
+      'va 2027-11-02 General Election wide',
+      'la 2027-11-20 Gubernatorial General wide',
+      'ms 2027-11-30 General Runoff Election wide',
+    ]);
+    for (const e of old) {
+      const input = e.districts?.map((key) => ({ key, label: key })) ?? [state(e.state)];
+      const answer = nextVote([state(e.state), ...input], '2026-12-23', [e]).elections.find((x) => x.date === e.date && x.name === e.name)!;
+      expect(answer.match, `${e.state} ${e.date} ${e.area ?? 'wide'}`).toBe('yes');
+      if (e.area) expect(nextVote([state(e.state)], '2026-12-23', [e]).elections.find((x) => x.date === e.date && x.name === e.name)!.match).toBe('maybe');
+    }
   });
 
   it('lists the day before and the day of, and drops the day after', () => {
@@ -121,14 +223,43 @@ describe('when do I vote next', () => {
     const [wide, ward] = nextVote(dc(4), '2026-12-23').elections.map((e) => electionIcs(e, new Date('2026-12-23T17:00:00Z')));
     const text = ward.replace(/\r\n /g, '');
     expect(text).toContain('DTSTART;VALUE=DATE:20270406\r\nDTEND;VALUE=DATE:20270407\r\n');
-    expect(text).toContain('SUMMARY:District of Columbia Special Election (some districts only)\r\n');
-    expect(text).toContain('DESCRIPTION:Only some districts vote in this. Check the official page\\, because dates can change: https://dcboe.org/');
-    expect(text).not.toMatch(/ward|address|LOCATION|GEO:/i);
+    expect(text).toContain('SUMMARY:Ward 4\\, District of Columbia Special Election\r\n');
+    expect(text).toContain('DESCRIPTION:Voters in Ward 4. Check the official page\\, because dates can change: https://dcboe.org/');
+    expect(text).not.toMatch(/address|LOCATION|GEO:/i);
     for (const line of ward.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
     expect(wide.match(/^UID:.*$/m)![0]).not.toBe(ward.match(/^UID:.*$/m)![0]);
     const end = nextVote(fl(39, 111), '2027-04-06').elections[0];
-    expect(electionIcs(end)).toContain('SUMMARY:Florida Special Election (if needed)');
+    expect(electionIcs(end).replace(/\r\n /g, '')).toContain('SUMMARY:State Senate District 39 and State House Districts 111 and 112\\, Florida Special Election (if needed)');
     expect(electionIcs(end)).not.toContain('party');
+  });
+
+  it('keeps conditional local-day wording in the calendar file', () => {
+    const primary = nextVote([state('wi')], '2026-12-23').elections[0];
+    const text = electionIcs(primary).replace(/\r\n /g, '');
+    expect(text).toContain('Only if your area has a contest that day.');
+    expect(text).not.toMatch(/statewide|you vote on/i);
+    expect(text).toContain('nonpartisan under Wisconsin law');
+  });
+
+  it('names local places in the panel and calendar without calling the whole place some districts', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
+    const denver = nextVote([state('co'), county('co', 'Denver'), place('co', 'Denver')], '2026-12-23').elections.find((x) => x.place === 'Denver')!;
+    const html = renderToStaticMarkup(createElement(NextVotePanel, { next: { status: 'listed', elections: [denver], officeUrl: 'https://example.gov' } }));
+    expect(html).toContain('Denver, Colorado General Municipal Election');
+    const calendar = electionIcs(denver).replace(/\r\n /g, '');
+    expect(calendar).toContain('SUMMARY:Denver\\, Colorado General Municipal Election');
+    expect(calendar).toContain('Voters in Denver.');
+    expect(`${html} ${calendar}`).not.toContain('some districts only');
+  });
+
+  it('links Check the official office to an office page, not the calendar PDF', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
+    const next = nextVote([state('wi')], '2026-12-23');
+    const html = renderToStaticMarkup(createElement(NextVotePanel, { next }));
+    expect(html).toContain('href="https://elections.wi.gov/">Check the official office.</a>');
+    expect(html).not.toMatch(/2027%20Wisconsin[^>]+>Check the official office/);
+    expect(html).toContain('This primary is nonpartisan under Wisconsin law.');
+    expect(html).not.toContain('This is a primary. Who can vote in it depends on state rules.');
   });
 
   it('adds only a field to the ballot, with no address in it, and logs nothing', async () => {
@@ -228,7 +359,7 @@ describe('when do I vote next', () => {
     expect(words(march)).toContain(NOTE);
     expect(march).not.toMatch(/usually limits|one party|0101\.021|A6S05/);
     const [first, , ppp] = nextVote(fl(36, 111), '2026-12-23').elections.map((e) => electionIcs(e).replace(/\r\n /g, '').replace(/\\,/g, ','));
-    expect(first).toContain(`DESCRIPTION:${NOTE} ${FL_SENTENCE} Only some districts vote in this. Check the official page,`);
+    expect(first).toContain(`DESCRIPTION:${NOTE} ${FL_SENTENCE} Voters in State Senate District 39 and State House Districts 111 and 112. Check the official page,`);
     expect(ppp).toContain(`DESCRIPTION:${NOTE} Check the official page,`);
   });
 
@@ -286,7 +417,10 @@ describe('when do I vote next', () => {
     for (const e of ELECTIONS_2027.filter((x) => /primary/i.test(x.name))) {
       vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
       const html = renderToStaticMarkup(await ElectionPage({ params: Promise.resolve({ slug: pageSlug(e) }) } as never));
-      expect(words(html), `${e.state} ${e.date}`).toContain(NOTE);
+      if (e.nonpartisan) {
+        expect(words(html), `${e.state} ${e.date}`).toContain('This primary is nonpartisan under Wisconsin law.');
+        expect(words(html), `${e.state} ${e.date}`).not.toContain(NOTE);
+      } else expect(words(html), `${e.state} ${e.date}`).toContain(NOTE);
     }
     for (const code of ['al', 'ca', 'il', 'ky', 'la', 'ms', 'nj', 'nv', 'pa', 'vt']) {
       expect(nextVote([state(code), ...(code === 'la' ? [lower('la', 23)] : [])], '2026-12-23').elections.filter((e) => /primary/i.test(e.name)).map((e) => e.party), code)
@@ -299,8 +433,8 @@ describe('when do I vote next', () => {
     const ms = (today: string) => nextVote([state('ms')], today).elections;
     expect(ms('2027-08-01').map((e) => [e.date, e.ifNeeded])).toEqual([['2027-08-03', false], ['2027-08-31', true], ['2027-11-02', false], ['2027-11-30', true]]);
     const runoffs = ELECTIONS_2027.filter((e) => /runoff/i.test(e.name));
-    expect(runoffs.map(electionTitle)).toEqual(['Primary Runoff Election (if needed)', 'General Runoff Election (if needed)']);
-    expect(runoffs.every((e) => e.ifNeeded === undefined)).toBe(true); // no official words say "if necessary"
+    expect(runoffs.map(electionTitle)).toEqual(['Mayoral Runoff (if needed)', 'Primary Runoff Election (if needed)', 'General Runoff Election (if needed)']);
+    expect(runoffs.filter((e) => e.state === 'ms').every((e) => e.ifNeeded === undefined)).toBe(true); // no official words say "if necessary"
     expect(words(panel('2027-08-01', [state('ms')]))).toContain('Tuesday, August 31, 2027 (if needed)');
     expect(electionIcs(ms('2027-08-01')[1])).toContain('SUMMARY:Mississippi Primary Runoff Election (if needed)');
     expect(pageDescription(electionPage('mississippi')!)).toContain('August 31 (if needed)');
@@ -318,11 +452,10 @@ describe('when do I vote next', () => {
     const names = [...html.matchAll(/aria-label="(Add to calendar[^"]*)"/g)].map((m) => m[1]);
     expect(names).toEqual([
       'Add to calendar: District of Columbia Special Election, Tuesday, April 6, 2027',
-      'Add to calendar: District of Columbia Special Election (some districts only), Tuesday, April 6, 2027',
+      'Add to calendar: Ward 4, District of Columbia Special Election, Tuesday, April 6, 2027',
     ]);
     const text = (districts: { key: string; label: string }[]) => electionIcs(nextVote(districts, '2026-12-23').elections[1]).replace(/\r\n /g, '');
-    expect(text(dc(4))).toContain('SUMMARY:District of Columbia Special Election (some districts only)');
-    expect(text(dc(4))).toContain('Only some districts vote in this.');
+    expect(text(dc(4))).toContain('SUMMARY:Ward 4\\, District of Columbia Special Election');
     expect(text(dc(4))).not.toContain('might apply');
     expect(text([state('dc')])).toContain('This might apply to you');
   });

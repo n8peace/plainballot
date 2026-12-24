@@ -1,17 +1,26 @@
 // One page per election a voter would search for, built only from lib/elections-2027.ts. An entry's
-// page is its state plus whether it is a special election, so a primary, general, and runoff share a
-// page, and no address carries a date: a moved date never moves a page.
+// page is its state plus what kind of election it is, so a primary, general, and runoff share a
+// page when their scope matches, and no address carries a date: a moved date never moves a page.
 import { ELECTIONS_2027, mayNotBeHeld, type Election2027 } from './elections-2027';
 import { newest } from './newest';
 import { electionIsOver, todayEastern } from './next-election';
 import { SITE_URL } from './share';
 import { STATES, stateSlug } from './states';
 
-export function pageSlug(e: Pick<Election2027, 'state' | 'name'>): string {
-  return `${stateSlug(e.state)}${/special/i.test(e.name) ? '-special-election' : ''}`;
+export function pageSlug(e: Pick<Election2027, 'state' | 'name' | 'area' | 'areaKind' | 'localContestOnly'>): string {
+  const suffix = /special/i.test(e.name)
+    ? '-special-election'
+    : e.localContestOnly
+      ? '-local-election-day'
+      : e.areaKind === 'city' || e.areaKind === 'town'
+        ? `-${e.area!.toLowerCase().replace(/[^a-z]+/g, '-')}-city-election`
+        : e.areaKind === 'county'
+          ? '-county-election'
+          : '';
+  return `${stateSlug(e.state)}${suffix}`;
 }
 
-export function pagePath(e: Pick<Election2027, 'state' | 'name'>): string {
+export function pagePath(e: Pick<Election2027, 'state' | 'name' | 'area' | 'areaKind' | 'localContestOnly'>): string {
   return `/elections/2027/${pageSlug(e)}`;
 }
 
@@ -21,6 +30,11 @@ const HEADINGS: Record<string, string> = {
   'florida-special-election': 'Florida House 111, 112, and Senate 39 special election 2027',
   'louisiana-special-election': 'Louisiana House special election 2027',
   'district-of-columbia-special-election': 'D.C. special election 2027: At-Large and Ward 4 Council',
+  'colorado-denver-city-election': 'Denver, Colorado General Municipal Election 2027',
+  'illinois-chicago-city-election': 'Chicago, Illinois municipal election and runoff 2027',
+  'missouri-local-election-day': 'Missouri General Municipal Election Day 2027',
+  'virginia-special-election': 'Virginia local special elections 2027',
+  'wisconsin-local-election-day': 'Wisconsin Spring Primary 2027',
   wisconsin: 'Wisconsin Spring Election 2027',
   kentucky: 'Kentucky governor election 2027',
   pennsylvania: 'Pennsylvania municipal election 2027',
@@ -39,11 +53,15 @@ export function electionPages(list = ELECTIONS_2027): ElectionPage[] {
   return [...by.entries()].map(([slug, elections]) => {
     const code = elections[0].state;
     const special = slug.endsWith('-special-election');
+    const local = slug.endsWith('-local-election-day');
+    const city = slug.endsWith('-city-election');
+    const county = slug.endsWith('-county-election');
+    const kind = special ? 'special election' : local ? 'local election day' : city ? 'city election' : county ? 'county election' : 'election';
     return {
       slug, code, elections,
       path: `/elections/2027/${slug}`,
       url: `${SITE_URL}/elections/2027/${slug}`,
-      heading: HEADINGS[slug] ?? `${STATES[code]} ${special ? 'special ' : ''}election 2027`,
+      heading: HEADINGS[slug] ?? `${STATES[code]} ${kind} 2027`,
     };
   });
 }

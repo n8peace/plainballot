@@ -30,6 +30,13 @@ function fingerprint(url: string): Promise<string> {
 }
 
 async function checkConfirmation(c: Confirmation, date: string): Promise<string | null> {
+  const terms = async () => {
+    for (const snippet of [c.snippet, ...(c.moreSnippets ?? [])]) {
+      const problem = await checkTerm({ sourceUrl: c.url, snippet });
+      if (problem) return problem;
+    }
+    return null;
+  };
   if (c.sha256) {
     try {
       return (await fingerprint(c.url)) === c.sha256 ? null : 'the scanned file changed; read it again by hand';
@@ -37,7 +44,13 @@ async function checkConfirmation(c: Confirmation, date: string): Promise<string 
       return `could not read the source (${(err as Error).message})`;
     }
   }
-  if (c.law) return checkTerm({ sourceUrl: c.url, snippet: c.snippet });
+  if (c.monthHeading) {
+    const expected = new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    if (c.monthHeading !== expected) return `calendar heading ${c.monthHeading} does not establish ${date}`;
+    const heading = await checkTerm({ sourceUrl: c.url, snippet: c.monthHeading });
+    return heading ?? terms();
+  }
+  if (c.law) return terms();
   return checkEntry({ state: '', date, sourceUrl: c.url, snippet: c.snippet, yearHeading: c.yearHeading });
 }
 
@@ -82,7 +95,9 @@ export async function problemsWith(e: Election2027, gate: Gate, today = todayEas
   const term = async (url: string, snippet: string, label: string) => {
     if (await open(url)) problems.push(await checkTerm({ sourceUrl: url, snippet }).then((p) => p && `${label}: ${p}`));
   };
-  if (await open(e.sourceUrl)) problems.push(await checkEntry(e));
+  if (await open(e.sourceUrl)) problems.push(e.sourceLaw
+    ? await checkTerm({ sourceUrl: e.sourceUrl, snippet: e.snippet })
+    : await checkEntry(e));
   for (const snippet of e.moreSnippets ?? []) await term(e.sourceUrl, snippet, `"${snippet.slice(0, 40)}..."`);
   if (e.offices.length) {
     // Every office shown, and every snippet that ties the list to 2027, must be on the offices page.
@@ -98,6 +113,9 @@ export async function problemsWith(e: Election2027, gate: Gate, today = todayEas
   if (by && !electionIsOver(by.date, today)) {
     for (const c of by.confirm) {
       if (await open(c.url)) problems.push(await checkConfirmation(c, by.date).then((p) => p && `registration "${c.label}": ${p}`));
+    }
+    if (by.laterRegistration && await open(by.laterRegistration.url)) {
+      problems.push(await checkTerm({ sourceUrl: by.laterRegistration.url, snippet: by.laterRegistration.snippet }).then((p) => p && `later registration "${by.laterRegistration!.label}": ${p}`));
     }
   }
   return { problems, checked: handDates.sort()[0] ?? e.checked };
