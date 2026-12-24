@@ -2,7 +2,7 @@
 // politely, and reports new, moved, and canceled elections, pages it could not read, and hand checks
 // older than 30 days. It never changes election data: every find waits for a person.
 //   npm run watch:elections                        read the pages and report
-//   npm run watch:elections -- --accept <id|all>   a person has dealt with these finds
+//   npm run watch:elections -- --accept <report>   a person has dealt with that report's finds
 //   npm run watch:elections -- --hand <id>         a person opened that hand-check place today
 //   npm run watch:elections -- --health            did a run finish in the last 26 hours?
 // Exit 0: nothing new. 1: something waits for a person. 2: something could not be read, or a run did
@@ -16,27 +16,28 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ELECTIONS_2027, type Election2027 } from '../lib/elections-2027';
 import {
-  HAND_CHECKS, SOURCES, compareOrders, compareRows, htmlLines, ourWords, readOrder, retryingFetch, rowsFrom, say,
+  AGENT, HAND_CHECKS, SOURCES, allowed, compareOrders, compareRows, htmlLines, ourWords, readOrder, readRobots, retryingFetch, rowsFrom, say,
   type Copy, type Find, type HandCheck, type Source,
 } from '../lib/election-sources';
 import { NEXT_ELECTIONS, todayEastern } from '../lib/next-election';
 import { htmlText, normalize } from './check-next-elections';
 
-const AGENT = 'PlainBallotCheck/1.0 (+https://plainballot.com)';
+/** How many past reports can still be accepted. */
+const REPORTS = 30;
 const HAND_DAYS = 30;
 
 export type State = {
   /** The last run that got to the end. */
   lastRun?: { finished: string; code: number };
   saved: Record<string, Copy>;
-  /** What was read when a source had finds, kept until a person accepts it. */
-  pending: Record<string, Copy>;
+  /** For each report with finds, by its fingerprint: what was read, until a person accepts it. */
+  reports: Record<string, Record<string, Copy>>;
   /** The day a person last opened a place, by hand-check id or "state date". */
   hand: Record<string, string>;
 };
 
 export function loadState(file: string): State {
-  const empty: State = { saved: {}, pending: {}, hand: {} };
+  const empty: State = { saved: {}, reports: {}, hand: {} };
   // A saved copy that cannot be parsed throws: starting over would hide what changed.
   return existsSync(file) ? { ...empty, ...(JSON.parse(readFileSync(file, 'utf8')) as Partial<State>) } : empty;
 }
@@ -45,32 +46,6 @@ function saveState(file: string, state: State) {
   mkdirSync(path.dirname(file), { recursive: true });
   writeFileSync(`${file}.tmp`, JSON.stringify(state, null, 1));
   renameSync(`${file}.tmp`, file);
-}
-
-/** Whether robots.txt lets our reader (or every reader) open this address. */
-export function allowed(robots: string, url: string): boolean {
-  const groups: { agents: string[]; rules: { allow: boolean; path: string }[] }[] = [];
-  let naming = false;
-  for (const line of robots.split(/\r?\n/)) {
-    const m = /^\s*(user-agent|allow|disallow)\s*:\s*([^#]*)/i.exec(line);
-    if (!m) continue;
-    const [field, value] = [m[1].toLowerCase(), m[2].trim()];
-    if (field === 'user-agent') {
-      if (!naming) groups.push({ agents: [], rules: [] });
-      groups.at(-1)!.agents.push(value.toLowerCase());
-    } else if (value) groups.at(-1)?.rules.push({ allow: field === 'allow', path: value });
-    naming = field === 'user-agent';
-  }
-  const own = groups.filter((g) => g.agents.includes('plainballotcheck'));
-  const rules = (own.length ? own : groups.filter((g) => g.agents.includes('*'))).flatMap((g) => g.rules);
-  const { pathname, search } = new URL(url);
-  const matches = rules.filter((r) => {
-    const pattern = r.path.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\$$/, '(?!.)');
-    return new RegExp(`^${pattern.replace(/\$(?=.)/g, '\\$')}`).test(pathname + search);
-  });
-  // The longest rule wins, and allow wins a tie.
-  matches.sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
-  return matches[0]?.allow ?? true;
 }
 
 export function pdfText(bytes: Buffer): string {
@@ -114,7 +89,7 @@ async function read(source: Source, get: typeof fetch): Promise<Page> {
   }
 }
 
-export async function run(options: Options): Promise<{ code: 0 | 1 | 2; finds: Find[] }> {
+export async function run(options: Options): Promise<{ code: 0 | 1 | 2; finds: Find[]; report?: string }> {
   const { sources = SOURCES, hand = HAND_CHECKS, elections = ELECTIONS_2027, now = new Date(), pause = 5_000, pdf = pdfText } = options;
   const today = todayEastern(now);
   const state = loadState(options.state);
@@ -129,21 +104,22 @@ export async function run(options: Options): Promise<{ code: 0 | 1 | 2; finds: F
     ...elections.map((e) => `${e.state} ${e.date}`),
     ...Object.entries(NEXT_ELECTIONS).flatMap(([code, e]) => (e ? [`${code} ${e.date}`] : [])),
   ]);
-  const robots = new Map<string, string>();
+  const robots = new Map<string, string | null>();
   const confirmed = new Set<string>();
   const orders: Parameters<typeof compareOrders>[0] = [];
   const wait = () => new Promise((done) => setTimeout(done, pause));
-  state.pending = {};
+  const pending: Record<string, Copy> = {};
 
   for (const source of sources) {
     const unread = (why: string) => finds.push({ type: 'unread', id: source.id, text: `could not read: ${why}. ${source.url}` });
     const origin = new URL(source.url).origin;
     if (!robots.has(origin)) {
-      // A site with no readable robots.txt has set no rules. The page request shows any refusal.
-      const text = await plain(`${origin}/robots.txt`, { headers: { 'user-agent': AGENT }, signal: AbortSignal.timeout(20_000) })
-        .then((res) => (res.ok ? res.text() : ''), () => '');
-      robots.set(origin, text);
+      robots.set(origin, await readRobots(origin, plain, { 'user-agent': AGENT }, pause));
       await wait();
+    }
+    if (robots.get(origin) === null) {
+      unread('robots.txt could not be read, so the site was not fetched');
+      continue;
     }
     if (!allowed(robots.get(origin)!, source.url)) {
       unread('robots.txt now disallows scripts; move it to the hand checks');
@@ -221,7 +197,7 @@ export async function run(options: Options): Promise<{ code: 0 | 1 | 2; finds: F
       for (const entry of lost) finds.push({ type: 'ours', id: source.id, text: `our words for ${entry} are not on the page (moved or canceled?): ${source.url}` });
       for (const w of words) if (!lost.has(w.entry)) confirmed.add(`${w.entry} ${source.url}`);
     }
-    if (own.length) state.pending[source.id] = copy;
+    if (own.length) pending[source.id] = copy;
     else state.saved[source.id] = copy;
     finds.push(...own);
   }
@@ -229,7 +205,7 @@ export async function run(options: Options): Promise<{ code: 0 | 1 | 2; finds: F
 
   const age = (day: string) => Math.floor((Date.parse(today) - Date.parse(day)) / 86_400_000);
   for (const h of hand) {
-    const seen = state.hand[h.id];
+    const seen = state.hand[h.id] ?? h.read;
     if (age(seen ?? h.since) > HAND_DAYS) finds.push({ type: 'hand', id: h.id, text: `hand check due: ${h.what} (${h.why}), ${seen ? `last opened ${say(seen)}` : 'never opened by a person'}${h.url ? `. ${h.url}` : ''}` });
   }
   // Our own entries: an old check matters when a page it rests on could not be confirmed today.
@@ -238,25 +214,32 @@ export async function run(options: Options): Promise<{ code: 0 | 1 | 2; finds: F
     const name = `${e.state} ${e.date}${e.area ? ` (${e.area})` : ''}`;
     const rests = [e.sourceUrl, e.officesSourceUrl, e.ifNeededUrl, ...(e.confirm ?? []).map((c) => c.url)];
     const open = rests.some((url) => url && blind.has(url) && !confirmed.has(`${name} ${url}`));
-    const checked = [e.checked, state.hand[`${e.state} ${e.date}`] ?? ''].sort().at(-1)!;
+    const read = rests.map((url) => hand.find((h) => h.url === url)?.read ?? '');
+    const checked = [e.checked, state.hand[`${e.state} ${e.date}`] ?? '', ...read].sort().at(-1)!;
     if (open && age(checked) > HAND_DAYS) finds.push({ type: 'hand', id: `${e.state} ${e.date}`, text: `hand check due: our entry ${name} was last checked ${say(checked)}` });
   }
 
   const code = finds.some((f) => f.type === 'unread' || f.type === 'missed') ? 2 : finds.length ? 1 : 0;
   state.lastRun = { finished: now.toISOString(), code };
+  let report: string | undefined;
+  if (Object.keys(pending).length) {
+    report = createHash('sha256').update(JSON.stringify(pending)).digest('hex').slice(0, 12);
+    delete state.reports[report];
+    state.reports[report] = pending;
+    for (const old of Object.keys(state.reports).slice(0, -REPORTS)) delete state.reports[old];
+  }
   saveState(options.state, state);
-  return { code, finds };
+  return { code, finds, report };
 }
 
-/** A person has dealt with these finds: what was read becomes the saved copy. */
-export function accept(file: string, id: string): string[] {
+/** A person has dealt with a report's finds: what that run read, and nothing newer, becomes the
+ *  saved copy. `only` narrows it to one source. */
+export function accept(file: string, report: string, only?: string): string[] {
   const state = loadState(file);
-  const ids = id === 'all' ? Object.keys(state.pending) : Object.keys(state.pending).filter((k) => k === id);
-  for (const k of ids) {
-    state.saved[k] = state.pending[k];
-    delete state.pending[k];
-  }
-  saveState(file, state);
+  const read = Object.hasOwn(state.reports, report) ? state.reports[report] : {};
+  const ids = Object.keys(read).filter((id) => !only || id === only);
+  for (const id of ids) state.saved[id] = read[id];
+  if (ids.length) saveState(file, state);
   return ids;
 }
 
@@ -270,15 +253,15 @@ export function health(file: string, now = new Date()): string | null {
 
 async function main() {
   const file = path.join(process.env.PLAINBALLOT_WATCH_DIR || path.join(homedir(), '.plainballot-watch'), 'state.json');
-  const [flag, value] = process.argv.slice(2);
+  const [flag, value, only] = process.argv.slice(2);
   if (flag === '--health') {
     const problem = health(file);
     const code = problem ? 2 : loadState(file).lastRun!.code;
     console.log(problem ?? `last run finished ${loadState(file).lastRun!.finished} with exit ${code}`);
     process.exitCode = code;
   } else if (flag === '--accept' && value) {
-    const ids = accept(file, value);
-    console.log(ids.length ? `accepted: ${ids.join(', ')}` : `nothing waiting for ${value}`);
+    const ids = accept(file, value, only);
+    console.log(ids.length ? `accepted from report ${value}: ${ids.join(', ')}` : `no report ${value}${only ? ` with ${only}` : ''}`);
     if (!ids.length) process.exitCode = 1;
   } else if (flag === '--hand' && value) {
     if (!HAND_CHECKS.some((h) => h.id === value) && !ELECTIONS_2027.some((e) => `${e.state} ${e.date}` === value)) throw new Error(`no hand check called ${value}`);
@@ -289,9 +272,10 @@ async function main() {
   } else if (flag) {
     throw new Error(`unknown option ${flag}`);
   } else {
-    const { code, finds } = await run({ state: file });
+    const { code, finds, report } = await run({ state: file });
     for (const f of finds) console.log(`${f.type.toUpperCase()} [${f.id}] ${f.text}`);
     console.log(finds.length ? `election watch: ${finds.length} for a person. Nothing was published or changed.` : `election watch: ${SOURCES.length} pages read, nothing new.`);
+    if (report) console.log(`report ${report}: once dealt with, --accept ${report} (or --accept ${report} <id>)`);
     process.exitCode = code;
   }
 }

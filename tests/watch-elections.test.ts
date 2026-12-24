@@ -1,10 +1,11 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { HAND_CHECKS, SOURCES, datesIn, retryingFetch, type Source } from '../lib/election-sources';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HAND_CHECKS, SOURCES, allowed, datesIn, htmlLines, retryingFetch, rowsFrom, type Source } from '../lib/election-sources';
 import { ELECTIONS_2027, type Election2027 } from '../lib/elections-2027';
-import { accept, allowed, health, run, type Options } from '../scripts/watch-elections';
+import { problemsWith, robotsGate, verdict } from '../scripts/check-2027';
+import { accept, health, run, type Options } from '../scripts/watch-elections';
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/election-watch/${name}`, import.meta.url), 'utf8');
 const URL_A = 'https://example.gov/elections';
@@ -21,6 +22,10 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
+let seen: string | undefined;
+/** Accepts what the last report with finds showed. */
+const ok = () => accept(state, seen!);
+
 /** A fetch that serves the given bodies, and counts what was asked for. */
 function serve(pages: Record<string, string | number | (string | number)[]>, asked: string[] = []) {
   return (async (url: string) => {
@@ -31,8 +36,11 @@ function serve(pages: Record<string, string | number | (string | number)[]>, ask
     return typeof next === 'number' ? new Response('', { status: next }) : new Response(next);
   }) as unknown as typeof fetch;
 }
-const watch = (body: string | number | (string | number)[], more: Partial<Options> = {}) =>
-  run({ sources: [rows], hand: [], elections: [], fetch: serve({ [URL_A]: body }), now: NOW, state, pause: 0, ...more });
+const watch = async (body: string | number | (string | number)[], more: Partial<Options> = {}) => {
+  const r = await run({ sources: [rows], hand: [], elections: [], fetch: serve({ [URL_A]: body }), now: NOW, state, pause: 0, ...more });
+  seen = r.report ?? seen;
+  return r;
+};
 const texts = (r: Awaited<ReturnType<typeof run>>) => r.finds.map((f) => `${f.type}: ${f.text}`).join('\n');
 
 describe('election watch', () => {
@@ -49,7 +57,7 @@ describe('election watch', () => {
 
   it('says nothing about an unchanged page, or one with only a new clock or banner', async () => {
     await watch(page(TWO));
-    expect(accept(state, 'all')).toEqual(['page']);
+    expect(ok()).toEqual(['page']);
     expect(await watch(page(TWO))).toEqual({ code: 0, finds: [] });
     const banner = '<p>Today is December 23, 2026, 4:11 PM</p><div>Last updated: 12/23/26 for the election</div><script>var election="January 1, 2027"</script>';
     expect(await watch(page(TWO, banner))).toEqual({ code: 0, finds: [] });
@@ -57,20 +65,92 @@ describe('election watch', () => {
 
   it('reports a new row, a removed row, and a moved date until a person accepts', async () => {
     await watch(page(TWO));
-    accept(state, 'all');
+    ok();
     const added = page([...TWO, 'May 4, 2027 - Special Election, Loudoun County']);
     expect(texts(await watch(added))).toBe('new: new: May 4, 2027 Special Election, Loudoun County');
     expect((await watch(added)).code).toBe(1);
     expect(texts(await watch(page(TWO.slice(0, 1))))).toContain('gone from the page (canceled or reworded?): Apr 6, 2027');
     expect(texts(await watch(page([TWO[0], TWO[1].replace('April 6', 'April 20')])))).toBe('moved: moved to Apr 20, 2027 (was Apr 6, 2027): Special Election, Washington County');
     expect(texts(await watch(page([...TWO, 'The special election in Washington County will not be held.'])))).toContain('canceled or postponed');
-    accept(state, 'all');
+    ok();
     expect(health(state, NOW)).toBeNull();
+  });
+
+  it('accepts the report the person saw, not a newer read', async () => {
+    await watch(page(TWO));
+    ok();
+    const first = (await watch(page([...TWO, 'May 4, 2027 - Special Election, Loudoun County']))).report!;
+    const both = page([...TWO, 'May 4, 2027 - Special Election, Loudoun County', 'May 11, 2027 - Special Election, Fairfax County']);
+    await watch(both);
+    expect(accept(state, 'nothing')).toEqual([]);
+    expect(accept(state, first)).toEqual(['page']);
+    expect(texts(await watch(both))).toBe('new: new: May 11, 2027 Special Election, Fairfax County');
+  });
+
+  const block = (...lines: string[]) => ['March 9, 2027 - Special Election', ...lines, 'Deadlines:', 'Register to Vote: 2/26/2027'];
+
+  it('sees a second place under the same date, and a bare cancel notice, each time', async () => {
+    const sources = [{ ...rows, next: true as const }];
+    const go = (lines: string[]) => watch(page(lines), { sources });
+    const town = 'Town of Purcellville';
+    const april = ['April 6, 2027 - Special Election', 'Washington County', 'Deadlines:'];
+    await go([...block(town), ...april]);
+    ok();
+    expect(texts(await go([...block(town, 'Fairfax County'), ...april]))).toContain('new: new: Mar 9, 2027 Special Election | Fairfax County');
+    for (const word of ['CANCELLED', 'Canceled']) {
+      expect((await go([...block(word, town), ...april])).finds.map((f) => f.type), word).toEqual(['canceled']);
+    }
+    ok();
+    const second = await go([...block('Canceled', town), april[0], 'Canceled', ...april.slice(1)]);
+    expect(texts(second)).toBe('canceled: canceled or postponed: Special Election | Canceled');
+  });
+
+  it('reads an election line that starts with its date, whatever else it says', () => {
+    const read = (line: string) => rowsFrom(rows, htmlLines(`<p>${line}</p>`))!.length;
+    expect(read('May 4, 2027 - Special Election, ballot question on the bond')).toBe(1);
+    expect(read('May 4, 2027 - Special Election, voting through 7 PM, as posted')).toBe(1);
+    expect(read('Ballots for the election are mailed May 4, 2027')).toBe(0);
+    expect(read('May 4, 2027 - Last day to register for the primary election')).toBe(0);
+  });
+
+  it('does not fetch a site whose robots.txt cannot be read', async () => {
+    for (const fail of [500, 'timeout'] as const) {
+      const asked: string[] = [];
+      const fetch = (async (url: string) => {
+        asked.push(url);
+        if (fail === 'timeout') throw new Error('timed out');
+        return new Response('', { status: fail });
+      }) as unknown as typeof globalThis.fetch;
+      const r = await watch('', { fetch });
+      expect(r.code).toBe(2);
+      expect(texts(r)).toContain('robots.txt could not be read');
+      expect(asked).toEqual(['https://example.gov/robots.txt', 'https://example.gov/robots.txt']);
+    }
+  });
+
+  it('check:2027 leaves a closed page to a person, never OK, and fails once that check is old', async () => {
+    const la = ELECTIONS_2027.find((e) => e.state === 'la' && e.date === '2027-03-13')!;
+    const asked: string[] = [];
+    const fetch = (async (url: string) => { asked.push(url); return new Response('User-agent: *\nDisallow: /'); }) as unknown as typeof globalThis.fetch;
+    vi.stubGlobal('fetch', fetch);
+    const { problems, checked } = await problemsWith({ ...la, confirm: undefined }, robotsGate(fetch, 0));
+    vi.unstubAllGlobals();
+    expect(asked).toEqual(['https://www.sos.la.gov/robots.txt']);
+    expect(problems.filter(Boolean)).toHaveLength(2);
+    expect(problems.every((p) => p!.startsWith('needs a person'))).toBe(true);
+    expect(verdict(problems, checked, new Date('2026-12-28T12:00:00Z')).status).toBe('UNREAD');
+    expect(verdict(problems, checked, new Date('2027-02-08T12:00:00Z')).status).toBe('FAIL');
+  });
+
+  it('watches or hand checks every document our list cites', () => {
+    const covered = new Set([...SOURCES.map((s) => s.url), ...HAND_CHECKS.flatMap((h) => h.url ?? [])]);
+    const cited = ELECTIONS_2027.flatMap((e) => [e.sourceUrl, e.officesSourceUrl, e.ifNeededUrl, ...(e.confirm ?? []).map((c) => c.url)]);
+    expect(cited.filter((url) => url && !covered.has(url))).toEqual([]);
   });
 
   it('a row dropping off after its day is not news', async () => {
     await watch(page(TWO));
-    accept(state, 'all');
+    ok();
     expect((await watch(page(TWO.slice(1)), { now: new Date('2027-03-10T12:00:00Z'), elections: [] })).finds.map((f) => f.type)).toEqual(['missed']);
   });
 
@@ -120,7 +200,7 @@ describe('election watch', () => {
     const r = await watch(moved, { elections: [ours] });
     expect(texts(r)).toContain('our words for va 2027-03-09 are not on the page');
     expect(texts(r)).toContain('moved to Mar 16, 2027');
-    accept(state, 'all');
+    ok();
     expect(texts(await watch(moved, { elections: [ours] }))).toContain('our words for va 2027-03-09');
   });
 
@@ -136,7 +216,7 @@ describe('election watch', () => {
     const ours = { ...ELECTIONS_2027[0], confirm: [{ url: scan.url, label: 'order', snippet: 'January 26, 2027', sha256: '0'.repeat(64) }], sourceUrl: URL_A };
     const go = () => watch('', { sources: [scan], elections: [ours], fetch: serve({ [scan.url]: '%PDF new' }) });
     expect((await go()).finds.map((f) => f.type)).toEqual(['ours']);
-    accept(state, 'all');
+    ok();
     expect((await go()).finds.map((f) => f.type)).toEqual(['ours']);
   });
 
@@ -154,7 +234,7 @@ describe('election watch', () => {
 
   it('lists hand checks once they are more than 30 days old', async () => {
     await watch(page(TWO), { hand: HAND_CHECKS });
-    accept(state, 'all');
+    ok();
     const quiet = await watch(page(TWO), { hand: HAND_CHECKS, now: new Date('2027-01-22T12:00:00Z') });
     expect(quiet.finds.filter((f) => f.type === 'hand')).toEqual([]);
     const due = await watch(page(TWO), { hand: HAND_CHECKS, now: new Date('2027-01-23T12:00:00Z') });

@@ -19,7 +19,7 @@ export type Source = {
   table?: true;
   /** rows: headings that say what the lines under them are about, outermost first. */
   sections?: RegExp[];
-  /** rows: the line after the date says what the election is. */
+  /** rows: the lines after the date, up to "Deadlines:" or the next date, say what is on. */
   next?: true;
   /** rows: which dated lines are election days. Default: any that names an election or runoff. */
   keep?: RegExp;
@@ -51,6 +51,10 @@ const PAGES: Source[] = [
   { id: 'ky-calendar', state: 'ky', kind: 'text', url: 'https://elect.ky.gov/Resources/Documents/2027%20Election%20Calendar.pdf', anchors: ['General Election Day'] },
   { id: 'pa-calendar', state: 'pa', kind: 'text', url: 'https://www.pa.gov/content/dam/copapwp-pagov/en/dos/programs/voting-and-elections/running-for-office/2027/2027-election-calendar.pdf', anchors: ['MUNICIPAL PRIMARY'] },
   { id: 'nj-primary', state: 'nj', kind: 'text', url: 'https://nj.gov/state/elections/assets/pdf/chrons/2027-chron-primary-election-1210.pdf', anchors: ['Primary Election Timeline'] },
+  { id: 'ms-calendar', state: 'ms', kind: 'text', url: 'https://www.sos.ms.gov/sites/default/files/publications/Election%20Calendar_2026.pdf', anchors: ['Primary Election'] },
+  { id: 'la-ethics', state: 'la', kind: 'text', url: 'https://www.ethics.la.gov/Pub/CampFinan/Sched/20271009.pdf', anchors: ['PRIMARY ELECTION'] },
+  { id: 'va-five-year', state: 'va', kind: 'text', url: 'https://www.elections.virginia.gov/media/boardpapers/calendar/Five_year_election_day_calendar-2026_2030.pdf', anchors: ['2027'] },
+  { id: 'ky-schedule', state: 'ky', kind: 'text', url: 'https://elect.ky.gov/Resources/Documents/Election%20Schedule%202026-2036.pdf', anchors: ['Governor'] },
   { id: 'nj-general', state: 'nj', kind: 'text', url: 'https://www.nj.gov/state/elections/assets/pdf/chrons/2027-chron-general-election.pdf', anchors: ['General Election Timeline'] },
 ];
 
@@ -67,7 +71,11 @@ export const SOURCES: Source[] = [...PAGES, ...scans(ELECTIONS_2027)];
 
 /** Places a script may not or cannot read. A person opens them about once a month, and records it
  *  with --hand <id>. `since` is the day each one went on this list. */
-export type HandCheck = { id: string; what: string; why: string; since: string; url?: string };
+export type HandCheck = {
+  id: string; what: string; why: string; since: string; url?: string;
+  /** The day a person last opened it, committed here so check:2027 sees it too. */
+  read?: string;
+};
 const ADDED = '2026-12-23';
 export const HAND_CHECKS: HandCheck[] = [
   { id: 'la-sos-dates', what: 'Louisiana election dates', url: 'https://www.sos.la.gov/elections-voting/election-dates', why: 'robots.txt disallows scripts' },
@@ -122,9 +130,13 @@ export function htmlLines(html: string, table = false): string[] {
 
 export type Row = { label: string; date: string; cancel?: true };
 
-const CANCELS = /will not be held|no (special )?election will be|election (has been |is )?(cancell?ed|postponed|rescheduled)/i;
-// Banners, clocks, and deadlines: dated lines that are not election days.
-const NOISE = /deadline|regist|absentee|ballot|early voting|qualif|fil(e|ing)\b|last day|first day|updated|modified|posted|today|through|official results|candidates may/i;
+// "Cancelled" alone counts in a short line. In long text it is usually a law about cancelling.
+const CANCELS = /^(?=.{0,120}$).*\bcancell?ed\b|will not be held|no (special )?election will be|election (has been |is )?(postponed|rescheduled)/i;
+// Deadlines: dated lines that are not election days.
+const DEADLINES = /deadline|regist|qualif|fil(e|ing)\b|last day|first day|candidates may/i;
+// Banners, clocks, and notes. A line that starts with its date is read even with these words.
+const NOISE = /absentee|ballot|early voting|updated|modified|posted|today|through|official results/i;
+const startsWithDate = (line: string) => line.replace(/^[^\p{L}\p{N}]+/u, '').search(datePattern()) === 0;
 
 // A day set aside in case an election is called is not an election.
 const UNSCHEDULED = /is reserved to|available for public elections|elections may be held/i;
@@ -143,23 +155,42 @@ export function rowsFrom(source: Source, lines: string[]): Row[] | null {
   }
   const rows = new Map<string, Row>();
   const under: string[] = [];
+  /** The last dated election line, so a notice under it says which election it means. */
+  let heading: { label: string; date: string } | undefined;
   const add = (row: Row) => rows.set(`${row.label}|${row.date}`, row);
+  const words = (text: string) => text.replace(datePattern(), ' ').replace(/[^\p{L}\p{N}().,&' -]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[ .,-]+|[ .,-]+$/g, '');
+  const label = (...parts: (string | undefined)[]) => [...under, ...parts].filter(Boolean).join(' | ');
   for (const [i, line] of part.entries()) {
     const level = source.sections?.findIndex((re) => re.test(line)) ?? -1;
     if (level >= 0) {
       under.length = level;
       under[level] = line;
+      heading = undefined;
       continue;
     }
     if (UNSCHEDULED.test(line)) continue;
     const dates = datesIn(line, source.year);
-    const label = (text: string) => [...under, text.replace(datePattern(), ' ').replace(/[^\p{L}\p{N}().,&' -]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[ .,-]+|[ .,-]+$/g, '')].filter(Boolean).join(' | ');
-    if (CANCELS.test(line)) add({ label: label(line), date: [...dates].sort().at(-1) ?? '', cancel: true });
-    else if (source.also?.test(line)) add({ label: label(line), date: '' });
+    const starts = dates.length > 0 && startsWithDate(line);
+    if (CANCELS.test(line)) {
+      const text = label(heading?.label, words(line));
+      const date = [...dates, heading?.date ?? ''].sort().at(-1)!;
+      // The same notice twice under one heading is two notices.
+      let numbered = text;
+      for (let n = 2; rows.has(`${numbered}|${date}`); n += 1) numbered = `${text} (${n})`;
+      add({ label: numbered, date, cancel: true });
+    } else if (source.also?.test(line)) add({ label: label(words(line)), date: '' });
     // A table row holds the election day first and its deadlines after, so its words are not noise.
-    else if (dates.length && (source.keep ?? /elect|runoff|primary/i).test(line) && (source.table || !NOISE.test(line))) {
-      add({ label: label(source.next ? `${line} ${part[i + 1] ?? ''}` : line), date: dates[0] });
-    }
+    else if (dates.length && (source.keep ?? /elect|runoff|primary/i).test(line) && (source.table || (!DEADLINES.test(line) && (starts || !NOISE.test(line))))) {
+      heading = { label: words(line), date: dates[0] };
+      const more: string[] = [];
+      if (source.next) {
+        for (const after of part.slice(i + 1)) {
+          if (/^Deadlines\b/i.test(after) || startsWithDate(after)) break;
+          if (!CANCELS.test(after) && words(after)) more.push(words(after));
+        }
+      }
+      for (const item of more.length ? more : [undefined]) add({ label: label(words(line), item), date: dates[0] });
+    } else if (starts && !DEADLINES.test(line)) heading = { label: words(line), date: dates[0] };
   }
   return [...rows.values()];
 }
@@ -227,6 +258,50 @@ export function ourWords(url: string, list: Election2027[], today: string): { en
     return words.filter((w): w is string => !!w).map((w) => ({ entry: `${e.state} ${e.date}${e.area ? ` (${e.area})` : ''}`, words: w }));
   });
 }
+
+/** Whether robots.txt lets our reader (or every reader) open this address. */
+export function allowed(robots: string, url: string): boolean {
+  const groups: { agents: string[]; rules: { allow: boolean; path: string }[] }[] = [];
+  let naming = false;
+  for (const line of robots.split(/\r?\n/)) {
+    const m = /^\s*(user-agent|allow|disallow)\s*:\s*([^#]*)/i.exec(line);
+    if (!m) continue;
+    const [field, value] = [m[1].toLowerCase(), m[2].trim()];
+    if (field === 'user-agent') {
+      if (!naming) groups.push({ agents: [], rules: [] });
+      groups.at(-1)!.agents.push(value.toLowerCase());
+    } else if (value) groups.at(-1)?.rules.push({ allow: field === 'allow', path: value });
+    naming = field === 'user-agent';
+  }
+  const own = groups.filter((g) => g.agents.includes('plainballotcheck'));
+  const rules = (own.length ? own : groups.filter((g) => g.agents.includes('*'))).flatMap((g) => g.rules);
+  const { pathname, search } = new URL(url);
+  const matches = rules.filter((r) => {
+    const pattern = r.path.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\$$/, '(?!.)');
+    return new RegExp(`^${pattern.replace(/\$(?=.)/g, '\\$')}`).test(pathname + search);
+  });
+  // The longest rule wins, and allow wins a tie.
+  matches.sort((a, b) => b.path.length - a.path.length || Number(b.allow) - Number(a.allow));
+  return matches[0]?.allow ?? true;
+}
+
+/** A site's robots.txt: '' when it has none, and null when it could not be read (a timeout, a 429,
+ *  or a server error, after one more try), which means the site is not to be fetched. */
+export async function readRobots(origin: string, get: typeof fetch, headers: Record<string, string>, wait = 5_000): Promise<string | null> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (attempt) await new Promise((done) => setTimeout(done, wait));
+    try {
+      const res = await get(`${origin}/robots.txt`, { headers, signal: AbortSignal.timeout(20_000) });
+      if (res.ok) return await res.text();
+      if (res.status < 500 && res.status !== 429) return '';
+    } catch {
+      // Tried again below.
+    }
+  }
+  return null;
+}
+
+export const AGENT = 'PlainBallotCheck/1.0 (+https://plainballot.com)';
 
 /** One more try when a request fails. A refusal (202, 403, 429) is an answer, so it is not retried. */
 export function retryingFetch(plain: typeof fetch, wait = 5_000): typeof fetch {
