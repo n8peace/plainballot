@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ElectionSources, electionArea } from '@/components/ElectionSources';
+import { ElectionPageLink, ElectionSources, electionArea } from '@/components/ElectionSources';
 import { LouieCard } from '@/components/LouieCard';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { longDate } from '@/lib/ballot/state-races';
@@ -70,7 +70,7 @@ export default function Elections2027() {
                     {e.offices.length ? `On the ballot: ${e.offices.join(', ')}` : e.area ? '' : /runoff/i.test(e.name) ? 'Only races that need a runoff' : 'The source does not list the offices'}
                     {' · '}Source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a>
                     {e.officesSourceUrl && e.officesSourceUrl !== e.sourceUrl && <>, <a href={e.officesSourceUrl}>{sourceHost(e.officesSourceUrl)}</a></>}
-                    <ElectionSources e={e} />
+                    <ElectionSources e={e} /><ElectionPageLink e={e} />
                   </span>
                 </li>
               ))}

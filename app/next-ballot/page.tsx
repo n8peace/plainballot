@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ElectionSources, electionArea } from '@/components/ElectionSources';
+import { ElectionPageLink, ElectionSources, electionArea } from '@/components/ElectionSources';
 import { LouieCard } from '@/components/LouieCard';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { longDate } from '@/lib/ballot/state-races';
@@ -57,7 +57,7 @@ export default function NextBallot() {
               {s.elections.map((e) => (
                 <li key={`${e.date} ${e.area ?? ''}`}>
                   <span>{electionTitle(e)}, {electionDay(e.date)}</span>
-                  <span className="pp-state-choices">{e.area && `${electionArea(e)} · `}Official source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a><ElectionSources e={e} /></span>
+                  <span className="pp-state-choices">{e.area && `${electionArea(e)} · `}Official source: <a href={e.sourceUrl}>{sourceHost(e.sourceUrl)}</a><ElectionSources e={e} /><ElectionPageLink e={e} /></span>
                 </li>
               ))}
             </ul>

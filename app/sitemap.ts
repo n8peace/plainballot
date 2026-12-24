@@ -7,6 +7,7 @@ import { lastChanged, newest } from '@/lib/page-dates';
 import { SITE_URL } from '@/lib/share';
 import { TERMS, termChanged, termExamples, termUrl, termsHubChanged } from '@/lib/terms';
 import { PAGE_2027, PAGE_NEXT_BALLOT, changed2027 } from '@/lib/elections-2027';
+import { electionPages, pageChanged } from '@/lib/election-pages';
 import { HOME_PAGE_SOURCES } from '@/lib/seo';
 import { ANSWERS, ANSWER_FILES, answerUrl } from '@/lib/answers';
 
@@ -34,6 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...terms.map((t) => ({ url: termUrl(t.slug), lastModified: termChanged(t, contests), changeFrequency: 'monthly' as const, priority: 0.5 })),
     { url: PAGE_NEXT_BALLOT, lastModified: newest(lastChanged(['app/next-ballot/page.tsx']), changed2027()), changeFrequency: 'weekly', priority: 0.6 },
     { url: PAGE_2027, lastModified: newest(lastChanged(['app/elections/2027/page.tsx']), changed2027()), changeFrequency: 'weekly', priority: 0.6 },
+    ...electionPages().map((p) => ({ url: p.url, lastModified: newest(lastChanged(['app/elections/2027/[slug]/page.tsx']), pageChanged(p)), changeFrequency: 'weekly' as const, priority: 0.6 })),
     ...ANSWERS.map((a) => ({ url: answerUrl(a.slug), lastModified: lastChanged(ANSWER_FILES), changeFrequency: 'monthly' as const, priority: 0.5 })),
     ...raceEntries(contests),
   ];

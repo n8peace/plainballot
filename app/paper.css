@@ -120,6 +120,7 @@
 .pp-review { margin-top: 20px; }
 .pp-review a { color: var(--ink); }
 .pp-race-return { margin: 24px 0 0; padding-top: 24px; border-top: 1px solid var(--rule-strong); font-family: var(--sans); font-size: 16px; }
+.pp-next-step .pp-btn, .pp-next-step .pp-btn:hover { display: inline-flex; align-items: center; color: var(--paper); text-decoration: none; }
 .louie-card { margin-top: 48px; padding: 20px; border: 1px solid var(--rule); font-family: var(--sans); }
 .louie-card h2 { margin: 0; font-family: var(--serif); font-size: 24px; line-height: 1.2; }
 .louie-card p { margin: 6px 0 16px; color: var(--ink-2); font-size: 15px; }
