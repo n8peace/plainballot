@@ -80,6 +80,35 @@ export interface Contest {
   record?: { issue: IssueId; stance: Stance; facts: Fact[] };
 }
 
+/** One upcoming election we list for a voter's districts. */
+export interface UpcomingElection {
+  state: string; // two-letter, lowercase
+  stateName: string;
+  date: string; // YYYY-MM-DD
+  name: string;
+  /** Held only if an earlier round leaves the race open. */
+  ifNeeded: boolean;
+  /** Days from today, in Eastern time. 0 is election day. */
+  daysLeft: number;
+  /** 'maybe' when it covers only some districts and we could not tell the voter's. */
+  match: 'yes' | 'maybe';
+  why: string;
+  /** True when only some districts vote in it. */
+  districtsOnly: boolean;
+  offices: string[];
+  sources: { url: string; label: string }[];
+  /** This election's page on plainballot.com, when there is one. */
+  page: string | null;
+}
+
+export interface NextVote {
+  /** 'none': we list nothing, which is not the same as no election. 'unknown-place': no districts. */
+  status: 'listed' | 'none' | 'unknown-place';
+  elections: UpcomingElection[];
+  /** Where to find an official election office. */
+  officeUrl: string;
+}
+
 export interface Ballot {
   electionName: string;
   /** The voter's districts, when their address was found. */
@@ -92,6 +121,8 @@ export interface Ballot {
   place: string;
   sample: boolean;
   notice?: string;
+  /** When the voter votes next, from official dates. Added to address lookups. */
+  nextVote?: NextVote;
   contests: Contest[];
 }
 

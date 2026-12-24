@@ -353,3 +353,18 @@ img{max-width:100%}
 /* Spelled out for screen readers everywhere, and visibly on phones where the column heading is hidden. */
 .fit-long{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:560px){.fit-long{position:static;width:auto;height:auto;overflow:visible;clip:auto}}
+
+/* "When do I vote next?", at the top of an address result (components/NextVotePanel.tsx). */
+.nv{border:1px solid var(--ink);padding:16px;margin:24px 0;overflow-wrap:anywhere;text-align:left}
+.nv h2.label{margin:0 0 8px}
+.nv p{margin:6px 0 0;font-family:var(--sans);font-size:14px;line-height:1.5;color:var(--ink-2)}
+.nv .nv-date{font-family:var(--serif);font-size:26px;font-weight:600;line-height:1.2;color:var(--ink);text-wrap:balance}
+.nv .nv-days,.nv .nv-name{font-size:16px;font-weight:600;color:var(--ink)}
+.nv .nv-none{font-size:16px;color:var(--ink)}
+.nv-item+.nv-item{border-top:1px solid var(--rule);margin-top:16px;padding-top:12px}
+.nv-item+.nv-item .nv-date{font-size:20px}
+.nv .nv-actions,.nv .nv-sources{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px}
+.nv .nv-actions{margin-top:10px}
+.nv .btn{min-height:44px}
+.nv-link{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);text-underline-offset:3px}
+.nv .nv-note{border-top:1px solid var(--rule);margin-top:12px;padding-top:12px}

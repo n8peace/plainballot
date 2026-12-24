@@ -1,4 +1,5 @@
 import { locate } from '../address/census';
+import { nextVote } from '../next-vote';
 import type { Ballot } from '../types';
 import { BallotLookupError, lookupGoogleCivic } from './google-civic';
 import { contestsForDivisions } from './positions';
@@ -19,7 +20,11 @@ const ELECTION = { electionName: 'General Election', electionDate: process.env.E
  */
 export async function getBallot(address: string): Promise<Ballot> {
   if (address.trim().toLowerCase() === 'sample') return SAMPLE_BALLOT;
+  const ballot = await findBallot(address);
+  return { ...ballot, nextVote: nextVote(ballot.districts ?? []) };
+}
 
+async function findBallot(address: string): Promise<Ballot> {
   const loc = await locate(address).catch((e) => {
     console.error('census lookup failed', e);
     return undefined;

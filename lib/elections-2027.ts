@@ -32,6 +32,9 @@ export type Election2027 = {
   area?: string;
   /** Counties or parishes, shown after the area where there is room. */
   areaDetail?: string;
+  /** The same area as lib/address/census.ts district keys. In the order of `confirm` when there is
+   *  one document per district. */
+  districts?: string[];
   /** The election is held only if an earlier round leaves the race open. The words that say so are
    *  in a confirm snippet, or on the page below. */
   ifNeeded?: true;
@@ -84,7 +87,7 @@ const NEW = { checked: '2026-12-23', since: '2026-12-23' };
 // Florida. Each snippet runs from the district's heading to its election day, so a moved date, or an
 // "UPDATE" line saying a race will not be held (the state adds one there), fails the weekly check.
 const FL_URL = 'https://dos.fl.gov/elections/for-voters/special-elections/';
-const FL_AREA = { area: 'State Senate District 39 and State House Districts 111 and 112', areaDetail: 'part of Miami-Dade County' };
+const FL_AREA = { area: 'State Senate District 39 and State House Districts 111 and 112', areaDetail: 'part of Miami-Dade County', districts: ['fl/sldu-39', 'fl/sldl-111', 'fl/sldl-112'] };
 const FL_DISTRICTS = [
   { page: 'State Senate - District 39', order: '26-234', label: 'Senate District 39', says: 'Senate District 39', url: 'https://dos.fl.gov/media/711556/eo-26-234.pdf', sha256: '1c36de9723431d9004ec26e47e4f76b732341d03f157b96c75ee4138f5a9c077' },
   { page: 'State Representative - District 111', order: '26-257', label: 'House District 111', says: 'House of Representatives District 111', url: 'https://dos.fl.gov/media/711574/eo-26-257-hd-111.pdf', sha256: '309bac55562a870e8965512293e6d91cd767eaa98b5120a8348f9ee34b757bd4' },
@@ -103,6 +106,7 @@ const FL_ORDERS: Confirmation[] = FL_DISTRICTS.map(({ url, label, sha256, says }
 const LA_URL = 'https://www.sos.la.gov/elections-voting/election-dates';
 const LA_AREA = {
   area: 'State House Districts 22, 61, 77, 94, 99, and 103',
+  districts: ['la/sldl-22', 'la/sldl-61', 'la/sldl-77', 'la/sldl-94', 'la/sldl-99', 'la/sldl-103'],
   areaDetail: '22: Grant, LaSalle, and Natchitoches parishes; 61: East Baton Rouge; 77: St. Tammany; 94: Jefferson and Orleans; 99: Orleans; 103: St. Bernard',
 };
 const LA_DISTRICTS = '22nd (Parishes of Grant, LaSalle, and Natchitoches), 61st (Parish of East Baton Rouge), 77th (Parish of St. Tammany), 94th (Parishes of Jefferson and Orleans), 99th (Parish of Orleans), and 103rd (Parish of St. Bernard) Representative Districts Only.';
@@ -175,7 +179,7 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     // The board's page and its calendar are two documents from one office.
-    state: 'dc', date: '2027-04-06', name: 'Special Election', area: 'Ward 4',
+    state: 'dc', date: '2027-04-06', name: 'Special Election', area: 'Ward 4', districts: ['dc/sldu-4'],
     sourceUrl: DC_URL,
     snippet: 'Tuesday, April 6, 2027 - Special Election',
     offices: ['Ward 4 Member of the D.C. Council'],
