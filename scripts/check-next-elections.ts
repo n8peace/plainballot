@@ -39,7 +39,7 @@ export function normalize(text: string): string {
     .replace(/ /g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-function htmlText(html: string): string {
+export function htmlText(html: string): string {
   return html
     .replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')

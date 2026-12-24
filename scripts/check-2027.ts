@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { retryingFetch } from '../lib/election-sources';
 import { ELECTIONS_2027, type Confirmation, type Election2027 } from '../lib/elections-2027';
 import { electionIsOver, todayEastern } from '../lib/next-election';
 import { checkEntry, fetchSource } from './check-next-elections';
@@ -61,6 +62,8 @@ async function problemsWith(e: Election2027): Promise<(string | null)[]> {
 }
 
 async function main() {
+  // One retry before a page counts as unread. Refusals are not retried.
+  globalThis.fetch = retryingFetch(globalThis.fetch);
   const asOf = process.argv[2];
   if (asOf && !/^\d{4}-\d{2}-\d{2}$/.test(asOf)) throw new Error('the day must be YYYY-MM-DD');
   const today = asOf ? new Date(`${asOf}T12:00:00Z`) : new Date();
