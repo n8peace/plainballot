@@ -366,7 +366,7 @@ const OR_REGISTRATION_LAW: Confirmation = {
   url: 'https://www.oregonlegislature.gov/bills_laws/ors/ors247.html', label: 'Oregon law, ORS 247.025', law: true,
   snippet: 'registration card must be postmarked not later than the 21st day immediately preceding the election',
 };
-const ON = { checked: '2026-11-17', since: '2026-11-17' };
+const ON = { checked: '2026-12-25', since: '2026-11-17' };
 
 const NEW = { checked: '2026-12-23', since: '2026-12-23' };
 const SPRING = { checked: '2026-12-24', since: '2026-12-24' };

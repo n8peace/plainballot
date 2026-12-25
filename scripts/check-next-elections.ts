@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { robotsGate, stale, type Gate } from '../lib/election-sources';
+import { NEEDS_PERSON, polite, stale, type Gate } from '../lib/election-sources';
 import { NEXT_ELECTIONS } from '../lib/next-election';
 
 type Entry = { state: string; date: string | null; sourceUrl: string | null; snippet: string | null; yearHeading?: string; checked?: string; law?: true };
@@ -101,14 +101,15 @@ export async function checkEntry(e: Entry): Promise<string | null> {
 /** Reads a page only if robots.txt allows it. If not, it needs a person, and a closed page fails once
  *  its last check is more than 45 days old. */
 export async function gated(gate: Gate, url: string | null, checked: string | undefined, check: () => Promise<string | null>, today = new Date()): Promise<{ status: 'PASS' | 'UNREAD' | 'NEEDS A PERSON' | 'FAIL'; problem: string | null }> {
-  const closed = url && (await gate(url));
-  if (closed) return { status: closed.includes('disallows') && (!checked || stale(checked, today)) ? 'FAIL' : 'NEEDS A PERSON', problem: closed };
-  const problem = await check();
+  // A page can also redirect to a closed one, which shows only once it is opened.
+  const problem = (url && (await gate(url))) || (await check());
+  if (problem?.includes(NEEDS_PERSON)) return { status: problem.includes('disallows') && (!checked || stale(checked, today)) ? 'FAIL' : 'NEEDS A PERSON', problem };
   return { status: !problem ? 'PASS' : problem.startsWith('could not read the source (bot check') ? 'UNREAD' : 'FAIL', problem };
 }
 
 async function main() {
-  const gate = robotsGate();
+  const { gate, fetch } = polite();
+  globalThis.fetch = fetch;
   const file = process.argv[2];
   const entries: Entry[] = file
     ? (JSON.parse(readFileSync(file, 'utf8')) as Entry[]).filter((e) => e.date)
