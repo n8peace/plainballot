@@ -650,6 +650,8 @@ export const ELECTIONS_2027: Election2027[] = [
   {
     state: 'tx', date: '2027-05-01', name: 'Local Elections', localContestOnly: true,
     officialOfficeUrl: 'https://www.sos.texas.gov/elections/',
+    // Remove with HELD_DISTRICTS, once each date is proved.
+    note: [{ text: 'State House District 93 and state Senate Districts 14 and 16 also need special elections, which may come sooner. We have not confirmed those dates. If you live there, ask your local election office.', url: null }],
     registerBy: TX_REGISTER_BY,
     sourceUrl: TX_DATES,
     snippet: 'May 1, 2027 - Uniform Election Date Authority Conducting Elections Local Political Subdivisions and Counties',
@@ -662,7 +664,7 @@ export const ELECTIONS_2027: Election2027[] = [
     state: 'in', date: '2027-05-04', name: 'Municipal Primary Election', localContestOnly: true, mixedBallot: true,
     partyRule: [
       { text: 'A local question', url: IN_LOCAL_QUESTION.url },
-      { text: ' can be on the ballot too. Ask your county election office how to vote only on that.', url: null },
+      { text: ' can be on the ballot too. If that is all you want to vote on, ask your county election office how it works.', url: null },
     ],
     officialOfficeUrl: 'https://www.in.gov/sos/elections/',
     sourceUrl: IN_CALENDAR, sourceLabel: 'Indiana Election Division',

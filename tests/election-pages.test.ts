@@ -136,6 +136,11 @@ describe('2027 election pages', () => {
     expect(virginia).toContain('Washington County');
   });
 
+  it('Texas names the districts whose special election dates are not confirmed', async () => {
+    const texas = electionPages().find((p) => p.code === 'tx')!;
+    expect(await html(texas.slug)).toContain('State House District 93 and state Senate Districts 14 and 16 also need special elections');
+  });
+
   it('New Hampshire says some towns and cities vote on other days, with the laws', async () => {
     const nh = await html('new-hampshire-local-election-day');
     expect(nh).toContain('669-1.htm">Some towns vote on another day.</a>');

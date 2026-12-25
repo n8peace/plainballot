@@ -236,7 +236,7 @@ describe('when do I vote next', () => {
     const oh = first('oh');
     for (const text of [oh.text, oh.ics]) expect(text).toContain('To vote only on a local question or issue, you do not need to declare a party.');
     expect(oh.text).toContain('for this election.');
-    expect(first('in').text).toContain('A local question can be on the ballot too. Ask your county election office how to vote only on that.');
+    expect(first('in').text).toContain('A local question can be on the ballot too. If that is all you want to vote on, ask your county election office how it works.');
     for (const code of ['mi', 'or', 'id']) expect(first(code).e.party, code).toBeNull();
     const april = first('ok', '2027-02-10');
     expect(april.ics).toContain('State Question 848, a statewide question, is also set for this day.');
