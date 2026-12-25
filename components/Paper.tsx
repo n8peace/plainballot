@@ -107,6 +107,7 @@ export function Paper({ sample, deadlines, builtAt }: { sample: Ballot; deadline
     window.scrollTo({ top: 0 });
     if (race) requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`race-${race}`)?.scrollIntoView()));
   };
+  const comingUp = sampleBallotHeader(sample).next;
   const ask = (
     <form className="pp-ask bh-ask" onSubmit={lookup}>
       <label className="bh-label" htmlFor="pp-address">Your street address</label>
@@ -150,9 +151,14 @@ export function Paper({ sample, deadlines, builtAt }: { sample: Ballot; deadline
               <h2 className="bh-head">Your ballot, and where each candidate stands.</h2>
               <p className="bh-deck">What they said and did, quoted exactly, with a link to the source.</p>
               {ask}
+              {/* Real dates sit with the form, never on the card of fictional candidates. */}
+              <div className="bh-dates">
+                <DeadlineLines deadlines={deadlines} builtAt={builtAt} className="bh-date" linkClassName="bh-date-link" wholeLine />
+                {comingUp && <p className="bh-date">{comingUp.text} {comingUp.href && <Link className="bh-date-link" href={comingUp.href}>{comingUp.linkText}</Link>}</p>}
+              </div>
             </div>
             <div className="bh-table">
-              <BallotHero sample={sample} deadlines={deadlines} builtAt={builtAt} onOpen={openSample} />
+              <BallotHero sample={sample} onOpen={openSample} />
             </div>
             <section className="pp-instr" aria-labelledby="pp-instr-head">
               <h2 id="pp-instr-head" className="pp-bar">How Plain Ballot works</h2>

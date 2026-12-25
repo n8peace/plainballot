@@ -74,7 +74,7 @@ describe('registration deadlines', () => {
   it('gives Wisconsin’s first cutoff with its times and the ways to register after it', () => {
     const [d] = on('2027-01-16T17:00:00Z');
     expect([d.state, d.date]).toEqual(['wi', '2027-01-27']);
-    expect(d.cutoff).toContain('Online by 11:59 p.m. Central time, in person by 5:00 p.m.');
+    expect(d.cutoff).toContain('Online by 11:59 p.m. Central time, or mailed and postmarked that day.');
     expect(d.later).toContain('through Friday, February 12, or at your polling place on Election Day.');
   });
 

@@ -359,7 +359,7 @@ const VA_LATER = {
   snippet: VA_SDR_STATE.snippet, also: [VA_SDR_TRAINING],
 };
 /** The Department's guide gives the close of business for each of these. */
-const VA_CLOSE = { text: 'The cutoff is the close of business that day.', proof: [{ url: VA_REGISTRATION_GUIDE.url, snippet: VA_REGISTRATION_GUIDE.snippet }] };
+const VA_CLOSE = { text: 'In person and on paper, the cutoff is the close of business that day.', proof: [{ url: VA_REGISTRATION_GUIDE.url, snippet: VA_REGISTRATION_GUIDE.snippet }] };
 const LOUDOUN = 'https://www.loudoun.gov/UpcomingElections';
 const WI_URL = 'https://elections.wi.gov/sites/default/files/documents/2027%20Wisconsin%20Elections%20Calendar%20Portrait.pdf';
 const WI_LAW = 'https://docs.legis.wisconsin.gov/statutes/statutes/5/i/02';
@@ -372,8 +372,8 @@ const WI_NONPARTISAN: LawFact = {
 const WI_PRIMARY_REGISTER_BY = {
   date: '2027-01-27', checked: '2026-12-25',
   cutoff: {
-    text: 'Online by 11:59 p.m. Central time, in person by 5:00 p.m., or mailed and postmarked that day.',
-    proof: [{ url: 'https://docs.legis.wisconsin.gov/statutes/statutes/6/ii/28', snippet: 'registration in person for an election closes at 5 p.m. on the 3rd Wednesday preceding the election.' }],
+    text: 'Online by 11:59 p.m. Central time, or mailed and postmarked that day.',
+    proof: [{ url: 'https://docs.legis.wisconsin.gov/statutes/statutes/6/ii/28', snippet: 'Electronic registration under s. 6.30 (5) for an election closes at 11:59 p.m. on the 3rd Wednesday preceding the election.' }],
   },
   confirm: [
     { url: WI_URL, label: 'Wisconsin Elections Commission calendar', snippet: '1/27/2027 Deadline for voters to use mail or 6.28(1) –must be postmarked no' },
@@ -525,6 +525,10 @@ export const ELECTIONS_2027: Election2027[] = [
     officialOfficeUrl: 'https://www.sos.wa.gov/elections',
     registerBy: {
       date: '2027-02-01', checked: '2026-12-24',
+      cutoff: {
+        text: 'Online or by mail, it must be received by that day.',
+        proof: [{ url: WA_CALENDAR, snippet: 'Deadline to receive new registrations and voter updates online and by mail for the February Special Election' }],
+      },
       confirm: [
         { url: WA_CALENDAR, label: 'Washington Secretary of State', snippet: 'Monday, February 01, 2027 Deadline to receive new registrations and voter updates online and by mail for the February Special Election' },
         { url: WA_THURSTON, label: 'Thurston County Auditor', snippet: 'The information must be received by an election official by this day. February 1, 2027' },

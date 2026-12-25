@@ -179,7 +179,7 @@ describe('2027 elections', () => {
     expect(JSON.stringify(illinois)).not.toContain('elections.il.gov');
     expect(readFileSync('lib/elections-2027.ts', 'utf8')).toContain('Passover in 2027 begins the\n    // evening of April 21, so the first Tuesday in April remains April 6.');
     // The election board is linked for readers to check a deadline, and is never a source.
-    expect(JSON.stringify(additions, (k, v) => (k === 'deadlineUnconfirmed' ? undefined : v))).not.toMatch(/cboeprod|chicagoelections|Election Information Pamphlet/);
+    expect(JSON.stringify(additions, (k, v) => (k === 'deadlineUnconfirmed' && v === 'https://chicagoelections.gov/' ? undefined : v))).not.toMatch(/cboeprod|chicagoelections|Election Information Pamphlet/);
   });
 
   it('documents that every registration deadline needs two official documents', () => {
