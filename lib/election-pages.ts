@@ -8,10 +8,11 @@ import { SITE_URL } from './share';
 import { STATES, stateSlug } from './states';
 
 export function pageSlug(e: Pick<Election2027, 'state' | 'name' | 'area' | 'areaKind' | 'localContestOnly'>): string {
-  const suffix = /special/i.test(e.name)
-    ? '-special-election'
-    : e.localContestOnly
-      ? '-local-election-day'
+  // A local election day keeps that name even when the state calls it a special election.
+  const suffix = e.localContestOnly
+    ? '-local-election-day'
+    : /special/i.test(e.name)
+      ? '-special-election'
       : e.areaKind === 'city' || e.areaKind === 'town'
         ? `-${e.area!.toLowerCase().replace(/[^a-z]+/g, '-')}-city-election`
         : e.areaKind === 'county'
@@ -32,7 +33,18 @@ const HEADINGS: Record<string, string> = {
   'district-of-columbia-special-election': 'D.C. special election 2027: At-Large and Ward 4 Council',
   'colorado-denver-city-election': 'Denver, Colorado General Municipal Election 2027',
   'illinois-chicago-city-election': 'Chicago, Illinois municipal election and runoff 2027',
+  'idaho-local-election-day': 'Idaho May 2027 local elections',
+  'indiana-local-election-day': 'Indiana municipal primary election 2027',
+  'michigan-local-election-day': 'Michigan May 2027 local elections',
   'missouri-local-election-day': 'Missouri General Municipal Election Day 2027',
+  'new-hampshire-local-election-day': 'New Hampshire town elections 2027',
+  'ohio-local-election-day': 'Ohio primary and special election 2027',
+  'oklahoma-local-election-day': 'Oklahoma school board and city elections 2027',
+  'oregon-local-election-day': 'Oregon district elections May 2027',
+  'texas-fort-worth-city-election': 'Fort Worth, Texas city election 2027',
+  'texas-local-election-day': 'Texas May 2027 local elections',
+  'vermont-local-election-day': 'Vermont Town Meeting Day 2027',
+  'washington-local-election-day': 'Washington February special election 2027',
   'virginia-special-election': 'Virginia local special elections 2027',
   'wisconsin-local-election-day': 'Wisconsin Spring Primary 2027',
   wisconsin: 'Wisconsin Spring Election 2027',

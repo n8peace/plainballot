@@ -183,8 +183,34 @@ describe('when do I vote next', () => {
     expect(picked(dc(4), '2027-04-07')).toEqual([]);
   });
 
+  it('shows a local election day to every address in its state, and never as a sure thing', () => {
+    const days = { ok: ['2027-02-09', '2027-04-06'], wa: ['2027-02-09'], vt: ['2027-03-02'], nh: ['2027-03-09'], tx: ['2027-05-01'], in: ['2027-05-04'], mi: ['2027-05-04'], oh: ['2027-05-04'], id: ['2027-05-18'], or: ['2027-05-18'] };
+    for (const [code, dates] of Object.entries(days)) {
+      const { elections } = nextVote([state(code)], '2026-12-24');
+      const local = elections.filter((e) => e.contestOnly);
+      expect(local.map((e) => e.date), code).toEqual(dates);
+      for (const e of local) {
+        expect(e.match, code).toBe('maybe');
+        expect(e.why).toBe('You have something to vote on only if your area has a contest that day.');
+        expect(e.officialOfficeUrl).toMatch(/^https:\/\//);
+      }
+      expect(picked([state('ga')], '2026-12-24').some((d) => dates.some((x) => d.startsWith(x)))).toBe(false);
+    }
+  });
+
+  it('Texas: Houston gets the local election day, Fort Worth gets its own election, and Dallas does not', () => {
+    const texas = (c: string, city?: string) => nextVote([state('tx'), county('tx', c), ...(city ? [place('tx', city)] : [])], '2026-12-24').elections.map((e) => `${e.date} ${e.match} ${e.place}`);
+    expect(texas('Harris', 'Houston')).toEqual(['2027-05-01 maybe null']);
+    expect(texas('Dallas', 'Dallas')).toEqual(['2027-05-01 maybe null']);
+    expect(texas('Tarrant', 'Fort Worth')).toEqual(['2027-05-01 yes Fort Worth']);
+    expect(texas('Denton', 'Fort Worth')).toEqual(['2027-05-01 yes Fort Worth']);
+    expect(texas('Tarrant', 'Arlington')).toEqual(['2027-05-01 maybe null']);
+    // Tarrant County with no city found: it might be Fort Worth.
+    expect(texas('Tarrant')).toEqual(['2027-05-01 maybe null', '2027-05-01 maybe Fort Worth']);
+  });
+
   it('never says there is no election', () => {
-    for (const [districts, status] of [[[state('tx')], 'none'], [[], 'unknown-place']] as const) {
+    for (const [districts, status] of [[[state('nc')], 'none'], [[], 'unknown-place']] as const) {
       const next = nextVote([...districts], '2026-12-23');
       expect(next.status).toBe(status);
       const html = renderToStaticMarkup(createElement(NextVotePanel, { next }));

@@ -57,9 +57,12 @@ describe('2027 election pages', () => {
 
   it('keeps these addresses, whatever the dates', () => {
     expect(pages.map((p) => p.slug).sort()).toEqual([
-      'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-special-election', 'illinois-chicago-city-election',
-      'kentucky', 'louisiana', 'louisiana-special-election', 'mississippi', 'missouri-local-election-day', 'new-jersey', 'pennsylvania', 'virginia',
-      'virginia-special-election', 'wisconsin', 'wisconsin-local-election-day',
+      'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-special-election', 'idaho-local-election-day',
+      'illinois-chicago-city-election', 'indiana-local-election-day', 'kentucky', 'louisiana', 'louisiana-special-election',
+      'michigan-local-election-day', 'mississippi', 'missouri-local-election-day', 'new-hampshire-local-election-day', 'new-jersey',
+      'ohio-local-election-day', 'oklahoma-local-election-day', 'oregon-local-election-day', 'pennsylvania', 'texas-fort-worth-city-election',
+      'texas-local-election-day', 'vermont-local-election-day', 'virginia', 'virginia-special-election', 'washington-local-election-day',
+      'wisconsin', 'wisconsin-local-election-day',
     ]);
     const moved = ELECTIONS_2027.map((e) => ({ ...e, date: '2027-12-30' }));
     expect(moved.map(pagePath)).toEqual(ELECTIONS_2027.map(pagePath));
