@@ -3,13 +3,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ElectionCountdown } from '@/components/ElectionCountdown';
 import { ElectionSources, electionArea } from '@/components/ElectionSources';
-import { PartyNote } from '@/components/PartyNote';
+import { LinkedText, PartyNote } from '@/components/PartyNote';
 import { RegisterBy } from '@/components/RegisterBy';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { STATE_OFFICES } from '@/lib/answers';
 import { longDate } from '@/lib/ballot/state-races';
 import { electionPage, electionPages, pageChanged, pageDescription, pageTitle } from '@/lib/election-pages';
-import { PAGE_2027, anchor2027, electionPlace, electionTitle, isPrimary, mayNotBeHeld, officesLabel } from '@/lib/elections-2027';
+import { PAGE_2027, anchor2027, electionPlace, electionTitle, isPrimary, mayNotBeHeld, officesLabel, showsPartyNote } from '@/lib/elections-2027';
 import { localContestOnlyLine } from '@/lib/local-contest-only';
 import { partyNote } from '@/lib/next-vote';
 import { electionDay, electionIsOver, scope, sourceHost, todayEastern } from '@/lib/next-election';
@@ -44,7 +44,7 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
   const where = wide
     ? [`${scope(p.code) === 'districtwide' ? 'Districtwide' : 'Statewide'} in ${p.code === 'dc' ? 'the District of Columbia' : state}.`, ...areas.map((a) => `A separate election is ${a.replace(/^Only/, 'only')}.`)]
     : localDay
-      ? [`This date is used across ${state}, but you have something to vote on only where an area has a contest that day.`]
+      ? [`This date is used across ${state}, but you have something to vote on only where an area has a contest that day.${p.elections.some((e) => e.statewideQuestion) ? ' On one date below, a statewide question is also set.' : ''}`]
     : areas.map((a) => `${a}, ${state}.`);
   // The other page for the same state, when there is one.
   const sisters = electionPages().filter((o) => o.code === p.code && o.slug !== p.slug);
@@ -99,11 +99,12 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
               </li>
             </ul>
             <ElectionCountdown date={e.date} ifNeeded={mayNotBeHeld(e)} builtOn={todayEastern()} />
-            {isPrimary(e) && !e.nonpartisan && !electionIsOver(e.date, todayEastern()) && (
+            {e.note && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law"><LinkedText parts={e.note} /></p>}
+            {showsPartyNote(e) && !electionIsOver(e.date, todayEastern()) && (
               <PartyNote party={partyNote(e.partyRule)} className="pp-meta pp-law" />
             )}
             {e.nonpartisan && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law"><a href={e.nonpartisan.url}>This primary is nonpartisan under Wisconsin law.</a></p>}
-            {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} laterRegistration={e.registerBy.laterRegistration} what={isPrimary(e) ? 'primary' : 'election'} className="pp-meta pp-law" />}
+            {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} laterRegistration={e.registerBy.laterRegistration} what={isPrimary(e) && !e.mixedBallot ? 'primary' : 'election'} className="pp-meta pp-law" />}
             <p className="pp-meta">Date last checked against its source: {longDate(e.checked)}</p>
           </section>
         ))}

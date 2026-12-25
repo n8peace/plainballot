@@ -12,6 +12,9 @@ import { electionDay } from '../lib/next-election';
 import { SITE_URL } from '../lib/share';
 
 vi.mock('../lib/ballot/data', async (original) => ({ ...(await original<object>()), allContests: async () => [], dataUpdated: async () => undefined }));
+// Each page render asks git for a date twice, a new process each time: slow, and a timeout on a
+// busy machine. tests/page-dates.test.ts covers the real dates.
+vi.mock('../lib/page-dates', async (original) => ({ ...(await original<object>()), lastChanged: () => '2026-12-01' }));
 afterEach(() => vi.useRealTimers());
 
 const params = (slug: string) => ({ params: Promise.resolve({ slug }) }) as never;
@@ -37,7 +40,7 @@ describe('2027 election pages', () => {
 
   it('labels only local-contest-only entries in every rendered election list', async () => {
     on('2026-12-23');
-    const local = ELECTIONS_2027.filter((e) => e.localContestOnly);
+    const local = ELECTIONS_2027.filter((e) => e.localContestOnly && !e.statewideQuestion);
     for (const List of [Elections2027, NextBallot]) {
       const out = renderToStaticMarkup(createElement(List));
       const rows = [...out.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((match) => match[1]);
@@ -50,16 +53,19 @@ describe('2027 election pages', () => {
 
     for (const p of pages) {
       const out = await html(p.slug);
-      const count = p.elections.filter((e) => e.localContestOnly).length;
+      const count = p.elections.filter((e) => e.localContestOnly && !e.statewideQuestion).length;
       expect(out.match(new RegExp(LOCAL_CONTEST_LINE, 'g')) ?? [], p.slug).toHaveLength(count);
     }
   });
 
   it('keeps these addresses, whatever the dates', () => {
     expect(pages.map((p) => p.slug).sort()).toEqual([
-      'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-special-election', 'illinois-chicago-city-election',
-      'kentucky', 'louisiana', 'louisiana-special-election', 'mississippi', 'missouri-local-election-day', 'new-jersey', 'pennsylvania', 'virginia',
-      'virginia-special-election', 'wisconsin', 'wisconsin-local-election-day',
+      'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-special-election', 'idaho-local-election-day',
+      'illinois-chicago-city-election', 'indiana-local-election-day', 'kentucky', 'louisiana', 'louisiana-special-election',
+      'michigan-local-election-day', 'mississippi', 'missouri-local-election-day', 'new-hampshire-local-election-day', 'new-jersey',
+      'ohio-local-election-day', 'oklahoma-local-election-day', 'oregon-local-election-day', 'pennsylvania',
+      'texas-local-election-day', 'vermont-local-election-day', 'virginia', 'virginia-special-election', 'washington-local-election-day',
+      'wisconsin', 'wisconsin-local-election-day',
     ]);
     const moved = ELECTIONS_2027.map((e) => ({ ...e, date: '2027-12-30' }));
     expect(moved.map(pagePath)).toEqual(ELECTIONS_2027.map(pagePath));
@@ -128,6 +134,26 @@ describe('2027 election pages', () => {
     const areaCopy = [...virginia.matchAll(/<(?:h2|p class="pp-deck sm")[^>]*>(.*?)<\/(?:h2|p)>/g)].map((m) => m[1]).join(' ');
     expect(areaCopy).not.toMatch(/Spotsylvania County(?!, Chancellor District)/);
     expect(virginia).toContain('Washington County');
+  });
+
+  it('Texas names the districts whose special election dates are not confirmed', async () => {
+    const texas = electionPages().find((p) => p.code === 'tx')!;
+    expect(await html(texas.slug)).toContain('State House District 93 and state Senate Districts 14 and 16 also need special elections');
+  });
+
+  it('New Hampshire says some towns and cities vote on other days, with the laws', async () => {
+    const nh = await html('new-hampshire-local-election-day');
+    expect(nh).toContain('669-1.htm">Some towns vote on another day.</a>');
+    expect(nh).toContain('44-11.htm">Cities can vote on other days.</a>');
+  });
+
+  it('Oklahoma April names the statewide question set for that day, with both documents', async () => {
+    const ok = await html('oklahoma-local-election-day');
+    expect(ok).toContain('On one date below, a statewide question is also set.');
+    expect(ok).toContain('Local contests where an area has one, and a statewide question');
+    expect(ok.replace(/<[^>]+>/g, '')).toContain('State Question 848, a statewide question, is also set for this day. Check with the State Election Board that it will be held.');
+    expect(ok).toContain('proposed-questions.html"');
+    expect(ok).toContain('governor-stitt-sends-constitutional-convention');
   });
 
   it('puts Denver in the new Colorado page address', () => {

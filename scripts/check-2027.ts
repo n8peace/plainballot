@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AGENT, HAND_CHECKS, allowed, readRobots, retryingFetch } from '../lib/election-sources';
-import { ELECTIONS_2027, PARTY_LAWS, type Confirmation, type Election2027 } from '../lib/elections-2027';
+import { ELECTIONS_2027, NOTE_FACTS, PARTY_LAWS, type Confirmation, type Election2027 } from '../lib/elections-2027';
 import { electionIsOver, todayEastern } from '../lib/next-election';
 import { checkEntry, fetchSource } from './check-next-elections';
 import { checkTerm } from './check-terms';
@@ -134,7 +134,7 @@ async function main() {
   // The laws are checked on their own, so they stay checked after any one election has passed.
   const checks = [
     ...current.map((e) => ({ name: `${e.state} ${e.date}`, run: () => problemsWith(e, gate, todayEastern(today)) })),
-    ...PARTY_LAWS.map((law) => ({
+    ...[...PARTY_LAWS, ...NOTE_FACTS].map((law) => ({
       name: law.label,
       run: async () => ({ problems: [(await gate(law.url)) ?? (await checkTerm({ sourceUrl: law.url, snippet: law.snippet }))], checked: law.checked }),
     })),

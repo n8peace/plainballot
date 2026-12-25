@@ -3,7 +3,7 @@
 // Nothing about the address goes in or out, and nothing is stored or logged.
 import { STATE_OFFICES } from './answers';
 import { pagePath } from './election-pages';
-import { ELECTIONS_2027, isPrimary, mayNotBeHeld, type Election2027, type RulePart } from './elections-2027';
+import { ELECTIONS_2027, HELD_DISTRICTS, isPrimary, showsPartyNote, mayNotBeHeld, type Election2027, type RulePart } from './elections-2027';
 import { NEXT_ELECTIONS, electionIsOver, sourceHost, todayEastern } from './next-election';
 import { STATES } from './states';
 import type { NextVote, UpcomingElection } from './types';
@@ -34,6 +34,13 @@ function reach(e: Election2027, districts: District[]): { match: 'yes' | 'maybe'
   return { match: ruledOut ? 'no' : 'maybe', own };
 }
 
+/** True when this address is, or might be, in a district with an earlier election whose date we have
+ *  not proved. When the lookup did not return that kind of district, we cannot rule it out. */
+function held(state: string, districts: District[]): boolean {
+  const layers = new Set(districts.map((d) => numberedLayer(d.key)));
+  return HELD_DISTRICTS.some((key) => key.startsWith(`${state}/`) && (districts.some((d) => d.key === key) || !layers.has(numberedLayer(key))));
+}
+
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const place = (code: string) => (code === 'dc' ? 'the District of Columbia' : STATES[code]);
 
@@ -52,8 +59,10 @@ export function nextVote(
   const state = districts.map((d) => d.key.split('/')[0]).find(Boolean);
   if (!state) return { status: 'unknown-place', elections: [], officeUrl };
 
+  if (held(state, districts)) return { status: 'none', elections: [], officeUrl };
+
   const elections: UpcomingElection[] = [];
-  const add = (e: Pick<UpcomingElection, 'date' | 'name' | 'place' | 'ifNeeded' | 'match' | 'why' | 'districtsOnly' | 'contestOnly' | 'officialOfficeUrl' | 'officialOfficeText' | 'party' | 'nonpartisan' | 'registerBy' | 'offices' | 'sources' | 'page'>) =>
+  const add = (e: Pick<UpcomingElection, 'date' | 'name' | 'place' | 'ifNeeded' | 'match' | 'why' | 'districtsOnly' | 'contestOnly' | 'statewideQuestion' | 'mixedBallot' | 'note' | 'officialOfficeUrl' | 'officialOfficeText' | 'party' | 'nonpartisan' | 'registerBy' | 'offices' | 'sources' | 'page'>) =>
     elections.push({ ...e, state, stateName: STATES[state], daysLeft: daysBetween(today, e.date) });
 
   for (const e of list) {
@@ -76,9 +85,12 @@ export function nextVote(
       match,
       districtsOnly: !!e.area && (!e.areaKind || e.areaKind === 'district' || !!e.unresolvedArea),
       contestOnly: !!e.localContestOnly,
+      statewideQuestion: !!e.statewideQuestion,
+      mixedBallot: !!e.mixedBallot,
+      note: e.note ?? null,
       officialOfficeUrl: e.officialOfficeUrl ?? null,
       officialOfficeText: e.officialOfficeText ?? null,
-      party: isPrimary(e) && !e.nonpartisan ? partyNote(e.partyRule) : null,
+      party: showsPartyNote(e) ? partyNote(e.partyRule) : null,
       nonpartisan: e.nonpartisan ? { text: 'This primary is nonpartisan under Wisconsin law.', url: e.nonpartisan.url } : null,
       registerBy: e.registerBy
         ? {
@@ -89,7 +101,9 @@ export function nextVote(
             laterRegistration: e.registerBy.laterRegistration ? { text: e.registerBy.laterRegistration.text, url: e.registerBy.laterRegistration.url } : null,
           }
         : null,
-      why: e.localContestOnly
+      why: e.statewideQuestion
+        ? 'Your area might have a contest that day, and a statewide question is also set for it.'
+        : e.localContestOnly
         ? 'You have something to vote on only if your area has a contest that day.'
         : e.unresolvedArea && own.length
           ? `Your address is in ${own.map((d) => d.label).join(' and ')}. You have something to vote on only if you live in the ${e.unresolvedArea}.`
@@ -118,6 +132,9 @@ export function nextVote(
       match: 'yes',
       districtsOnly: false,
       contestOnly: false,
+      statewideQuestion: false,
+      mixedBallot: false,
+      note: null,
       officialOfficeUrl: null,
       officialOfficeText: null,
       party: isPrimary(next) ? partyNote() : null,
