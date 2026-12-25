@@ -64,6 +64,13 @@ export type Election2027 = {
   nonpartisan?: LawFact;
   /** The state's party rule, only where we have read the law. */
   partyRule?: RulePart[];
+  /** The name says "primary", but the same ballot day also holds local questions or special
+   *  elections. No words may suggest that the whole day is a primary. */
+  mixedBallot?: true;
+  /** On a local election day, official documents also set a statewide question for the date. */
+  statewideQuestion?: true;
+  /** Sentences shown with the election everywhere, each fact linked to its official page. */
+  note?: RulePart[];
   /** The last day to register, always with two official documents. Shown through that day, then
    *  dropped. Later registration is mentioned only when its own official document says so. */
   registerBy?: {
@@ -130,7 +137,43 @@ const FL_PARTY_CHANGE_LAW = {
   text: 'A change of party after this date does not count for this primary.',
   snippet: 'When the registration books are closed for an upcoming election, an update or change to a voter’s party affiliation made pursuant to s. 97.1031 shall be permitted for that upcoming election unless such election is for the purpose of nominating a political party nominee, in which case the update or change shall be permitted only for the purpose of subsequent elections.',
 };
-export const PARTY_LAWS = [FL_PRIMARY_LAW, FL_OPEN_PRIMARY_LAW, FL_PARTY_CHANGE_LAW];
+const OH_ISSUE_ONLY_LAW: LawFact = {
+  url: 'https://codes.ohio.gov/ohio-revised-code/section-3513.18', label: 'Ohio law, section 3513.18', checked: '2026-12-24',
+  snippet: 'It shall not be necessary for electors desiring to vote only on the question or issue to declare their political affiliation.',
+};
+const IN_CALENDAR = 'https://www.in.gov/sos/elections/files/2026-Election-Calendar-Election-Administrators-Edition-Revised-March-2026.pdf';
+const IN_LOCAL_QUESTION: LawFact = {
+  url: IN_CALENDAR, label: 'Indiana Election Division, local questions', checked: '2026-12-24',
+  snippet: 'a local public question permitted to be printed on the primary election ballot',
+};
+export const PARTY_LAWS = [FL_PRIMARY_LAW, FL_OPEN_PRIMARY_LAW, FL_PARTY_CHANGE_LAW, OH_ISSUE_ONLY_LAW];
+
+const NH_CITY_LAW: LawFact = {
+  url: 'https://gc.nh.gov/rsa/html/III/44/44-11.htm', label: 'New Hampshire law, RSA 44:11', checked: '2026-12-24',
+  snippet: 'The meeting of the voters of each ward for the election of city and ward officers shall be held on such day as may be fixed by law or by ordinance of the city council',
+};
+const OK_QUESTION: LawFact = {
+  url: 'https://oklahoma.gov/sos/executive-legislative-records/legislative-branch/statewide-petitions-state-questions/proposed-questions.html',
+  label: 'Oklahoma Secretary of State, State Question 848', checked: '2026-12-24',
+  snippet: 'Question of whether the Legislature shall call a State Constitutional Convention ELECTION DATE: 04/06/2027',
+};
+const OK_QUESTION_ORDER: LawFact = {
+  url: 'https://oklahoma.gov/governor/newsroom/newsroom/2026/governor-stitt-sends-constitutional-convention-to-vote-of-the-pe1.html',
+  label: 'Oklahoma Governor, State Question 848', checked: '2026-12-24',
+  snippet: 'The Executive Proclamation sets a special election for April 6, 2027',
+};
+/** Facts beside an election that are not party laws, checked every week like the party laws. */
+export const NOTE_FACTS = [IN_LOCAL_QUESTION, NH_CITY_LAW, OK_QUESTION, OK_QUESTION_ORDER];
+
+/** State legislative districts with an election called or expected before the dates we list for the
+ *  state, where two official documents do not give its date yet. An address in one of them, or one
+ *  whose districts were not found, is shown no election in that state. A later date must never look
+ *  like the next one. Take a district off only when its election is on the list, or is over. */
+export const HELD_DISTRICTS = [
+  'tx/sldl-93', // the Tarrant County election page shows a special election, but no election day
+  'tx/sldu-14', // the seat is vacant and no date was found
+  'tx/sldu-16', // the seat is vacant and no date was found
+];
 export const FL_PARTY_RULE: RulePart[] = [
   { text: 'Florida ', url: null },
   { text: 'usually limits', url: FL_PRIMARY_LAW.url },
@@ -196,7 +239,6 @@ const TX_REGISTER_BY = {
     { url: 'https://www.sos.texas.gov/election-advisories/may-1-2027-election', label: 'Texas Secretary of State, election law calendar', snippet: 'Thursday, April 1, 2027 (30th day before election day) Last day to register to vote' },
   ],
 };
-const FORT_WORTH = 'https://www.fortworthtexas.gov/departments/citysecretary/elections';
 const OK_CALENDAR = 'https://oklahoma.gov/elections/elections-results/next-election/2027-voter-information-calendar.html';
 const OK_STATUTORY = 'https://oklahoma.gov/elections/elections-results/next-election/2027-statutory-election-dates-and-deadlines.html';
 const OK_CALENDAR_YEAR = '2027 Voter Information Calendar';
@@ -205,6 +247,13 @@ const WA_CALENDAR = 'https://www.sos.wa.gov/elections/calendar';
 const WA_THURSTON = 'https://www.thurstoncountywa.gov/departments/auditor/elections/voting-information/2027-election-dates-voter-registration-and-resolution-deadlines';
 const OH_FRANKLIN = 'https://vote.franklincountyohio.gov/getmedia/fa98e7a3-6a24-4a58-af62-6dd0e918ff4e/2027-Primary-Schedule';
 const OH_STARK = 'https://starkcountyohio.gov/government/offices/board_of_elections/voter_registration.php';
+const OR_CALENDAR = 'https://sos.oregon.gov/elections/Documents/current-elections-calendar.pdf';
+const OR_LOCAL_CALENDAR = 'https://sos.oregon.gov/elections/Documents/2026-2027-Local-Elections-Calendar-Referral.pdf';
+const OR_DATES_LAW = 'https://www.oregonlegislature.gov/bills_laws/ors/ors255.html';
+const OR_REGISTRATION_LAW: Confirmation = {
+  url: 'https://www.oregonlegislature.gov/bills_laws/ors/ors247.html', label: 'Oregon law, ORS 247.025', law: true,
+  snippet: 'registration card must be postmarked not later than the 21st day immediately preceding the election',
+};
 const ON = { checked: '2026-11-17', since: '2026-11-17' };
 
 const NEW = { checked: '2026-12-23', since: '2026-12-23' };
@@ -275,7 +324,7 @@ export const ELECTIONS_2027: Election2027[] = [
     ...NEW,
   },
   {
-    state: 'ok', date: '2027-02-09', name: 'Board of Education Primary Election', localContestOnly: true,
+    state: 'ok', date: '2027-02-09', name: 'Board of Education Primary and Special Elections', localContestOnly: true, mixedBallot: true,
     officialOfficeUrl: 'https://oklahoma.gov/elections.html',
     registerBy: {
       date: '2027-01-15', checked: '2026-12-24',
@@ -359,12 +408,38 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'nh', date: '2027-03-09', name: 'Town Elections', localContestOnly: true,
-    officialOfficeUrl: 'https://www.sos.nh.gov/elections', officialOfficeText: 'Some towns vote on another day. Check with your town clerk, or the state elections office.',
+    note: [
+      { text: 'Some towns vote on another day.', url: 'https://gc.nh.gov/rsa/html/LXIII/669/669-1.htm' },
+      { text: ' ', url: null },
+      { text: 'Cities can vote on other days.', url: NH_CITY_LAW.url },
+    ],
+    officialOfficeUrl: 'https://www.sos.nh.gov/elections', officialOfficeText: 'Check with your town or city clerk, or the state elections office.',
     sourceUrl: 'https://gc.nh.gov/rsa/html/LXIII/669/669-1.htm', sourceLabel: 'State law', sourceLaw: true,
     snippet: 'All towns shall hold an election annually for the election of town officers on the second Tuesday in March, except those towns which have adopted an alternative date',
     confirm: [{
       url: 'https://gc.nh.gov/rsa/html/III/39/39-1.htm', label: 'New Hampshire law, RSA 39:1', law: true,
       snippet: 'A meeting of every town shall be held annually on the second Tuesday of March',
+    }],
+    confirmBy: 'State law',
+    offices: [],
+    ...SPRING,
+  },
+  {
+    state: 'or', date: '2027-03-09', name: 'Special Election', localContestOnly: true,
+    officialOfficeUrl: 'https://sos.oregon.gov/voting/',
+    registerBy: {
+      date: '2027-02-16', checked: '2026-12-24',
+      confirm: [
+        { url: OR_CALENDAR, label: 'Oregon Secretary of State, elections calendar', snippet: 'Registration cards postmarked by this February 16, 2027 ORS 247.025 -21 March' },
+        OR_REGISTRATION_LAW,
+      ],
+    },
+    sourceUrl: OR_LOCAL_CALENDAR, sourceLabel: 'Oregon Secretary of State', yearHeading: '2027 Local Elections Calendar',
+    snippet: 'Measures March 9 May 18 August 24 November 2',
+    confirm: [{
+      url: OR_DATES_LAW, label: 'Oregon law, ORS 255.345', law: true,
+      snippet: 'a special election called by a district elections authority shall not be held on any date other than:',
+      moreSnippets: ['The second Tuesday in March;'],
     }],
     confirmBy: 'State law',
     offices: [],
@@ -448,7 +523,13 @@ export const ELECTIONS_2027: Election2027[] = [
     ...SPRING,
   },
   {
-    state: 'ok', date: '2027-04-06', name: 'Board of Education and Municipal General Election', localContestOnly: true,
+    state: 'ok', date: '2027-04-06', name: 'Board of Education, Municipal General, and Special Elections', localContestOnly: true, statewideQuestion: true,
+    note: [
+      { text: 'State Question 848', url: OK_QUESTION.url },
+      { text: ', a statewide question, is also ', url: null },
+      { text: 'set for this day', url: OK_QUESTION_ORDER.url },
+      { text: '. Check with the State Election Board that it will be held.', url: null },
+    ],
     officialOfficeUrl: 'https://oklahoma.gov/elections.html',
     registerBy: {
       date: '2027-03-12', checked: '2026-12-24',
@@ -462,7 +543,7 @@ export const ELECTIONS_2027: Election2027[] = [
     snippet: 'April 6 (1st Tuesday) March 12 March 22 Board of Education and Statuatory Municipal General Elections',
     confirm: [{
       url: OK_STATUTORY, label: 'statutory election dates', yearHeading: OK_STATUTORY_YEAR,
-      snippet: 'April 6 (1st Tuesday) Board of Education and Statuatory Municipal General Elections',
+      snippet: 'April 6 (1st Tuesday) Board of Education and Statuatory Municipal General Elections Special Elections',
     }],
     confirmBy: 'Same office', sameOffice: 'the Oklahoma State Election Board',
     offices: [],
@@ -578,22 +659,13 @@ export const ELECTIONS_2027: Election2027[] = [
     ...SPRING,
   },
   {
-    state: 'tx', date: '2027-05-01', name: 'General Election',
-    area: 'Fort Worth', areaKind: 'city', districts: ['tx/place-fort-worth'],
-    containingCounties: ['tx/county-tarrant', 'tx/county-denton', 'tx/county-johnson', 'tx/county-parker', 'tx/county-wise'],
-    registerBy: TX_REGISTER_BY,
-    sourceUrl: FORT_WORTH, sourceLabel: 'City of Fort Worth',
-    snippet: 'the 2027 Election will be held on Saturday, May 1, 2027',
-    offices: ['Mayor', 'City Council'], officesSourceUrl: FORT_WORTH,
-    officesSnippets: ['Offices to be on the 2027 Ballot Mayor Council Member for District 2', 'Fort Worth General Elections for City Council are held in May of each odd-numbered year.'],
-    confirm: [TX_LAW],
-    confirmBy: 'State law',
-    ...SPRING,
-  },
-  {
-    state: 'in', date: '2027-05-04', name: 'Municipal Primary Election', localContestOnly: true,
+    state: 'in', date: '2027-05-04', name: 'Municipal Primary Election', localContestOnly: true, mixedBallot: true,
+    partyRule: [
+      { text: 'A local question', url: IN_LOCAL_QUESTION.url },
+      { text: ' can be on the ballot too. Ask your county election office how to vote only on that.', url: null },
+    ],
     officialOfficeUrl: 'https://www.in.gov/sos/elections/',
-    sourceUrl: 'https://www.in.gov/sos/elections/files/2026-Election-Calendar-Election-Administrators-Edition-Revised-March-2026.pdf', sourceLabel: 'Indiana Election Division',
+    sourceUrl: IN_CALENDAR, sourceLabel: 'Indiana Election Division',
     snippet: 'MAY 4, 2027 MUNICIPAL PRIMARY ELECTION DAY',
     confirm: [{
       url: 'https://lakecountyin.gov/news-events/events/election-calendar-primary-election-day-tuesday-may-4-2027', label: 'Lake County',
@@ -617,7 +689,12 @@ export const ELECTIONS_2027: Election2027[] = [
     ...SPRING,
   },
   {
-    state: 'oh', date: '2027-05-04', name: 'Primary and Special Election', localContestOnly: true,
+    state: 'oh', date: '2027-05-04', name: 'Primary and Special Election', localContestOnly: true, mixedBallot: true,
+    partyRule: [
+      { text: 'To vote only on a local question or issue, ', url: null },
+      { text: 'you do not need to declare a party', url: OH_ISSUE_ONLY_LAW.url },
+      { text: '.', url: null },
+    ],
     officialOfficeUrl: 'https://www.ohiosos.gov/',
     registerBy: {
       date: '2027-04-05', checked: '2026-12-24',
@@ -664,20 +741,19 @@ export const ELECTIONS_2027: Election2027[] = [
     ...SPRING,
   },
   {
-    // The March 9 date for district measures is left out: no official page names a measure on it.
     state: 'or', date: '2027-05-18', name: 'Regular District Election', localContestOnly: true,
     officialOfficeUrl: 'https://sos.oregon.gov/voting/',
     registerBy: {
       date: '2027-04-27', checked: '2026-12-24',
       confirm: [
         { url: 'https://www.multco.us/elections/elections-calendar', label: 'Multnomah County', snippet: 'April 27, 2027 - Voter registration deadline' },
-        { url: 'https://www.oregonlegislature.gov/bills_laws/ors/ors247.html', label: 'Oregon law, ORS 247.025', law: true, snippet: 'registration card must be postmarked not later than the 21st day immediately preceding the election' },
+        OR_REGISTRATION_LAW,
       ],
     },
-    sourceUrl: 'https://sos.oregon.gov/elections/Documents/2026-2027-Local-Elections-Calendar-Referral.pdf', sourceLabel: 'Oregon Secretary of State', yearHeading: '2027 Local Elections Calendar',
+    sourceUrl: OR_LOCAL_CALENDAR, sourceLabel: 'Oregon Secretary of State', yearHeading: '2027 Local Elections Calendar',
     snippet: 'Measures March 9 May 18 August 24 November 2',
     confirm: [{
-      url: 'https://www.oregonlegislature.gov/bills_laws/ors/ors255.html', label: 'Oregon law, ORS 255.335', law: true,
+      url: OR_DATES_LAW, label: 'Oregon law, ORS 255.335', law: true,
       snippet: 'The election shall be held in each such district in each odd-numbered year on the third Tuesday in May.',
     }],
     confirmBy: 'State law',
@@ -816,6 +892,11 @@ export const officesLabel = (e: Pick<Election2027, 'sourceUrl' | 'officesSourceU
 
 export const isPrimary = (e: { name: string }) => /primary/i.test(e.name);
 
+/** The party note, except where the law says nonpartisan, or where a primary shares its day with
+ *  other elections and we have no rule about them to put beside the note. */
+export const showsPartyNote = (e: Pick<Election2027, 'name' | 'nonpartisan' | 'mixedBallot' | 'partyRule'>) =>
+  isPrimary(e) && !e.nonpartisan && (!e.mixedBallot || !!e.partyRule);
+
 /** A runoff happens only if the earlier vote leaves a race open, whatever the calendar prints. */
 export const mayNotBeHeld = (e: { name: string; ifNeeded?: boolean }) => !!e.ifNeeded || /runoff/i.test(e.name);
 
@@ -843,13 +924,13 @@ export function comingUp(today = todayEastern(), list2027 = ELECTIONS_2027): { d
   const that = all.filter((e) => e.date === date);
   if (that.length === 1) {
     const [e] = that;
-    const where = e.area ? `, only in ${electionPlace(e)}` : e.localContestOnly ? ', only where an area has a contest that day' : '';
+    const where = e.area ? `, only in ${electionPlace(e)}` : e.localContestOnly && !e.statewideQuestion ? ', only where an area has a contest that day' : '';
     return { date, text: `${STATES[e.state]} ${electionTitle(e as Election2027)} on ${electionDay(date)}${where}` };
   }
   const places = [...new Set(that.map((e) => e.state))].sort((a, b) => STATES[a].localeCompare(STATES[b])).map((code) => {
     const own = that.filter((e) => e.state === code);
     const oneNamedArea = own.length === 1 && own[0].area && own[0].areaKind ? `${electionPlace(own[0])} in ${name(code)}` : null;
-    const contestLine = own.some((e) => e.localContestOnly) && own.every((e) => e.localContestOnly || e.area) ? ' (only where an area has a contest)' : '';
+    const contestLine = own.some((e) => e.localContestOnly) && own.every((e) => (e.localContestOnly && !e.statewideQuestion) || e.area) ? ' (only where an area has a contest)' : '';
     return `${oneNamedArea ?? `${own.every((e) => e.area) ? 'parts of ' : ''}${name(code)}`}${own.every(mayNotBeHeld) ? ' (if needed)' : ''}${contestLine}`;
   });
   return { date, text: `elections in ${list(places)} on ${electionDay(date)}` };
@@ -867,7 +948,7 @@ export function faq2027(today = todayEastern(), list2027 = ELECTIONS_2027) {
   const limited = states2027(list2027.filter((e) => e.area), today);
   const names = wide.map((s) => name(s.code));
   const lines = (states: typeof wide) => states
-    .map((s) => `${STATES[s.code]}: ${s.elections.map((e) => `${electionTitle(e)}${e.area ? `, only in ${electionPlace(e)}` : ''}, ${electionDay(e.date)}`).join('; ')}.`)
+    .map((s) => `${STATES[s.code]}: ${s.elections.map((e) => `${electionTitle(e)}${e.area ? `, only in ${electionPlace(e)}` : ''}, ${electionDay(e.date)}${e.statewideQuestion ? ' (a statewide question is also set for this day)' : ''}`).join('; ')}.`)
     .join(' ');
   const parts = [
     wide.length ? `On official election calendars, ${list(names)} have an upcoming election in 2027 that covers the whole state or district. ${lines(wide)}` : 'No statewide or districtwide elections on this list remain in 2027.',

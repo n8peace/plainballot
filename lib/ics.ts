@@ -17,7 +17,7 @@ function fold(line: string): string {
 
 const day = (date: string, plus = 0) => new Date(Date.parse(`${date}T00:00:00Z`) + plus * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '');
 
-type Event = Pick<UpcomingElection, 'state' | 'stateName' | 'date' | 'name' | 'place' | 'ifNeeded' | 'sources' | 'districtsOnly' | 'contestOnly' | 'match' | 'party' | 'nonpartisan'>;
+type Event = Pick<UpcomingElection, 'state' | 'stateName' | 'date' | 'name' | 'place' | 'ifNeeded' | 'sources' | 'districtsOnly' | 'contestOnly' | 'statewideQuestion' | 'note' | 'match' | 'party' | 'nonpartisan'>;
 
 /** The calendar title. Two elections on one day for one place must not read the same. */
 export function eventTitle(e: Pick<Event, 'stateName' | 'name' | 'place' | 'ifNeeded' | 'districtsOnly'>): string {
@@ -31,7 +31,8 @@ export function electionIcs(e: Event, now = new Date()): string {
     e.party?.note,
     e.party?.rule.map((part) => part.text).join(''),
     e.nonpartisan?.text,
-    e.contestOnly && 'Only if your area has a contest that day.',
+    e.contestOnly && !e.statewideQuestion && 'Only if your area has a contest that day.',
+    e.note?.map((part) => part.text).join(''),
     e.place && `Voters in ${e.place}.`,
     e.districtsOnly && !e.place && 'Only some districts vote in this.',
     e.match === 'maybe' && !e.contestOnly && 'This might apply to you: we could not tell which district you are in.',

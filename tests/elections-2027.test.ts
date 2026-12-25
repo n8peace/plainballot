@@ -87,7 +87,7 @@ describe('2027 elections', () => {
       'va 2027-03-09',
       'va 2027-03-16',
       'va 2027-04-06',
-      'ok 2027-02-09', 'wa 2027-02-09', 'vt 2027-03-02', 'nh 2027-03-09', 'ok 2027-04-06', 'tx 2027-05-01', 'tx 2027-05-01',
+      'ok 2027-02-09', 'wa 2027-02-09', 'vt 2027-03-02', 'nh 2027-03-09', 'ok 2027-04-06', 'tx 2027-05-01', 'or 2027-03-09',
       'in 2027-05-04', 'mi 2027-05-04', 'oh 2027-05-04', 'id 2027-05-18', 'or 2027-05-18',
     ].sort());
     for (const x of additions) expect(twoSourceProblem(x), key(x)).toBeNull();
@@ -101,7 +101,7 @@ describe('2027 elections', () => {
     // [first possible day of the month, weekday]: "first Tuesday after the first Monday" is the 2nd to the 8th.
     const rules: Record<string, [number, number]> = {
       'vt 2027-03-02': [1, 2], 'nh 2027-03-09': [8, 2], 'tx 2027-05-01': [1, 6], 'in 2027-05-04': [2, 2], 'mi 2027-05-04': [2, 2],
-      'oh 2027-05-04': [2, 2], 'id 2027-05-18': [15, 2], 'or 2027-05-18': [15, 2], 'ok 2027-02-09': [8, 2], 'ok 2027-04-06': [1, 2],
+      'oh 2027-05-04': [2, 2], 'id 2027-05-18': [15, 2], 'or 2027-05-18': [15, 2], 'or 2027-03-09': [8, 2], 'ok 2027-02-09': [8, 2], 'ok 2027-04-06': [1, 2],
     };
     for (const [k, [from, weekday]] of Object.entries(rules)) {
       expect(ELECTIONS_2027.some((x) => key(x) === k), k).toBe(true);
@@ -112,7 +112,7 @@ describe('2027 elections', () => {
   });
 
   it('counts a registration deadline back from election day, moved off a Sunday', () => {
-    const back = { 'tx 2027-05-01': 30, 'or 2027-05-18': 21, 'wa 2027-02-09': 8, 'oh 2027-05-04': 29 }; // Ohio: day 30 is a Sunday
+    const back = { 'tx 2027-05-01': 30, 'or 2027-05-18': 21, 'or 2027-03-09': 21, 'wa 2027-02-09': 8, 'oh 2027-05-04': 29 }; // Ohio: day 30 is a Sunday
     for (const [k, days] of Object.entries(back)) {
       for (const x of ELECTIONS_2027.filter((y) => key(y) === k)) {
         expect((Date.parse(x.date) - Date.parse(x.registerBy!.date)) / 86_400_000, k).toBe(days);

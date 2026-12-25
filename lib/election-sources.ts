@@ -68,7 +68,6 @@ const PAGES: Source[] = [
   { id: 'nh-town-election-law', state: 'nh', kind: 'words', url: 'https://gc.nh.gov/rsa/html/LXIII/669/669-1.htm', anchors: ['Election Dates'] },
   { id: 'nh-town-meeting-law', state: 'nh', kind: 'words', url: 'https://gc.nh.gov/rsa/html/III/39/39-1.htm', anchors: ['Meetings, When Held'] },
   { id: 'tx-dates-law', state: 'tx', kind: 'words', url: 'https://tcss.legis.texas.gov/resources/EL/htm/EL.41.htm', anchors: ['UNIFORM ELECTION DATES'] },
-  { id: 'tx-fort-worth', state: 'tx', kind: 'words', url: 'https://www.fortworthtexas.gov/departments/citysecretary/elections', anchors: ['2027 General Election'] },
   { id: 'in-calendar', state: 'in', kind: 'words', url: 'https://www.in.gov/sos/elections/files/2026-Election-Calendar-Election-Administrators-Edition-Revised-March-2026.pdf', anchors: ['MUNICIPAL PRIMARY ELECTION DAY'] },
   { id: 'in-lake', state: 'in', kind: 'words', url: 'https://lakecountyin.gov/news-events/events/election-calendar-primary-election-day-tuesday-may-4-2027', anchors: ['PRIMARY ELECTION DAY'] },
   { id: 'mi-dates-law', state: 'mi', kind: 'words', url: 'https://www.legislature.mi.gov/Laws/MCL?objectName=mcl-168-641', anchors: ['May regular election date'] },
@@ -77,6 +76,10 @@ const PAGES: Source[] = [
   { id: 'oh-dates-law', state: 'oh', kind: 'words', url: 'https://codes.ohio.gov/ohio-revised-code/section-3501.01', anchors: ['Primary elections shall be held'] },
   { id: 'oh-stark', state: 'oh', kind: 'words', url: 'https://starkcountyohio.gov/government/offices/board_of_elections/voter_registration.php', anchors: ['Voter Registration Deadlines'] },
   { id: 'oh-franklin', state: 'oh', kind: 'words', url: 'https://vote.franklincountyohio.gov/getmedia/fa98e7a3-6a24-4a58-af62-6dd0e918ff4e/2027-Primary-Schedule', anchors: ['Primary Election Day'] },
+  { id: 'oh-issue-only-law', state: 'oh', kind: 'words', url: 'https://codes.ohio.gov/ohio-revised-code/section-3513.18', anchors: ['political affiliation'] },
+  { id: 'nh-city-law', state: 'nh', kind: 'words', url: 'https://gc.nh.gov/rsa/html/III/44/44-11.htm', anchors: ['city and ward officers'] },
+  { id: 'ok-question-848', state: 'ok', kind: 'words', url: 'https://oklahoma.gov/sos/executive-legislative-records/legislative-branch/statewide-petitions-state-questions/proposed-questions.html', anchors: ['State Constitutional Convention'] },
+  { id: 'or-current-calendar', state: 'or', kind: 'words', url: 'https://sos.oregon.gov/elections/Documents/current-elections-calendar.pdf', anchors: ['2027 Elections Calendar'] },
   { id: 'id-calendar', state: 'id', kind: 'words', url: 'https://archive.voteidaho.gov/download/2027-election-calendar.pdf', anchors: ['2027 ELECTION CALENDAR'] },
   { id: 'id-dates-law', state: 'id', kind: 'words', url: 'https://legislature.idaho.gov/statutesrules/idstat/title34/t34ch1/sect34-106/', anchors: ['Limitation on elections'] },
   { id: 'or-calendar', state: 'or', kind: 'words', url: 'https://sos.oregon.gov/elections/Documents/2026-2027-Local-Elections-Calendar-Referral.pdf', anchors: ['2027 Local Elections Calendar'] },
@@ -115,7 +118,9 @@ export const HAND_CHECKS: HandCheck[] = [
   { id: 'az-phoenix', what: 'Phoenix city election', why: 'no date found on an official page' },
   { id: 'ok-oklahoma-city', what: 'Oklahoma City council election', why: 'no date found on an official page' },
   { id: 'mn-senate', what: 'Minnesota special elections', why: 'the state site blocks scripts' },
-  { id: 'tx-house-93', what: 'Texas House 93 special', why: 'the order was not found on the state site' },
+  { id: 'tx-house-93', what: 'Texas House 93 special election day', url: 'https://www.tarrantcountytx.gov/en/elections/current-election-information.html', why: 'the county page shows the election without its day, and no order was found on the state site' },
+  { id: 'tx-senate-14-16', what: 'Texas Senate 14 and 16 special elections', url: 'https://www.sos.texas.gov/elections/find-current-election-information', why: 'no date found on an official page' },
+  { id: 'tx-fort-worth', what: 'Fort Worth city election', url: 'https://www.fortworthtexas.gov/departments/citysecretary/elections', why: 'the city site refuses scripts' },
 ].map((h) => ({ ...h, since: ADDED }));
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];

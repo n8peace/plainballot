@@ -21,6 +21,9 @@ const ADDRESS = '4200 Example Ave, Washington, DC 20011';
 const census = vi.hoisted(() => ({ districts: [] as { key: string; label: string }[] }));
 vi.mock('../lib/address/census', () => ({ locate: vi.fn(async () => ({ matchedAddress: 'MATCHED', state: 'DC', districts: census.districts })) }));
 vi.mock('../lib/ballot/positions', () => ({ contestsForDivisions: vi.fn(async () => []) }));
+// Each page render asks git for a date twice, a new process each time: slow, and a timeout on a
+// busy machine. tests/page-dates.test.ts covers the real dates.
+vi.mock('../lib/page-dates', async (original) => ({ ...(await original<object>()), lastChanged: () => '2026-12-01' }));
 afterEach(() => vi.useRealTimers());
 
 const state = (code: string) => ({ key: `${code}/state`, label: code.toUpperCase() });
@@ -184,29 +187,61 @@ describe('when do I vote next', () => {
   });
 
   it('shows a local election day to every address in its state, and never as a sure thing', () => {
-    const days = { ok: ['2027-02-09', '2027-04-06'], wa: ['2027-02-09'], vt: ['2027-03-02'], nh: ['2027-03-09'], tx: ['2027-05-01'], in: ['2027-05-04'], mi: ['2027-05-04'], oh: ['2027-05-04'], id: ['2027-05-18'], or: ['2027-05-18'] };
+    const days = { ok: ['2027-02-09', '2027-04-06'], wa: ['2027-02-09'], vt: ['2027-03-02'], nh: ['2027-03-09'], in: ['2027-05-04'], mi: ['2027-05-04'], oh: ['2027-05-04'], id: ['2027-05-18'], or: ['2027-03-09', '2027-05-18'] };
     for (const [code, dates] of Object.entries(days)) {
       const { elections } = nextVote([state(code)], '2026-12-24');
       const local = elections.filter((e) => e.contestOnly);
       expect(local.map((e) => e.date), code).toEqual(dates);
       for (const e of local) {
         expect(e.match, code).toBe('maybe');
-        expect(e.why).toBe('You have something to vote on only if your area has a contest that day.');
+        expect(e.why).toBe(code === 'ok' && e.date === '2027-04-06'
+          ? 'Your area might have a contest that day, and a statewide question is also set for it.'
+          : 'You have something to vote on only if your area has a contest that day.');
         expect(e.officialOfficeUrl).toMatch(/^https:\/\//);
       }
       expect(picked([state('ga')], '2026-12-24').some((d) => dates.some((x) => d.startsWith(x)))).toBe(false);
     }
   });
 
-  it('Texas: Houston gets the local election day, Fort Worth gets its own election, and Dallas does not', () => {
-    const texas = (c: string, city?: string) => nextVote([state('tx'), county('tx', c), ...(city ? [place('tx', city)] : [])], '2026-12-24').elections.map((e) => `${e.date} ${e.match} ${e.place}`);
-    expect(texas('Harris', 'Houston')).toEqual(['2027-05-01 maybe null']);
-    expect(texas('Dallas', 'Dallas')).toEqual(['2027-05-01 maybe null']);
-    expect(texas('Tarrant', 'Fort Worth')).toEqual(['2027-05-01 yes Fort Worth']);
-    expect(texas('Denton', 'Fort Worth')).toEqual(['2027-05-01 yes Fort Worth']);
-    expect(texas('Tarrant', 'Arlington')).toEqual(['2027-05-01 maybe null']);
-    // Tarrant County with no city found: it might be Fort Worth.
-    expect(texas('Tarrant')).toEqual(['2027-05-01 maybe null', '2027-05-01 maybe Fort Worth']);
+  it('Texas: a held district, or one we could not rule out, is shown no Texas date', () => {
+    const texas = (senate: number | null, house: number | null, ...more: { key: string; label: string }[]) =>
+      nextVote([state('tx'), ...(senate ? [upper('tx', senate)] : []), ...(house ? [lower('tx', house)] : []), ...more], '2026-12-24');
+    const open = texas(15, 134, county('tx', 'Harris'), place('tx', 'Houston'));
+    expect(open.elections.map((e) => `${e.date} ${e.match}`)).toEqual(['2027-05-01 maybe']);
+    // Fort Worth outside District 93 gets the local election day too.
+    expect(texas(10, 97, county('tx', 'Tarrant'), place('tx', 'Fort Worth')).elections.map((e) => e.date)).toEqual(['2027-05-01']);
+    const held = [
+      texas(12, 93, county('tx', 'Tarrant'), place('tx', 'Fort Worth')), texas(9, 93, place('tx', 'Saginaw')),
+      texas(14, 49, place('tx', 'Austin')), texas(16, 108, place('tx', 'Dallas')),
+      texas(15, null), texas(null, 134), texas(null, null),
+    ];
+    for (const next of held) {
+      expect(next).toMatchObject({ status: 'none', elections: [] });
+      const html = renderToStaticMarkup(createElement(NextVotePanel, { next }));
+      expect(html).toContain('check with your local election office');
+      expect(html).not.toMatch(/May 1|2028/);
+    }
+    // Every other state is untouched, even with no legislative district found.
+    expect(nextVote([state('ok')], '2026-12-24').status).toBe('listed');
+  });
+
+  it('does not put off a voter who has only a local question', () => {
+    const first = (code: string, today = '2026-12-24') => {
+      const [e] = nextVote([state(code)], today).elections;
+      return { e, text: renderToStaticMarkup(createElement(NextVotePanel, { next: { status: 'listed', elections: [e], officeUrl: 'https://www.usa.gov/' } })).replace(/<[^>]+>/g, ''), ics: electionIcs(e).replace(/\r\n /g, '').replace(/\\,/g, ',') };
+    };
+    const ok = first('ok');
+    expect(ok.e.name).toBe('Board of Education Primary and Special Elections');
+    expect(ok.text).not.toMatch(/This is a primary|for this primary/);
+    const oh = first('oh');
+    for (const text of [oh.text, oh.ics]) expect(text).toContain('To vote only on a local question or issue, you do not need to declare a party.');
+    expect(oh.text).toContain('for this election.');
+    expect(first('in').text).toContain('A local question can be on the ballot too. Ask your county election office how to vote only on that.');
+    for (const code of ['mi', 'or', 'id']) expect(first(code).e.party, code).toBeNull();
+    const april = first('ok', '2027-02-10');
+    expect(april.ics).toContain('State Question 848, a statewide question, is also set for this day.');
+    expect(april.ics).not.toContain('Only if your area');
+    expect(first('nh').text).toContain('Some towns vote on another day. Cities can vote on other days.');
   });
 
   it('never says there is no election', () => {
@@ -440,7 +475,7 @@ describe('when do I vote next', () => {
   });
 
   it('puts the same sentence on every primary, on its page too', async () => {
-    for (const e of ELECTIONS_2027.filter((x) => /primary/i.test(x.name))) {
+    for (const e of ELECTIONS_2027.filter((x) => /primary/i.test(x.name) && x.state !== 'ok')) {
       vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
       const html = renderToStaticMarkup(await ElectionPage({ params: Promise.resolve({ slug: pageSlug(e) }) } as never));
       if (e.nonpartisan) {

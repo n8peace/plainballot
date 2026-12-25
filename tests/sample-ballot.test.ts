@@ -24,15 +24,14 @@ describe('sample ballot header', () => {
     expect(text('2027-02-10')).toContain('Wisconsin Spring Primary (if needed) on Tuesday, February 16, 2027, only where an area has a contest that day');
     expect(text('2027-02-17')).toContain('Illinois District Council Election on Tuesday, February 23, 2027, only in Chicago');
     expect(text('2027-02-24')).toContain('Vermont Town Meeting Day on Tuesday, March 2, 2027, only where an area has a contest that day');
-    expect(text('2027-03-03')).toContain('elections in New Hampshire (only where an area has a contest) and Purcellville in Virginia on Tuesday, March 9, 2027');
+    expect(text('2027-03-03')).toContain('elections in New Hampshire (only where an area has a contest), Oregon (only where an area has a contest), and Purcellville in Virginia on Tuesday, March 9, 2027');
     expect(text('2027-03-10')).toContain('Louisiana Special Legislative General Election (if needed) on Saturday, March 13, 2027, only in');
     expect(text('2027-03-14')).toContain('Virginia Special Election on Tuesday, March 16, 2027, only in Spotsylvania County, Chancellor District');
     // Several places on one day: named local areas stay named, and a special is only "if needed" in its own place.
     for (const today of ['2027-03-17', '2027-04-06']) {
-      expect(text(today)).toContain('Coming up: elections in Denver in Colorado, the District of Columbia, parts of Florida (if needed), Chicago in Illinois (if needed), Missouri (only where an area has a contest), Oklahoma (only where an area has a contest), Washington County in Virginia, and Wisconsin on Tuesday, April 6, 2027.');
+      expect(text(today)).toContain('Coming up: elections in Denver in Colorado, the District of Columbia, parts of Florida (if needed), Chicago in Illinois (if needed), Missouri (only where an area has a contest), Oklahoma, Washington County in Virginia, and Wisconsin on Tuesday, April 6, 2027.');
     }
-    // One city's own election does not make a local election day statewide.
-    expect(text('2027-04-07')).toContain('elections in Texas (only where an area has a contest) on Saturday, May 1, 2027');
+    expect(text('2027-04-07')).toContain('Texas Local Elections on Saturday, May 1, 2027, only where an area has a contest that day');
     expect(text('2027-05-02')).toContain('elections in Indiana (only where an area has a contest), Michigan (only where an area has a contest), and Ohio (only where an area has a contest) on Tuesday, May 4, 2027');
     expect(text('2027-05-05')).toContain('elections in Idaho (only where an area has a contest), Kentucky, Oregon (only where an area has a contest), and Pennsylvania on Tuesday, May 18, 2027');
   });

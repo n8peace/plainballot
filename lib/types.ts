@@ -99,6 +99,12 @@ export interface UpcomingElection {
   districtsOnly: boolean;
   /** True when the date is used across the state, but only areas with a contest vote that day. */
   contestOnly: boolean;
+  /** True when official documents also set a statewide question for a local election day. */
+  statewideQuestion: boolean;
+  /** True when a primary shares its day and ballot with local questions or special elections. */
+  mixedBallot: boolean;
+  /** More to know, in pieces, each fact linked to its official page. */
+  note: { text: string; url: string | null }[] | null;
   /** The official office page for a conditional local election day. */
   officialOfficeUrl: string | null;
   /** Specific link words for that office, or null for the standard wording. */
