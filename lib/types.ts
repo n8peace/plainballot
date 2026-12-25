@@ -136,6 +136,9 @@ export interface NextVote {
   status: 'listed' | 'held' | 'none' | 'unknown-place';
   /** Only with 'held': whole sentences that say what is not confirmed. */
   held?: string[];
+  /** Only with 'held': what a county, not Plain Ballot, says about a held election. Say only the
+   *  first whose `through` day (Eastern time) has not passed. */
+  heldLines?: { parts: { text: string; url: string | null }[]; through: string }[];
   elections: UpcomingElection[];
   /** Where to find an official election office. */
   officeUrl: string;

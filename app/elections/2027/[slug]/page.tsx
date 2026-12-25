@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { CountyLine } from '@/components/CountyLine';
 import { ElectionCountdown } from '@/components/ElectionCountdown';
 import { ElectionSources, electionArea } from '@/components/ElectionSources';
 import { LinkedText, PartyNote } from '@/components/PartyNote';
@@ -21,6 +22,9 @@ import '../../../paper.css';
 
 export const dynamicParams = false;
 export const revalidate = 86400;
+
+/** This page is rebuilt once a day, so a copy read without JavaScript can be a day old. */
+const dayAfter = (day: string) => new Date(Date.parse(`${day}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 export function generateStaticParams() {
   return electionPages().map((p) => ({ slug: p.slug }));
@@ -100,7 +104,7 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
             </ul>
             <ElectionCountdown date={e.date} ifNeeded={mayNotBeHeld(e)} builtOn={todayEastern()} />
             {e.note && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law"><LinkedText parts={e.note} /></p>}
-            {e.heldNote && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law">{e.heldNote}</p>}
+            {e.heldNote && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law">{e.heldNote}{e.heldLines && <> <CountyLine lines={e.heldLines} server={dayAfter(todayEastern())} /></>}</p>}
             {showsPartyNote(e) && !electionIsOver(e.date, todayEastern()) && (
               <PartyNote party={partyNote(e.partyRule)} className="pp-meta pp-law" />
             )}
