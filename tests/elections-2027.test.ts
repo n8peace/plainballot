@@ -91,13 +91,13 @@ describe('2027 elections', () => {
       'in 2027-05-04', 'mi 2027-05-04', 'oh 2027-05-04', 'id 2027-05-18', 'or 2027-05-18',
       'az 2027-03-09', 'ny 2027-06-22', 'nc 2027-09-14', 'nc 2027-10-05', 'ga 2027-11-02', 'nc 2027-11-02', 'nc 2027-11-02', 'nc 2027-11-02', 'ny 2027-11-02',
       // Changed that day: a second document for Pennsylvania, and notes about held districts.
-      'pa 2027-05-18', 'pa 2027-11-02', 'la 2027-02-06', 'la 2027-03-13', 'wi 2027-04-06',
+      'pa 2027-05-18', 'pa 2027-11-02', 'wi 2027-04-06',
     ].sort());
     for (const x of additions) expect(twoSourceProblem(x), key(x)).toBeNull();
     expect(additions.find((x) => x.state === 'wi')).toMatchObject({ localContestOnly: true, ifNeeded: true });
     expect(additions.find((x) => x.state === 'co')).toMatchObject({ areaKind: 'city', area: 'Denver', containingCounties: ['co/county-denver'] });
-    const moved = ELECTIONS_2027.filter((x) => ['fl', 'tx', 'va'].includes(x.state) && x.since === '2026-12-25');
-    expect(moved.map(key)).toEqual(['fl 2027-01-26', 'va 2027-03-09', 'va 2027-03-16', 'fl 2027-04-06', 'va 2027-04-06', 'tx 2027-05-01']);
+    const moved = ELECTIONS_2027.filter((x) => ['fl', 'la', 'tx', 'va'].includes(x.state) && x.since === '2026-12-25');
+    expect(moved.map(key)).toEqual(['fl 2027-01-26', 'la 2027-02-06', 'la 2027-03-13', 'va 2027-03-09', 'va 2027-03-16', 'fl 2027-04-06', 'va 2027-04-06', 'tx 2027-05-01']);
     for (const x of moved) expect(twoSourceProblem(x), key(x)).toBeNull();
     expect(moved.filter((x) => x.state === 'va').map((x) => x.areaKind)).toEqual(['town', 'county', 'county']);
     expect(moved.find((x) => x.date === '2027-03-16')).toMatchObject({ unresolvedArea: 'Chancellor District' });
@@ -150,10 +150,15 @@ describe('2027 elections', () => {
     expect(virginia.map((x) => x.registerBy!.confirm[1].label)).toEqual(['Loudoun County', ...Array(2).fill('Virginia Department of Elections, registration guide')]);
   });
 
-  it('backs every registration deadline with exactly two official documents', () => {
+  it('backs calendar deadlines with two official documents and labels law-only arithmetic', () => {
     const deadlines = ELECTIONS_2027.filter((x) => x.registerBy);
     expect(deadlines.length).toBeGreaterThan(0);
-    for (const x of deadlines) expect(x.registerBy!.confirm, key(x)).toHaveLength(2);
+    for (const x of deadlines) {
+      if (x.registerBy!.calendarUnconfirmed) {
+        expect(x.registerBy!.confirm, key(x)).toHaveLength(1);
+        expect(x.registerBy!.confirm[0].law, key(x)).toBe(true);
+      } else expect(x.registerBy!.confirm, key(x)).toHaveLength(2);
+    }
   });
 
   it('lists Chicago and Missouri only with the supplied pairs of official documents', () => {
@@ -183,7 +188,7 @@ describe('2027 elections', () => {
   });
 
   it('documents that every registration deadline needs two official documents', () => {
-    expect(readFileSync('lib/types.ts', 'utf8')).toContain('two official documents for each registration deadline');
+    expect(readFileSync('lib/types.ts', 'utf8')).toContain('Calendar dates have two official documents; law-only arithmetic is labeled.');
   });
 
   it('lists the D.C. Ward 4 seat as its own election, only in Ward 4', () => {

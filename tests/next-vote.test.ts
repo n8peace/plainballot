@@ -542,6 +542,7 @@ describe('when do I vote next', () => {
     const p = electionPage('florida-special-election')!;
     expect(pageChanged(p, '2026-12-28')).toBe('2026-12-25');
     expect(pageChanged(p, '2026-12-29')).toBe('2026-12-29');
+    expect(pageChanged(p, '2027-01-15')).toBe('2027-01-15');
   });
 
   const NOTE = 'This is a primary. Who can vote in it depends on state rules. Ask your election office.';
@@ -584,15 +585,23 @@ describe('when do I vote next', () => {
   });
 
   it('the weekly check reads each law and deadline, and fails when the words change', async () => {
-    const laws = [...PARTY_LAWS, ELECTIONS_2027.find((x) => x.registerBy)!.registerBy!.confirm[1]];
+    const primary = ELECTIONS_2027.find((x) => x.state === 'fl')!;
+    const by = primary.registerBy!;
+    const laws = [...PARTY_LAWS, by.confirm[1]];
+    const checked = [
+      ...laws,
+      ...by.confirm,
+      ...(by.cutoff?.proof ?? []),
+      ...(by.otherDeadline?.proof ?? []),
+      ...(by.guide ? [by.guide.source, ...by.guide.source.moreSnippets!.map((snippet) => ({ url: by.guide!.source.url, snippet }))] : []),
+    ];
     let changed = false;
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       // Two facts can cite one law page.
       const law = laws.filter((l) => l.url === url).map((l) => l.snippet).join(' ');
-      const text = law ? law : ELECTIONS_2027.find((x) => x.registerBy)!.registerBy!.confirm[0].snippet;
+      const text = checked.filter((fact) => fact.url === url).map((fact) => fact.snippet).join(' ');
       return new Response(`<p>${changed && law ? 'Amended.' : text}</p>`, { headers: { 'content-type': 'text/html' } });
     }));
-    const primary = ELECTIONS_2027.find((x) => x.state === 'fl')!;
     const registration = async () => (await problemsWith(primary, async () => null, '2026-12-23')).problems.filter((p) => p?.startsWith('registration'));
     for (const law of PARTY_LAWS) expect(await checkTerm({ sourceUrl: law.url, snippet: law.snippet })).toBeNull();
     expect(await registration()).toEqual([]);

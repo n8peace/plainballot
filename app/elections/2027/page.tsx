@@ -76,7 +76,7 @@ export default function Elections2027() {
                     {e.officesSourceUrl && e.officesSourceUrl !== e.sourceUrl && <>, <a href={e.officesSourceUrl}>{officesLabel(e)}</a></>}
                     <ElectionSources e={e} /><ElectionPageLink e={e} />
                   </span>
-                  {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} zone={deadlineZone(e)} cutoff={e.registerBy.cutoff} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} laterRegistration={e.registerBy.laterRegistration} what={isPrimary(e) && !e.mixedBallot ? 'primary' : 'election'} className="pp-meta pp-law" />}
+                  {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} zone={deadlineZone(e)} cutoff={e.registerBy.cutoff} guide={e.registerBy.guide} otherDeadline={e.registerBy.otherDeadline} method={e.registerBy.method} calendarUnconfirmed={e.registerBy.calendarUnconfirmed} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} laterRegistration={e.registerBy.laterRegistration} what={isPrimary(e) && !e.mixedBallot ? 'primary' : 'election'} className="pp-meta pp-law" />}
                   {e.deadlineUnconfirmed && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law">We have not confirmed the registration deadline. <a href={e.deadlineUnconfirmed}>Check the official page</a>.</p>}
                 </li>
               ))}

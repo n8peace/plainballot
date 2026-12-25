@@ -114,18 +114,22 @@ export interface UpcomingElection {
   party: { note: string; rule: { text: string; url: string | null }[] } | null;
   /** Present only when an official law calls this primary nonpartisan. */
   nonpartisan: { text: string; url: string } | null;
-  /** The last day to register, with two official documents for each registration deadline. Null is not "no deadline". */
+  /** The last day to register. Calendar dates have two official documents; law-only arithmetic is labeled. */
   registerBy: {
     date: string;
     passed: boolean;
     /** The time zone whose midnight ends that day. */
     zone: string;
     /** Cutoff times within the day, by method. */
-    cutoff: { text: string } | null;
+    cutoff: { text: string; source: { text: string; url: string } | null } | null;
+    guide: { source: { url: string; label: string }; options: { text: string; url?: string }[] } | null;
+    otherDeadline: { date: string; text: string; url: string } | null;
+    method: string | null;
+    calendarUnconfirmed: { text: string; url: string } | null;
     sources: { url: string; label: string }[];
     /** What a party change after that day means, with the law. */
     partyChange: { text: string; url: string } | null;
-    laterRegistration: { text: string; url: string } | null;
+    laterRegistration: { text: string; url: string; date?: string; passedText?: string } | null;
   } | null;
   offices: string[];
   sources: { url: string; label: string }[];

@@ -138,7 +138,7 @@ describe('election watch', () => {
     const asked: string[] = [];
     const fetch = (async (url: string) => { asked.push(url); return new Response('User-agent: *\nDisallow: /'); }) as unknown as typeof globalThis.fetch;
     vi.stubGlobal('fetch', fetch);
-    const { problems, checked } = await problemsWith({ ...la, confirm: undefined }, polite(fetch, 0).gate);
+    const { problems, checked } = await problemsWith({ ...la, registerBy: undefined, confirm: undefined }, polite(fetch, 0).gate);
     vi.unstubAllGlobals();
     expect(asked).toEqual(['https://www.sos.la.gov/robots.txt']);
     expect(problems.filter(Boolean)).toHaveLength(2);
