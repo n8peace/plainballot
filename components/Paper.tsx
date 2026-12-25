@@ -154,7 +154,7 @@ export function Paper({ sample, deadlines, builtAt }: { sample: Ballot; deadline
               {/* Real dates sit with the form, never on the card of fictional candidates. */}
               <div className="bh-dates">
                 <DeadlineLines deadlines={deadlines} builtAt={builtAt} className="bh-date" linkClassName="bh-date-link" wholeLine />
-                {comingUp && <p className="bh-date">{comingUp.text}</p>}
+                {comingUp && <p className="bh-date">{comingUp.text} {comingUp.href && <Link className="bh-date-link" href={comingUp.href}>{comingUp.linkText}</Link>}</p>}
               </div>
             </div>
             <div className="bh-table">
