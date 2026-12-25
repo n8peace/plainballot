@@ -319,18 +319,21 @@ export function ourWords(url: string, list: Election2027[], today: string): { en
   });
 }
 
-/** Whether robots.txt lets our reader open this address. Our reader follows the rules for its own
- *  name (or for every reader), and those for any Claude agent the file names, because Claude agents
- *  look after it. One refusal is enough. */
-export function allowed(robots: string, url: string): boolean {
-  const groups: { agents: string[]; rules: { allow: boolean; path: string }[] }[] = [];
+type RobotsGroup = { agents: string[]; rules: { allow: boolean; path: string }[]; delay: number };
+
+/** The parts of robots.txt our reader follows: the one for its own name (or for every reader), and
+ *  one for each Claude agent the file names, because Claude agents look after it. */
+function ourGroups(robots: string): RobotsGroup[][] {
+  const groups: RobotsGroup[] = [];
   let naming = false;
   for (const line of robots.split(/\r?\n/)) {
+    const delay = /^\s*crawl-delay\s*:\s*(\d+(?:\.\d+)?)/i.exec(line);
+    if (delay && groups.length) groups.at(-1)!.delay = Math.max(groups.at(-1)!.delay, Number(delay[1]));
     const m = /^\s*(user-agent|allow|disallow)\s*:\s*([^#]*)/i.exec(line);
     if (!m) continue;
     const [field, value] = [m[1].toLowerCase(), m[2].trim()];
     if (field === 'user-agent') {
-      if (!naming) groups.push({ agents: [], rules: [] });
+      if (!naming) groups.push({ agents: [], rules: [], delay: 0 });
       groups.at(-1)!.agents.push(value.toLowerCase());
     } else if (value) groups.at(-1)?.rules.push({ allow: field === 'allow', path: value });
     naming = field === 'user-agent';
@@ -338,7 +341,17 @@ export function allowed(robots: string, url: string): boolean {
   const named = (name: string) => groups.filter((g) => g.agents.includes(name));
   const own = named('plainballotcheck');
   const claude = new Set(groups.flatMap((g) => g.agents).filter((a) => /^(claude|anthropic)/.test(a)));
-  return [own.length ? own : named('*'), ...[...claude].map(named)].every((g) => opens(g.flatMap((x) => x.rules), url));
+  return [own.length ? own : named('*'), ...[...claude].map(named)];
+}
+
+/** Whether robots.txt lets our reader open this address. One refusal is enough. */
+export function allowed(robots: string, url: string): boolean {
+  return ourGroups(robots).every((g) => opens(g.flatMap((x) => x.rules), url));
+}
+
+/** The seconds robots.txt asks our reader to leave between requests: the longest it gives. */
+export function crawlDelay(robots: string): number {
+  return Math.max(0, ...ourGroups(robots).flat().map((g) => g.delay));
 }
 
 function opens(rules: { allow: boolean; path: string }[], url: string): boolean {
@@ -381,19 +394,74 @@ export function stale(checked: string, today = new Date()): boolean {
 /** Why a script may not open a page, or null when it may. */
 export type Gate = (url: string) => Promise<string | null>;
 
-/** Reads each site's robots.txt once. */
-export function robotsGate(get: typeof fetch = fetch, wait = 5_000): Gate {
-  const sites = new Map<string, Promise<string | null>>();
-  return async (url) => {
-    const { origin } = new URL(url);
-    if (!sites.has(origin)) sites.set(origin, readRobots(origin, get, { 'user-agent': AGENT }, wait));
-    const robots = await sites.get(origin)!;
+const MAX_REDIRECTS = 5;
+const MAX_DELAY = 30;
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** The one way our scripts open official pages. It reads each site's robots.txt once, asks it before
+ *  every address (each redirect too), sends a site one request at a time, and leaves the gap the site
+ *  asks for between them, up to 30 seconds. Different sites do not wait for each other.
+ *  `gate` says why a page may not be opened. `fetch` opens it, with one retry, or throws that reason. */
+export function polite(get: typeof fetch = fetch, wait = 5_000, note: (line: string) => void = console.log): { gate: Gate; fetch: typeof fetch } {
+  type Site = { robots?: Promise<string | null>; delay: number; free: number; last: Promise<unknown> };
+  const sites = new Map<string, Site>();
+  const site = (origin: string) => {
+    if (!sites.has(origin)) sites.set(origin, { delay: 0, free: 0, last: Promise.resolve() });
+    return sites.get(origin)!;
+  };
+  // Every request to a site goes through here, robots.txt and retries included.
+  const send = ((url: string, init?: RequestInit) => {
+    const s = site(new URL(url).origin);
+    const turn = s.last.then(async () => {
+      const early = s.free - Date.now();
+      if (early > 0) await sleep(early);
+      try {
+        // The time limit starts now, not while the request waited its turn.
+        return await get(url, { ...init, signal: AbortSignal.timeout(20_000) });
+      } finally {
+        s.free = Date.now() + s.delay;
+      }
+    });
+    s.last = turn.catch(() => {});
+    return turn;
+  }) as typeof fetch;
+  const retrying = retryingFetch(send, wait);
+
+  const robotsOf = (origin: string) => {
+    const s = site(origin);
+    s.robots ??= readRobots(origin, send, { 'user-agent': AGENT }, wait).then((robots) => {
+      const asked = crawlDelay(robots ?? '');
+      s.delay = Math.min(asked, MAX_DELAY) * 1000;
+      s.free += s.delay;
+      if (asked > MAX_DELAY) note(`NOTE ${origin} asks for ${asked} seconds between requests; we wait ${MAX_DELAY}`);
+      return robots;
+    });
+    return s.robots;
+  };
+  const gate: Gate = async (url) => {
+    const robots = await robotsOf(new URL(url).origin);
     if (robots === null) return `${NEEDS_PERSON}: robots.txt could not be read, so the page was not fetched (${url})`;
     return allowed(robots, url) ? null : `${NEEDS_PERSON}: robots.txt disallows scripts (${url})`;
   };
+  const follow = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    let url = input instanceof Request ? input.url : String(input);
+    for (let hops = 0; ; hops += 1) {
+      const why = await gate(url);
+      if (why) throw new Error(hops ? `${why}, reached by a redirect` : why);
+      const res = await retrying(url, { ...init, redirect: 'manual' });
+      const to = [301, 302, 303, 307, 308].includes(res.status) && res.headers.get('location');
+      if (!to) return res;
+      await res.body?.cancel();
+      const next = new URL(to, url).href;
+      if (hops === MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects, stopped before ${next}`);
+      url = next;
+    }
+  };
+  return { gate, fetch: follow };
 }
 
-/** One more try when a request fails. A refusal (202, 403, 429) is an answer, so it is not retried. */
+/** One more try when a request fails. A refusal (202, 403, 429) or a redirect is an answer, so it is
+ *  not retried. */
 export function retryingFetch(plain: typeof fetch, wait = 5_000): typeof fetch {
   return async (input, init) => {
     const again = async () => {
@@ -406,6 +474,6 @@ export function retryingFetch(plain: typeof fetch, wait = 5_000): typeof fetch {
     } catch {
       return again();
     }
-    return res.ok || res.status === 403 || res.status === 429 ? res : again();
+    return res.status < 400 || res.status === 403 || res.status === 429 ? res : again();
   };
 }

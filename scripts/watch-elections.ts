@@ -16,7 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ELECTIONS_2027, type Election2027 } from '../lib/elections-2027';
 import {
-  AGENT, HAND_CHECKS, SOURCES, allowed, compareOrders, compareRows, htmlLines, ourWords, readOrder, readRobots, retryingFetch, rowsFrom, say,
+  AGENT, HAND_CHECKS, SOURCES, compareOrders, compareRows, htmlLines, ourWords, polite, readOrder, rowsFrom, say,
   type Copy, type Find, type HandCheck, type Source,
 } from '../lib/election-sources';
 import { NEXT_ELECTIONS, todayEastern } from '../lib/next-election';
@@ -75,7 +75,7 @@ type Page = { bytes: Buffer; html: string } | { unread: string };
 
 async function read(source: Source, get: typeof fetch): Promise<Page> {
   try {
-    const res = await get(source.url, { headers: { 'user-agent': AGENT }, signal: AbortSignal.timeout(20_000) });
+    const res = await get(source.url, { headers: { 'user-agent': AGENT } });
     if ([202, 403, 429].includes(res.status)) return { unread: `the site refused (HTTP ${res.status})` };
     if (!res.ok) return { unread: `HTTP ${res.status}` };
     const bytes = Buffer.from(await res.arrayBuffer());
@@ -93,8 +93,7 @@ export async function run(options: Options): Promise<{ code: 0 | 1 | 2; finds: F
   const { sources = SOURCES, hand = HAND_CHECKS, elections = ELECTIONS_2027, now = new Date(), pause = 5_000, pdf = pdfText } = options;
   const today = todayEastern(now);
   const state = loadState(options.state);
-  const plain = options.fetch ?? fetch;
-  const get = retryingFetch(plain, pause);
+  const { gate, fetch: get } = polite(options.fetch ?? fetch, pause);
   const finds: Find[] = [];
 
   const last = state.lastRun?.finished;
@@ -104,7 +103,6 @@ export async function run(options: Options): Promise<{ code: 0 | 1 | 2; finds: F
     ...elections.map((e) => `${e.state} ${e.date}`),
     ...Object.entries(NEXT_ELECTIONS).flatMap(([code, e]) => (e ? [`${code} ${e.date}`] : [])),
   ]);
-  const robots = new Map<string, string | null>();
   const confirmed = new Set<string>();
   const orders: Parameters<typeof compareOrders>[0] = [];
   const wait = () => new Promise((done) => setTimeout(done, pause));
@@ -112,17 +110,10 @@ export async function run(options: Options): Promise<{ code: 0 | 1 | 2; finds: F
 
   for (const source of sources) {
     const unread = (why: string) => finds.push({ type: 'unread', id: source.id, text: `could not read: ${why}. ${source.url}` });
-    const origin = new URL(source.url).origin;
-    if (!robots.has(origin)) {
-      robots.set(origin, await readRobots(origin, plain, { 'user-agent': AGENT }, pause));
-      await wait();
-    }
-    if (robots.get(origin) === null) {
-      unread('robots.txt could not be read, so the site was not fetched');
-      continue;
-    }
-    if (!allowed(robots.get(origin)!, source.url)) {
-      unread('needs a person: robots.txt disallows scripts, so it was not fetched; move it to the hand checks');
+    const closed = await gate(source.url);
+    await wait();
+    if (closed) {
+      unread(`${closed}${closed.includes('disallows') ? '; move it to the hand checks' : ''}`);
       continue;
     }
     const page = await read(source, get);

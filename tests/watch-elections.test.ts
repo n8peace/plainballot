@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HAND_CHECKS, SOURCES, allowed, datesIn, htmlLines, retryingFetch, robotsGate, rowsFrom, type Source } from '../lib/election-sources';
+import { HAND_CHECKS, SOURCES, allowed, datesIn, htmlLines, polite, retryingFetch, rowsFrom, type Source } from '../lib/election-sources';
 import { ELECTIONS_2027, type Election2027 } from '../lib/elections-2027';
 import { NEXT_ELECTIONS } from '../lib/next-election';
 import { problemsWith, verdict } from '../scripts/check-2027';
@@ -138,7 +138,7 @@ describe('election watch', () => {
     const asked: string[] = [];
     const fetch = (async (url: string) => { asked.push(url); return new Response('User-agent: *\nDisallow: /'); }) as unknown as typeof globalThis.fetch;
     vi.stubGlobal('fetch', fetch);
-    const { problems, checked } = await problemsWith({ ...la, confirm: undefined }, robotsGate(fetch, 0));
+    const { problems, checked } = await problemsWith({ ...la, confirm: undefined }, polite(fetch, 0).gate);
     vi.unstubAllGlobals();
     expect(asked).toEqual(['https://www.sos.la.gov/robots.txt']);
     expect(problems.filter(Boolean)).toHaveLength(2);
@@ -213,11 +213,100 @@ describe('election watch', () => {
     expect(texts(watched)).toContain('needs a person');
     let opened = 0;
     const check = async () => { opened += 1; return null; };
-    const on = (checked: string) => gated(robotsGate(fetch, 0), URL_A, checked, check, new Date('2027-01-04T12:00:00Z'));
+    const on = (checked: string) => gated(polite(fetch, 0).gate, URL_A, checked, check, new Date('2027-01-04T12:00:00Z'));
     expect((await on('2026-12-25')).status).toBe('NEEDS A PERSON');
     expect((await on('2026-11-01')).status).toBe('FAIL');
     expect(opened).toBe(0);
     expect(new Set(asked)).toEqual(new Set(['https://example.gov/robots.txt']));
+  });
+
+  describe('one polite reader for every script', () => {
+    const FROM = 'https://a.example.gov/page';
+    type Site = { robots?: string; to?: Record<string, string> };
+    /** Sites with their own robots.txt and redirects. Notes each request and the second it was sent. */
+    const web = (sites: Record<string, Site>, asked: string[] = []) => {
+      const start = Date.now();
+      return (async (url: string) => {
+        asked.push(`${(Date.now() - start) / 1000}s ${url}`);
+        const { origin, pathname } = new URL(url);
+        const site = sites[origin] ?? {};
+        if (pathname === '/robots.txt') return new Response(site.robots ?? '', { status: site.robots ? 200 : 404 });
+        const to = site.to?.[pathname];
+        return to ? new Response(null, { status: 302, headers: { location: to } }) : new Response(page(TWO));
+      }) as unknown as typeof globalThis.fetch;
+    };
+    const urls = (asked: string[]) => asked.map((a) => a.split(' ')[1]).filter((u) => !u.endsWith('/robots.txt'));
+    const A = 'https://a.example.gov';
+    const B = 'https://b.example.gov';
+    const CLAUDE = 'User-agent: ClaudeBot\nDisallow: /';
+    afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+    it('follows a redirect only where robots.txt allows the next address', async () => {
+      const asked: string[] = [];
+      const get = web({ [A]: { to: { '/page': '/new', '/new': `${B}/moved` } } }, asked);
+      expect((await polite(get, 0).fetch(FROM)).status).toBe(200);
+      expect(urls(asked)).toEqual([FROM, `${A}/new`, `${B}/moved`]);
+    });
+
+    it.each([
+      ['another host', { [A]: { to: { '/page': `${B}/moved` } }, [B]: { robots: CLAUDE } }, `${B}/moved`],
+      ['a closed path on the same host', { [A]: { robots: 'User-agent: *\nDisallow: /closed', to: { '/page': '/closed/page' } } }, `${A}/closed/page`],
+    ] as [string, Record<string, Site>, string][])('stops at a redirect to %s, in every script', async (_name, sites, stopped) => {
+      const asked: string[] = [];
+      const why = `needs a person: robots.txt disallows scripts (${stopped}), reached by a redirect`;
+      const { gate, fetch } = polite(web(sites, asked), 0);
+      await expect(fetch(FROM)).rejects.toThrow(why);
+
+      // The weekly check, and the two that share gated().
+      vi.stubGlobal('fetch', fetch);
+      const ours: Election2027 = { state: 'va', date: '2027-03-09', name: 'Special Election', sourceUrl: FROM, snippet: TWO[0], moreSnippets: ['Town of Purcellville'], offices: [], checked: '2026-12-23', since: '2026-12-23' };
+      vi.resetModules(); // A page is kept for the whole run, so each case starts with none.
+      const weekly = await (await import('../scripts/check-2027')).problemsWith(ours, gate);
+      expect(weekly.problems).toEqual([`could not read the source (${why})`]);
+      expect(verdict(weekly.problems, weekly.checked, new Date('2026-12-28T12:00:00Z')).status).toBe('UNREAD');
+      expect(verdict(weekly.problems, weekly.checked, new Date('2027-02-08T12:00:00Z')).status).toBe('FAIL');
+      const terms = await import('../scripts/check-terms');
+      const on = (checked: string) => gated(gate, FROM, checked, () => terms.checkTerm({ sourceUrl: FROM, snippet: TWO[0] }), new Date('2027-01-04T12:00:00Z'));
+      expect((await on('2026-12-25')).status).toBe('NEEDS A PERSON');
+      expect((await on('2026-11-01')).status).toBe('FAIL');
+
+      // The daily watch.
+      const watched = await watch('', { sources: [{ ...rows, url: FROM }], fetch: web(sites, asked) });
+      expect(watched.code).toBe(2);
+      expect(texts(watched)).toContain(why);
+      expect(new Set(urls(asked))).toEqual(new Set([FROM]));
+    });
+
+    it('gives up on a redirect loop after 5 redirects', async () => {
+      const asked: string[] = [];
+      await expect(polite(web({ [A]: { to: { '/page': '/again', '/again': '/page' } } }, asked), 0).fetch(FROM)).rejects.toThrow('more than 5 redirects');
+      expect(urls(asked)).toHaveLength(6);
+    });
+
+    it('leaves the gap a site asks for, and never makes another site wait', async () => {
+      vi.useFakeTimers({ now: NOW });
+      const asked: string[] = [];
+      const { fetch } = polite(web({ [A]: { robots: 'User-agent: *\nCrawl-delay: 10\nDisallow: /search', to: { '/2': '/3' } } }, asked), 0);
+      const all = Promise.all([`${A}/1`, `${A}/2`, `${B}/1`, `${B}/2`].map((url) => fetch(url)));
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(asked).not.toContain(`30s ${A}/3`);
+      await vi.advanceTimersByTimeAsync(1);
+      await all;
+      // The redirect waits too.
+      expect(asked.filter((a) => a.includes(A))).toEqual([`0s ${A}/robots.txt`, `10s ${A}/1`, `20s ${A}/2`, `30s ${A}/3`]);
+      expect(asked.filter((a) => a.includes(B))).toEqual([`0s ${B}/robots.txt`, `0s ${B}/1`, `0s ${B}/2`]);
+    });
+
+    it('waits 30 seconds at most, and says so', async () => {
+      vi.useFakeTimers({ now: NOW });
+      const [asked, notes]: string[][] = [[], []];
+      const { fetch } = polite(web({ [A]: { robots: 'User-agent: *\nCrawl-delay: 5\n\nUser-agent: ClaudeBot\nCrawl-delay: 120\nDisallow: /search' } }, asked), 0, (n) => notes.push(n));
+      const got = fetch(`${A}/1`);
+      await vi.advanceTimersByTimeAsync(30_000);
+      await got;
+      expect(asked.at(-1)).toBe(`30s ${A}/1`);
+      expect(notes).toEqual([`NOTE ${A} asks for 120 seconds between requests; we wait 30`]);
+    });
   });
 
   it('cites no site that is closed to Claude agents, except where a person checks it', () => {

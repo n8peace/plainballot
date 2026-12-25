@@ -4,7 +4,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TERMS } from '../lib/terms';
-import { robotsGate } from '../lib/election-sources';
+import { polite } from '../lib/election-sources';
 import { gated, normalize, pageText } from './check-next-elections';
 
 export async function checkTerm(t: { sourceUrl: string; snippet: string }): Promise<string | null> {
@@ -18,7 +18,8 @@ export async function checkTerm(t: { sourceUrl: string; snippet: string }): Prom
 }
 
 async function main() {
-  const gate = robotsGate();
+  const { gate, fetch } = polite();
+  globalThis.fetch = fetch;
   let failed = 0;
   let unread = 0;
   for (const t of TERMS) {
