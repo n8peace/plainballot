@@ -2,7 +2,9 @@
 // lib/address/census.ts found. It only picks from lib/elections-2027.ts and lib/next-election.ts.
 // Nothing about the address goes in or out, and nothing is stored or logged.
 import { STATE_OFFICES } from './answers';
+import { deadlineZone } from './deadlines';
 import { pagePath } from './election-pages';
+import { dayIn } from './state-time';
 import { ELECTIONS_2027, HELD, countyLines, isPrimary, showsPartyNote, mayNotBeHeld, type Election2027, type RulePart } from './elections-2027';
 import { NEXT_ELECTIONS, electionIsOver, sourceHost, todayEastern } from './next-election';
 import { STATES } from './states';
@@ -117,7 +119,10 @@ export function nextVote(
       registerBy: e.registerBy
         ? {
             date: e.registerBy.date,
-            passed: e.registerBy.date < today,
+            // Read in the state's own zone when `today` is today: its day can end after Eastern's.
+            passed: e.registerBy.date < (today === todayEastern() ? dayIn(deadlineZone(e)) : today),
+            zone: deadlineZone(e),
+            cutoff: e.registerBy.cutoff ? { text: e.registerBy.cutoff.text } : null,
             sources: e.registerBy.confirm.map(({ url, label }) => ({ url, label })),
             partyChange: e.registerBy.partyChange ? { text: e.registerBy.partyChange.text, url: e.registerBy.partyChange.url } : null,
             laterRegistration: e.registerBy.laterRegistration ? { text: e.registerBy.laterRegistration.text, url: e.registerBy.laterRegistration.url } : null,

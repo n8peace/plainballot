@@ -95,7 +95,10 @@ export async function problemsWith(e: Election2027, gate: Gate, today = todayEas
     for (const c of by.confirm) {
       await on(c.url, () => checkConfirmation(c, by.date), `registration "${c.label}"`);
     }
-    if (by.laterRegistration) await term(by.laterRegistration.url, by.laterRegistration.snippet, `later registration "${by.laterRegistration.label}"`);
+    const later = by.laterRegistration;
+    for (const snippet of later ? [later.snippet, ...(later.moreSnippets ?? [])] : []) await term(later!.url, snippet, `later registration "${later!.label}"`);
+    for (const p of later?.also ?? []) await term(p.url, p.snippet, 'later registration, second document');
+    for (const p of by.cutoff?.proof ?? []) await term(p.url, p.snippet, 'cutoff time');
   }
   return { problems, checked: handDates.sort()[0] ?? e.checked };
 }

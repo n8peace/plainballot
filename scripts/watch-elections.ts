@@ -20,7 +20,7 @@ import {
   type Copy, type Find, type HandCheck, type Source,
 } from '../lib/election-sources';
 import { NEXT_ELECTIONS, todayEastern } from '../lib/next-election';
-import { htmlText, normalize } from './check-next-elections';
+import { botCheck, htmlText, normalize } from './check-next-elections';
 
 /** How many past reports can still be accepted. */
 const REPORTS = 30;
@@ -81,8 +81,8 @@ async function read(source: Source, get: typeof fetch): Promise<Page> {
     const bytes = Buffer.from(await res.arrayBuffer());
     if (!bytes.length) return { unread: 'empty page' };
     const html = bytes.subarray(0, 4).toString() === '%PDF' ? '' : bytes.toString('utf8');
-    const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '';
-    if (/captcha|robot|access denied|just a moment|attention required/i.test(title)) return { unread: `robot check page: ${title.trim()}` };
+    const wall = botCheck(html);
+    if (wall) return { unread: `robot check page: ${wall}` };
     return { bytes, html };
   } catch (err) {
     return { unread: (err as Error).message };

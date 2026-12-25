@@ -79,7 +79,8 @@ describe('2027 elections', () => {
   });
 
   it('lists every proved spring addition with two official date documents', () => {
-    const additions = ELECTIONS_2027.filter((x) => x.since === '2026-12-24' && !ONE_SOURCE.includes(key(x)));
+    // The Wisconsin primary's `since` moved when it got its registration deadline.
+    const additions = ELECTIONS_2027.filter((x) => (x.since === '2026-12-24' || key(x) === 'wi 2027-02-16') && !ONE_SOURCE.includes(key(x)));
     expect(additions.map(key).sort()).toEqual([
       'co 2027-04-06',
       'il 2027-02-23',
@@ -177,7 +178,8 @@ describe('2027 elections', () => {
     expect(chicago[1]).toMatchObject({ sourceLabel: 'State law', confirmBy: 'State law' });
     expect(JSON.stringify(illinois)).not.toContain('elections.il.gov');
     expect(readFileSync('lib/elections-2027.ts', 'utf8')).toContain('Passover in 2027 begins the\n    // evening of April 21, so the first Tuesday in April remains April 6.');
-    expect(JSON.stringify(additions)).not.toMatch(/cboeprod|chicagoelections|Election Information Pamphlet/);
+    // The election board is linked for readers to check a deadline, and is never a source.
+    expect(JSON.stringify(additions, (k, v) => (k === 'deadlineUnconfirmed' ? undefined : v))).not.toMatch(/cboeprod|chicagoelections|Election Information Pamphlet/);
   });
 
   it('documents that every registration deadline needs two official documents', () => {

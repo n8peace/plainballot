@@ -42,6 +42,8 @@ export type Election2027 = {
   area?: string;
   /** What the named area is. Never infer this from the election name. */
   areaKind?: 'city' | 'town' | 'county' | 'district';
+  /** The official page for a registration deadline we have looked for and not confirmed. */
+  deadlineUnconfirmed?: string;
   /** Counties or parishes, shown after the area where there is room. */
   areaDetail?: string;
   /** The same area as lib/address/census.ts district keys. In the order of `confirm` when there is
@@ -82,7 +84,12 @@ export type Election2027 = {
     confirm: Confirmation[];
     checked: string;
     partyChange?: LawFact & { text: string };
-    laterRegistration?: LawFact & { text: string };
+    /** A second document for the same words goes in `also`. */
+    laterRegistration?: LawFact & { text: string; moreSnippets?: string[]; also?: Proof[] };
+    /** Cutoff times within the day, said for the method each covers. */
+    cutoff?: { text: string; proof: Proof[] };
+    /** Where these districts sit in an earlier time zone than the state's latest. */
+    zone?: string;
   };
   /** The election is held only if an earlier round leaves the race open. The words that say so are
    *  in a confirm snippet, or on the page below. False for a runoff that an official page says will
@@ -180,6 +187,9 @@ const NC_PRIMARIES: LawFact = {
 /** Facts beside an election that are not party laws, checked every week like the party laws. */
 export const NOTE_FACTS = [IN_LOCAL_QUESTION, NH_CITY_LAW, OK_QUESTION, OK_QUESTION_ORDER, NY_VILLAGES, NC_PRIMARIES];
 
+/** Exact words on an official page. npm run check:2027 reads them again. */
+export type Proof = { url: string; snippet: string };
+
 /** A seat with an election called or expected, whose date two official documents do not give yet. */
 export type Held = {
   /** The lib/address/census.ts key: a numbered legislative district, or a county. */
@@ -266,6 +276,8 @@ const FL_REGISTRATION_LAW = {
 /** Both documents say the same day: the Division prints the date, and the law sets it. */
 const flRegisterBy = (date: string, divisionSays: string, partyChange?: typeof FL_PARTY_CHANGE_LAW) => ({
   date,
+  // Every district listed is in Miami-Dade, on Eastern time.
+  zone: 'America/New_York',
   partyChange,
   confirm: [{ url: FL_URL, label: 'Division of Elections', snippet: divisionSays }, FL_REGISTRATION_LAW],
   checked: '2026-12-23',
@@ -286,6 +298,9 @@ const NY_CALENDAR = 'https://www.monroecounty.gov/files/boe/Calendars/2027-polit
 const NC_BOARD = 'https://www.ncsbe.gov';
 const ncLaw = (snippet: string): Confirmation => ({ url: NC_PRIMARIES.url, label: NC_PRIMARIES.label, law: true, snippet });
 const NC_NOVEMBER = ncLaw('the election shall be held on Tuesday after the first Monday in November');
+const NC_SDR = `${NC_LAW}/GS_163-82.6B.html`;
+/** A town or city election has early voting only where its governing body adopts it. */
+const NC_MUNICIPAL_EARLY = { url: `${NC_LAW}/GS_163-302.html`, snippet: 'mail-in absentee voting and early voting may, upon resolution of the municipal governing body, be permitted' };
 /** The state board prints each deadline, and the law sets it 25 days before. */
 const ncRegisterBy = (date: string, month: string, says: string) => ({
   date, checked: '2026-12-24',
@@ -293,6 +308,19 @@ const ncRegisterBy = (date: string, month: string, says: string) => ({
     { url: `${NC_BOARD}/news/events/voter-registration-deadline-${month}-2027-municipal-elections`, label: 'North Carolina State Board of Elections', snippet: `The voter registration deadline for the ${month[0].toUpperCase()}${month.slice(1)} 2027 municipal elections is 5 p.m. Friday, ${says}, 2027.` },
     { url: `${NC_LAW}/GS_163-82.6.html`, label: 'North Carolina law, section 163-82.6', law: true as const, snippet: 'must be postmarked at least 25 days before the primary or election' },
   ],
+  cutoff: {
+    text: 'The cutoff is 5:00 p.m. Eastern time. A mailed form must be postmarked by that day.',
+    proof: [
+      { url: `${NC_BOARD}/news/events/voter-registration-deadline-${month}-2027-municipal-elections`, snippet: `is 5 p.m. Friday, ${says}, 2027.` },
+      { url: `${NC_LAW}/GS_163-82.6.html`, snippet: 'must be postmarked at least 25 days before the primary or election' },
+    ],
+  },
+  laterRegistration: {
+    url: `${NC_BOARD}/news/events/voter-registration-deadline-${month}-2027-municipal-elections`, label: 'North Carolina State Board of Elections', checked: '2026-12-25',
+    text: 'After that, you may still be able to register and vote during early voting, if it is offered for this election. A change of party does not count then.',
+    snippet: 'you may still be able to register and vote or make changes (except for party affiliation) to your voter registration and vote during the early voting period.',
+    also: [{ url: NC_SDR, snippet: 'may register in person and then vote at an early voting site in the individual\'s county of residence during the period for early voting' }, NC_MUNICIPAL_EARLY],
+  },
 });
 const ncDay = (month: string, says: string) => ({
   sourceUrl: `${NC_BOARD}/news/events/election-day-${month}-2027-municipal-elections`, sourceLabel: 'North Carolina State Board of Elections',
@@ -322,15 +350,48 @@ const VA_REGISTRATION_GUIDE: Confirmation = {
   label: 'Virginia Department of Elections, registration guide', law: true,
   snippet: 'For a general or primary election and certain special elections, the deadline is the close of business on the 11th day before the election.',
 };
+const VA_SDR = 'https://www.elections.virginia.gov/registration/same-day-voter-registration/';
+const VA_SDR_TEXT = 'After that, you can still register in person through Election Day and vote using a provisional ballot.';
+const VA_SDR_STATE = { url: VA_SDR, snippet: 'up to and including Election Day' };
+const VA_SDR_TRAINING = { url: 'https://www.elections.virginia.gov/media/voter-registration-training/Same-Day-Registration--Print-Version-(7.2026).pdf', snippet: 'This is when the SDR process begins and continues until Election Day.' };
+const VA_LATER = {
+  url: VA_SDR, label: 'Virginia Department of Elections, same day registration', checked: '2026-12-25', text: VA_SDR_TEXT,
+  snippet: VA_SDR_STATE.snippet, also: [VA_SDR_TRAINING],
+};
+/** The Department's guide gives the close of business for each of these. */
+const VA_CLOSE = { text: 'The cutoff is the close of business that day.', proof: [{ url: VA_REGISTRATION_GUIDE.url, snippet: VA_REGISTRATION_GUIDE.snippet }] };
+const LOUDOUN = 'https://www.loudoun.gov/UpcomingElections';
 const WI_URL = 'https://elections.wi.gov/sites/default/files/documents/2027%20Wisconsin%20Elections%20Calendar%20Portrait.pdf';
 const WI_LAW = 'https://docs.legis.wisconsin.gov/statutes/statutes/5/i/02';
 const WI_NONPARTISAN: LawFact = {
   url: WI_LAW, label: 'Wisconsin law, section 5.02(22)', checked: '2026-12-24',
   snippet: '“Spring primary” means the nonpartisan primary held on the 3rd Tuesday in February to nominate nonpartisan candidates to be voted for at the spring election.',
 };
+/** The calendar prints the day for mail and online, and the law sets it for in person too. Later
+ *  registration is in person only: at the clerk’s office to the Friday before, or at the polls. */
+const WI_PRIMARY_REGISTER_BY = {
+  date: '2027-01-27', checked: '2026-12-25',
+  cutoff: {
+    text: 'Online by 11:59 p.m. Central time, in person by 5:00 p.m., or mailed and postmarked that day.',
+    proof: [{ url: 'https://docs.legis.wisconsin.gov/statutes/statutes/6/ii/28', snippet: 'registration in person for an election closes at 5 p.m. on the 3rd Wednesday preceding the election.' }],
+  },
+  confirm: [
+    { url: WI_URL, label: 'Wisconsin Elections Commission calendar', snippet: '1/27/2027 Deadline for voters to use mail or 6.28(1) –must be postmarked no' },
+    { url: 'https://docs.legis.wisconsin.gov/statutes/statutes/6/ii/28', label: 'Wisconsin law, section 6.28(1)', law: true as const, snippet: 'Electronic registration under s. 6.30 (5) for an election closes at 11:59 p.m. on the 3rd Wednesday preceding the election.' },
+  ],
+  laterRegistration: {
+    url: WI_URL, label: 'Wisconsin Elections Commission calendar', checked: '2026-12-25',
+    text: 'That is the cutoff online and by mail. After it, you can still register in person: at your municipal clerk’s office through Friday, February 12, or at your polling place on Election Day.',
+    snippet: 'After this date, electors must register registration closes at 11:59 p.m. in person in the municipal clerk’s office of at the polling place.',
+    also: [{ url: 'https://docs.legis.wisconsin.gov/statutes/statutes/6/ii/29', snippet: 'on the Friday before an election at the office of the municipal clerk' }],
+    moreSnippets: ['2/12/2027 Deadline (5:00 p.m.) for electors to 6.29(2)(a) – Friday preceding register to vote in the municipal clerk’s the election'],
+  },
+};
 const DENVER_PACKET = 'https://www.denvergov.org/files/assets/public/v/3/clerk-and-recorder/documents/operations-division/compliance/2025/candidate_information_packet-revised_121525.pdf';
 const DENVER_UPCOMING = 'https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Denver-Clerk-and-Recorder/Elections-Division/Upcoming-Elections';
 const IL_DATES_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K2A-1.1.htm';
+/** Linked for readers only: the site refuses scripts. */
+const CHICAGO_BOARD = 'https://chicagoelections.gov/';
 const CHICAGO_CITY = 'https://ccpsa.chicago.gov/2027dcelection/';
 const CHICAGO_RUNOFF_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/006500200K21-5.htm';
 const MO_CALENDAR = 'https://www.sos.mo.gov/elections/calendar/2027cal';
@@ -429,7 +490,7 @@ export const ELECTIONS_2027: Election2027[] = [
     ...NEW, since: '2026-12-25',
   },
   {
-    state: 'la', date: '2027-02-06', name: 'Special Legislative Primary Election', ...LA_AREA,
+    state: 'la', date: '2027-02-06', deadlineUnconfirmed: LA_URL, name: 'Special Legislative Primary Election', ...LA_AREA,
     heldNote: LA_HELD,
     sourceUrl: LA_URL,
     snippet: `February 6, 2027 - Special Legislative Primary Election* * The Special Legislative Primary is for State Representative ${LA_DISTRICTS}`,
@@ -483,6 +544,7 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'wi', date: '2027-02-16', name: 'Spring Primary', localContestOnly: true, ifNeeded: true,
+    registerBy: WI_PRIMARY_REGISTER_BY,
     heldNote: WI_HELD,
     officialOfficeUrl: 'https://elections.wi.gov/', nonpartisan: WI_NONPARTISAN, sourceUrl: WI_URL,
     snippet: 'Spring Primary (if necessary): Tuesday, February 16, 2027',
@@ -492,10 +554,10 @@ export const ELECTIONS_2027: Election2027[] = [
     }],
     confirmBy: 'State law',
     offices: [],
-    ...SPRING,
+    ...SPRING, since: '2026-12-25',
   },
   {
-    state: 'il', date: '2027-02-23', name: 'District Council Election',
+    state: 'il', date: '2027-02-23', deadlineUnconfirmed: CHICAGO_BOARD, name: 'District Council Election',
     area: 'Chicago', areaKind: 'city', districts: ['il/place-chicago'], containingCounties: ['il/county-cook', 'il/county-dupage'],
     sourceUrl: CHICAGO_CITY, sourceLabel: 'City of Chicago',
     snippet: 'February 23, 2027 Election Day',
@@ -577,7 +639,7 @@ export const ELECTIONS_2027: Election2027[] = [
     ...SPRING,
   },
   {
-    state: 'la', date: '2027-03-13', name: 'Special Legislative General Election', ...LA_AREA,
+    state: 'la', date: '2027-03-13', deadlineUnconfirmed: LA_URL, name: 'Special Legislative General Election', ...LA_AREA,
     heldNote: LA_HELD,
     sourceUrl: LA_URL,
     snippet: `March 13, 2027 - Special Legislative General Election* * The Special Legislative General is for State Representative ${LA_DISTRICTS}`,
@@ -594,8 +656,19 @@ export const ELECTIONS_2027: Election2027[] = [
       date: '2027-02-26', checked: '2026-12-24',
       confirm: [
         { url: VA_UPCOMING, label: 'Virginia Department of Elections', snippet: 'Register to Vote/Update Registration: 2/26/2027' },
-        { url: 'https://www.loudoun.gov/UpcomingElections', label: 'Loudoun County', snippet: 'Online - Friday, February 26, 2027, at 11:59 p.m.' },
+        { url: LOUDOUN, label: 'Loudoun County', snippet: 'Online - Friday, February 26, 2027, at 11:59 p.m.' },
       ],
+      cutoff: {
+        text: 'Online by 11:59 p.m. Eastern time, in person by 5:00 p.m., or mailed and postmarked by 5:00 p.m.',
+        proof: [
+          { url: LOUDOUN, snippet: 'In-person - Friday, February 26, 2027, at 5:00 p.m.' },
+          { url: LOUDOUN, snippet: 'By-Mail - Postmarked no later than Friday, February 26, 2027, at 5:00 p.m.' },
+        ],
+      },
+      laterRegistration: {
+        url: LOUDOUN, label: 'Loudoun County', checked: '2026-12-25', text: VA_SDR_TEXT,
+        snippet: 'Voters may register through Election Day, and vote using a provisional ballot.', also: [VA_SDR_STATE],
+      },
     },
     sourceUrl: VA_UPCOMING,
     snippet: 'March 9, 2027 - Special Election Loudoun County - Member, Town Council, Town of Purcellville',
@@ -615,6 +688,8 @@ export const ELECTIONS_2027: Election2027[] = [
     registerBy: {
       date: '2027-03-05', checked: '2026-12-24',
       confirm: [{ url: VA_UPCOMING, label: 'Virginia Department of Elections', snippet: 'Register to Vote/Update Registration: 3/5/2027' }, VA_REGISTRATION_GUIDE],
+      cutoff: VA_CLOSE,
+      laterRegistration: VA_LATER,
     },
     sourceUrl: VA_UPCOMING,
     snippet: 'March 16, 2027 - Special Election Spotsylvania County - Member, Board of Supervisors, Chancellor District',
@@ -640,7 +715,7 @@ export const ELECTIONS_2027: Election2027[] = [
   {
     // 10 ILCS 5/2A-1.1a moves this date only for a Passover conflict. Passover in 2027 begins the
     // evening of April 21, so the first Tuesday in April remains April 6.
-    state: 'il', date: '2027-04-06', name: 'Mayoral Runoff', ifNeeded: true,
+    state: 'il', date: '2027-04-06', deadlineUnconfirmed: CHICAGO_BOARD, name: 'Mayoral Runoff', ifNeeded: true,
     area: 'Chicago', areaKind: 'city', districts: ['il/place-chicago'], containingCounties: ['il/county-cook', 'il/county-dupage'],
     sourceUrl: IL_DATES_LAW, sourceLabel: 'State law', sourceLaw: true,
     snippet: 'In odd-numbered years, an election to be known as the consolidated election shall be held on the first Tuesday in April',
@@ -687,6 +762,10 @@ export const ELECTIONS_2027: Election2027[] = [
     officialOfficeUrl: MO_OFFICE,
     registerBy: {
       date: '2027-03-10', checked: '2026-12-24',
+      cutoff: {
+        text: 'In person, the cutoff is 5:00 p.m. Central time, or the office’s closing time if that is later.',
+        proof: [{ url: MO_REGISTRATION_LAW, snippet: 'no later than 5:00 p.m., or the normal closing time of any public building where the registration is being held if such time is later than 5:00 p.m.' }],
+      },
       confirm: [
         { url: MO_CALENDAR, label: 'Missouri Secretary of State', snippet: 'April 6, 2027 General Municipal Election Day March 10, 2027' },
         {
@@ -726,6 +805,8 @@ export const ELECTIONS_2027: Election2027[] = [
     registerBy: {
       date: '2027-03-26', checked: '2026-12-24',
       confirm: [{ url: VA_UPCOMING, label: 'Virginia Department of Elections', snippet: 'Register to Vote/Update Registration: 3/26/2027' }, VA_REGISTRATION_GUIDE],
+      cutoff: VA_CLOSE,
+      laterRegistration: VA_LATER,
     },
     sourceUrl: VA_UPCOMING,
     snippet: 'April 6, 2027 - Special Election Washington County - Sales Tax Referendum',
@@ -835,6 +916,10 @@ export const ELECTIONS_2027: Election2027[] = [
     officialOfficeUrl: 'https://www.ohiosos.gov/',
     registerBy: {
       date: '2027-04-05', checked: '2026-12-24',
+      cutoff: {
+        text: 'Franklin County lists 9:00 p.m. as the closing time.',
+        proof: [{ url: OH_FRANKLIN, snippet: '9:00 p.m., April 5, 2027' }],
+      },
       confirm: [
         { url: OH_FRANKLIN, label: 'Franklin County', snippet: '9:00 p.m., April 5, 2027' },
         { url: OH_STARK, label: 'Stark County', snippet: 'April 5, 2027 for the May 4, 2027 Primary and Special Election.' },
@@ -1103,8 +1188,10 @@ export function has2027(code: string, today = todayEastern()): boolean {
 /** The page's date: the newest change to any entry, or to one state's entries. */
 export function changed2027(code?: string, today = todayEastern()): string | undefined {
   const elections = ELECTIONS_2027.filter((e) => !code || e.state === code);
-  const removals = elections.filter((e) => electionIsOver(e.date, today)).map((e) => {
-    const after = new Date(`${e.date}T12:00:00Z`);
+  // An election comes off the day after it, and a registration deadline changes its words then too.
+  const turned = elections.flatMap((e) => [e.date, e.registerBy?.date]).filter((day): day is string => !!day && day < today);
+  const removals = turned.map((day) => {
+    const after = new Date(`${day}T12:00:00Z`);
     after.setUTCDate(after.getUTCDate() + 1);
     return after.toISOString().slice(0, 10);
   });
