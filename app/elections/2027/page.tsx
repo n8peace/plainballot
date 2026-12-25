@@ -88,7 +88,7 @@ export default function Elections2027() {
             </details>
           </div>
         </section>
-        <p className="pp-meta">A state is listed only when an official government page prints the date. Each date is rechecked against its source every week.</p>
+        <p className="pp-meta">A state is listed only when an official government page prints the date. Each election page shows when its date was last checked against its source.</p>
         <p className="pp-race-return"><Link href="/next-ballot">What&apos;s on my next ballot?</Link></p>
         <LouieCard />
       </main>

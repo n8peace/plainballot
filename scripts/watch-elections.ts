@@ -122,7 +122,7 @@ export async function run(options: Options): Promise<{ code: 0 | 1 | 2; finds: F
       continue;
     }
     if (!allowed(robots.get(origin)!, source.url)) {
-      unread('robots.txt now disallows scripts; move it to the hand checks');
+      unread('needs a person: robots.txt disallows scripts, so it was not fetched; move it to the hand checks');
       continue;
     }
     const page = await read(source, get);

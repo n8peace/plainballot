@@ -126,19 +126,20 @@ export type Election2027 = {
   since: string;
 };
 
-const FL_LAW = (chapter: string, section: string) =>
-  `https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=${chapter}/Sections/${section}.html`;
+// The Florida Senate's copy: the Legislature's joint site is closed to Claude agents. A new edition
+// comes out each summer, after both elections that cite it.
+const FL_LAW = (section: string) => `https://www.flsenate.gov/Laws/Statutes/2026/${section}`;
 const FL_PRIMARY_LAW: LawFact = {
-  url: FL_LAW('0100-0199/0101', '0101.021'), label: 'Florida law, section 101.021', checked: '2026-12-23',
+  url: FL_LAW('101.021'), label: 'Florida law, section 101.021', checked: '2026-12-25',
   snippet: 'In a primary election a qualified elector is entitled to vote the official primary election ballot of the political party designated in the elector’s registration, and no other.',
 };
 const FL_OPEN_PRIMARY_LAW: LawFact = {
-  url: 'https://www.leg.state.fl.us/statutes/index.cfm?submenu=3#A6S05', label: 'Florida Constitution, Article VI, section 5(b)', checked: '2026-12-23',
+  url: 'https://www.flsenate.gov/Laws/Constitution#A6S05', label: 'Florida Constitution, Article VI, section 5(b)', checked: '2026-12-25',
   snippet: 'If all candidates for an office have the same party affiliation and the winner will have no opposition in the general election, all qualified electors, regardless of party affiliation, may vote in the primary elections for that office.',
 };
 /** A party change after the books close waits for a later election when this one picks a nominee. */
 const FL_PARTY_CHANGE_LAW = {
-  url: FL_LAW('0000-0099/0097', '0097.055'), label: 'Florida law, section 97.055(1)(c)', checked: '2026-12-23',
+  url: FL_LAW('97.055'), label: 'Florida law, section 97.055(1)(c)', checked: '2026-12-25',
   text: 'A change of party after this date does not count for this primary.',
   snippet: 'When the registration books are closed for an upcoming election, an update or change to a voter’s party affiliation made pursuant to s. 97.1031 shall be permitted for that upcoming election unless such election is for the purpose of nominating a political party nominee, in which case the update or change shall be permitted only for the purpose of subsequent elections.',
 };
@@ -259,7 +260,7 @@ export const FL_PARTY_RULE: RulePart[] = [
 ];
 /** Florida closes registration this many days before each election (section 97.055). */
 const FL_REGISTRATION_LAW = {
-  url: FL_LAW('0000-0099/0097', '0097.055'), label: 'Florida law, section 97.055', law: true as const,
+  url: FL_LAW('97.055'), label: 'Florida law, section 97.055', law: true as const,
   snippet: 'The registration books must be closed on the 29th day before each election',
 };
 /** Both documents say the same day: the Division prints the date, and the law sets it. */
@@ -315,10 +316,11 @@ const CHARLOTTE = { area: 'Charlotte', areaKind: 'city' as const, districts: ['n
 const DURHAM = { area: 'Durham', areaKind: 'city' as const, districts: ['nc/place-durham'], containingCounties: ['nc/county-durham', 'nc/county-orange', 'nc/county-wake'] };
 const VA_URL = 'https://www.elections.virginia.gov/media/boardpapers/calendar/Five_year_election_day_calendar-2026_2030.pdf';
 const VA_UPCOMING = 'https://www.elections.virginia.gov/casting-a-ballot/calendars-schedules/upcoming-elections.html';
-const VA_REGISTRATION_LAW: Confirmation = {
-  url: 'https://law.lis.virginia.gov/vacode/title24.2/chapter4/section24.2-416/',
-  label: 'Code of Virginia 24.2-416', law: true,
-  snippet: 'during the 10 days before any other special election',
+/** The law's own site (Code of Virginia 24.2-416) closes to scripts, so this is the state's guide to it. */
+const VA_REGISTRATION_GUIDE: Confirmation = {
+  url: 'https://www.elections.virginia.gov/media/voter-registration-training/Guidelines-for-Voter-Registration-Drives-Rev-9-14-2026.pdf',
+  label: 'Virginia Department of Elections, registration guide', law: true,
+  snippet: 'For a general or primary election and certain special elections, the deadline is the close of business on the 11th day before the election.',
 };
 const WI_URL = 'https://elections.wi.gov/sites/default/files/documents/2027%20Wisconsin%20Elections%20Calendar%20Portrait.pdf';
 const WI_LAW = 'https://docs.legis.wisconsin.gov/statutes/statutes/5/i/02';
@@ -424,7 +426,7 @@ export const ELECTIONS_2027: Election2027[] = [
     sourceUrl: FL_URL, snippet: flPrimary(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flPrimary),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],
-    ...NEW, since: SPRING.since,
+    ...NEW, since: '2026-12-25',
   },
   {
     state: 'la', date: '2027-02-06', name: 'Special Legislative Primary Election', ...LA_AREA,
@@ -592,7 +594,7 @@ export const ELECTIONS_2027: Election2027[] = [
       date: '2027-02-26', checked: '2026-12-24',
       confirm: [
         { url: VA_UPCOMING, label: 'Virginia Department of Elections', snippet: 'Register to Vote/Update Registration: 2/26/2027' },
-        VA_REGISTRATION_LAW,
+        { url: 'https://www.loudoun.gov/UpcomingElections', label: 'Loudoun County', snippet: 'Online - Friday, February 26, 2027, at 11:59 p.m.' },
       ],
     },
     sourceUrl: VA_UPCOMING,
@@ -605,14 +607,14 @@ export const ELECTIONS_2027: Election2027[] = [
       snippet: 'ORDERED, ADJUDGED AND DECREED, that a special election shall be held on March 9, 2027, to fill the vacancy on the Town Council for the Town of Purcellville, Virginia',
     }],
     confirmBy: 'Court order',
-    ...SPRING,
+    ...SPRING, since: '2026-12-25',
   },
   {
     state: 'va', date: '2027-03-16', name: 'Special Election',
     area: 'Spotsylvania County', areaKind: 'county', districts: ['va/county-spotsylvania'], unresolvedArea: 'Chancellor District',
     registerBy: {
       date: '2027-03-05', checked: '2026-12-24',
-      confirm: [{ url: VA_UPCOMING, label: 'Virginia Department of Elections', snippet: 'Register to Vote/Update Registration: 3/5/2027' }, VA_REGISTRATION_LAW],
+      confirm: [{ url: VA_UPCOMING, label: 'Virginia Department of Elections', snippet: 'Register to Vote/Update Registration: 3/5/2027' }, VA_REGISTRATION_GUIDE],
     },
     sourceUrl: VA_UPCOMING,
     snippet: 'March 16, 2027 - Special Election Spotsylvania County - Member, Board of Supervisors, Chancellor District',
@@ -624,7 +626,7 @@ export const ELECTIONS_2027: Election2027[] = [
       snippet: 'this Court hereby issues a Writ of Election and directs the Spotsylvania County Electoral Board to conduct a special election to fill the unexpired term ending December 31, 2027, of the office of the Chancellor District representative to the Spotsylvania County Board of Supervisors, on Tuesday, March 16, 2027, at the polling places established for the Chancellor District.',
     }],
     confirmBy: 'Court order',
-    ...SPRING,
+    ...SPRING, since: '2026-12-25',
   },
   {
     state: 'fl', date: '2027-04-06', name: 'Special Election', ...FL_AREA, ifNeeded: true,
@@ -633,7 +635,7 @@ export const ELECTIONS_2027: Election2027[] = [
     sourceUrl: FL_URL, snippet: flSpecial(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flSpecial),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],
-    ...NEW, since: SPRING.since,
+    ...NEW, since: '2026-12-25',
   },
   {
     // 10 ILCS 5/2A-1.1a moves this date only for a Passover conflict. Passover in 2027 begins the
@@ -723,7 +725,7 @@ export const ELECTIONS_2027: Election2027[] = [
     area: 'Washington County', areaKind: 'county', districts: ['va/county-washington'],
     registerBy: {
       date: '2027-03-26', checked: '2026-12-24',
-      confirm: [{ url: VA_UPCOMING, label: 'Virginia Department of Elections', snippet: 'Register to Vote/Update Registration: 3/26/2027' }, VA_REGISTRATION_LAW],
+      confirm: [{ url: VA_UPCOMING, label: 'Virginia Department of Elections', snippet: 'Register to Vote/Update Registration: 3/26/2027' }, VA_REGISTRATION_GUIDE],
     },
     sourceUrl: VA_UPCOMING,
     snippet: 'April 6, 2027 - Special Election Washington County - Sales Tax Referendum',
@@ -735,7 +737,7 @@ export const ELECTIONS_2027: Election2027[] = [
       snippet: 'A referendum shall be held in Washington County, Virginia, on April 6, 2027, on the question of whether Washington County may levy a local sales tax at a rate not to exceed one percent (1%) with all revenues to be used solely for capital projects for new school construction and major school renovation in Washington County.',
     }],
     confirmBy: 'Court order',
-    ...SPRING,
+    ...SPRING, since: '2026-12-25',
   },
   {
     state: 'dc', date: '2027-04-06', name: 'Special Election',

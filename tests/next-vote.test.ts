@@ -487,7 +487,7 @@ describe('when do I vote next', () => {
     vi.useFakeTimers({ now: new Date(`${today}T17:00:00Z`), toFake: ['Date'] });
     return renderToStaticMarkup(await ElectionPage({ params: Promise.resolve({ slug: 'florida-special-election' }) } as never));
   };
-  const LAW_97 = '0097/Sections/0097.055.html';
+  const LAW_97 = 'flsenate.gov/Laws/Statutes/2026/97.055';
 
   it('the registration deadline is 29 days before the primary, with two documents', () => {
     const e = ELECTIONS_2027.find((x) => x.state === 'fl' && x.date === '2027-01-26')!;
@@ -540,7 +540,7 @@ describe('when do I vote next', () => {
 
   it('moves the page date the day the deadline comes off', () => {
     const p = electionPage('florida-special-election')!;
-    expect(pageChanged(p, '2026-12-28')).toBe('2026-12-24');
+    expect(pageChanged(p, '2026-12-28')).toBe('2026-12-25');
     expect(pageChanged(p, '2026-12-29')).toBe('2026-12-29');
   });
 
@@ -553,11 +553,11 @@ describe('when do I vote next', () => {
     const [january, , march] = items;
     expect(words(january)).toContain(NOTE);
     expect(words(january)).toContain(FL_SENTENCE);
-    expect(january).toMatch(/0101\.021\.html">usually limits<\/a>/);
-    expect(january).toMatch(/submenu=3#A6S05">opens it to everyone<\/a>/);
+    expect(january).toMatch(/2026\/101\.021">usually limits<\/a>/);
+    expect(january).toMatch(/Laws\/Constitution#A6S05">opens it to everyone<\/a>/);
     expect(january).toContain('Later on our list: Tuesday, April 6, 2027 (if needed).');
     expect(words(march)).toContain(NOTE);
-    expect(march).not.toMatch(/usually limits|one party|0101\.021|A6S05/);
+    expect(march).not.toMatch(/usually limits|one party|101\.021|A6S05/);
     const [first, , ppp] = nextVote(fl(36, 111), '2026-12-23').elections.map((e) => electionIcs(e).replace(/\r\n /g, '').replace(/\\,/g, ','));
     expect(first).toContain(`DESCRIPTION:${NOTE} ${FL_SENTENCE} Voters in State Senate District 39 and State House Districts 111 and 112. Check the official page,`);
     expect(ppp).toContain(`DESCRIPTION:${NOTE} Check the official page,`);
@@ -580,7 +580,7 @@ describe('when do I vote next', () => {
     }
     for (const text of texts) expect(text).not.toMatch(never);
     const md = htmlToMarkdown(`<main>${await page('2026-12-23')}</main>`, 'https://plainballot.com/elections/2027/florida-special-election');
-    expect(md).toContain('[usually limits](https://www.leg.state.fl.us/');
+    expect(md).toContain('[usually limits](https://www.flsenate.gov/');
   });
 
   it('the weekly check reads each law and deadline, and fails when the words change', async () => {
