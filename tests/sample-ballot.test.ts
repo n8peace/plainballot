@@ -24,7 +24,7 @@ describe('sample ballot header', () => {
     expect(text('2027-02-10')).toContain('Wisconsin Spring Primary (if needed) on Tuesday, February 16, 2027, only where an area has a contest that day');
     expect(text('2027-02-17')).toContain('Illinois District Council Election on Tuesday, February 23, 2027, only in Chicago');
     expect(text('2027-02-24')).toContain('Vermont Town Meeting Day on Tuesday, March 2, 2027, only where an area has a contest that day');
-    expect(text('2027-03-03')).toContain('elections in New Hampshire (only where an area has a contest), Oregon (only where an area has a contest), and Purcellville in Virginia on Tuesday, March 9, 2027');
+    expect(text('2027-03-03')).toContain('elections in Phoenix, Council District 2 or 4 in Arizona, New Hampshire (only where an area has a contest), Oregon (only where an area has a contest), and Purcellville in Virginia on Tuesday, March 9, 2027');
     expect(text('2027-03-10')).toContain('Louisiana Special Legislative General Election (if needed) on Saturday, March 13, 2027, only in');
     expect(text('2027-03-14')).toContain('Virginia Special Election on Tuesday, March 16, 2027, only in Spotsylvania County, Chancellor District');
     // Several places on one day: named local areas stay named, and a special is only "if needed" in its own place.

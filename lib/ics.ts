@@ -38,8 +38,9 @@ export function electionIcs(e: Event, now = new Date()): string {
     e.match === 'maybe' && !e.contestOnly && 'This might apply to you: we could not tell which district you are in.',
     `Check the official page, because dates can change: ${url}`,
   ].filter(Boolean).join(' ');
-  // A statewide and a district election can share a day and a name, so they need different IDs.
-  const id = `${e.state}-${e.date}-${e.districtsOnly ? 'district' : 'all'}-${e.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+  // A statewide and a district election, or two cities' elections, can share a day and a name, so they
+  // need different IDs.
+  const id = `${e.state}-${e.date}-${e.districtsOnly ? 'district' : 'all'}-${`${e.place && !e.districtsOnly ? `${e.place} ` : ''}${e.name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',

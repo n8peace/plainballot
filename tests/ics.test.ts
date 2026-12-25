@@ -8,7 +8,8 @@ import type { UpcomingElection } from '../lib/types';
 const cards = (): UpcomingElection[] => {
   const by = new Map<string, UpcomingElection>();
   for (const e of ELECTIONS_2027) {
-    for (const keys of [[`${e.state}/state`], [`${e.state}/state`, ...(e.districts ?? [])]]) {
+    // Some states show nothing until both legislative districts are known.
+    for (const keys of [[`${e.state}/state`, `${e.state}/sldu-1`, `${e.state}/sldl-1`, ...(e.districts ?? [])], [`${e.state}/state`], [`${e.state}/state`, ...(e.districts ?? [])]]) {
       for (const c of nextVote(keys.map((key) => ({ key, label: key })), '2026-12-24').elections) by.set(`${c.state} ${c.date} ${c.name} ${c.place} ${c.match}`, c);
     }
   }

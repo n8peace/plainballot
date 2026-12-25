@@ -28,7 +28,8 @@ export function NextVotePanel({ next }: { next: NextVote }) {
   const office = <a className="nv-link" href={next.officeUrl}>Find your election office</a>;
   // Everything up to the first election that surely applies stays open. Later ones fold away, so
   // the ballot below is close.
-  const elections = next.status === 'listed' ? next.elections : [];
+  const held = next.status === 'held' ? next.held ?? [] : [];
+  const elections = next.status === 'listed' || next.status === 'held' ? next.elections : [];
   const sure = elections.find((e) => e.match !== 'maybe')?.date ?? elections[0]?.date;
   const soonest = elections.filter((e) => e.date <= sure);
   const later = elections.slice(soonest.length);
@@ -67,7 +68,10 @@ export function NextVotePanel({ next }: { next: NextVote }) {
   return (
     <section className="nv" aria-labelledby="nv-head">
       <h2 id="nv-head" className="label">When do I vote next?</h2>
-      {next.status !== 'listed' ? (
+      {held.map((sentence) => <p key={sentence} className="nv-none">{sentence}</p>)}
+      {held.length > 0 && <p className="nv-actions">{office}</p>}
+      {held.length > 0 && elections.length > 0 && <p className="nv-other">Other dates we have confirmed. You may vote sooner.</p>}
+      {next.status === 'none' || next.status === 'unknown-place' ? (
         <>
           <p className="nv-none">
             {next.status === 'none'
@@ -76,7 +80,7 @@ export function NextVotePanel({ next }: { next: NextVote }) {
           </p>
           <p className="nv-actions">{office}</p>
         </>
-      ) : (
+      ) : elections.length > 0 && (
         <>
           {soonest.map(item)}
           {later.length > 0 && (

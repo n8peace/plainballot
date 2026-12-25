@@ -46,7 +46,7 @@ describe('2027 election pages', () => {
       const rows = [...out.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((match) => match[1]);
       expect(rows.filter((row) => row.includes(LOCAL_CONTEST_LINE))).toHaveLength(local.length);
       for (const e of local) {
-        const row = rows.find((text) => text.includes(electionTitle(e)) && text.includes(electionDay(e.date)));
+        const row = rows.find((text) => text.includes(electionTitle(e)) && text.includes(electionDay(e.date)) && text.includes(e.sourceUrl));
         expect(row, `${List.name}: ${e.state} ${e.date}`).toContain(LOCAL_CONTEST_LINE);
       }
     }
@@ -60,9 +60,10 @@ describe('2027 election pages', () => {
 
   it('keeps these addresses, whatever the dates', () => {
     expect(pages.map((p) => p.slug).sort()).toEqual([
-      'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-special-election', 'idaho-local-election-day',
+      'arizona-phoenix-city-election', 'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-special-election', 'georgia-local-election-day', 'idaho-local-election-day',
       'illinois-chicago-city-election', 'indiana-local-election-day', 'kentucky', 'louisiana', 'louisiana-special-election',
       'michigan-local-election-day', 'mississippi', 'missouri-local-election-day', 'new-hampshire-local-election-day', 'new-jersey',
+      'new-york-local-election-day', 'north-carolina-charlotte-city-election', 'north-carolina-durham-city-election', 'north-carolina-local-election-day',
       'ohio-local-election-day', 'oklahoma-local-election-day', 'oregon-local-election-day', 'pennsylvania',
       'texas-local-election-day', 'vermont-local-election-day', 'virginia', 'virginia-special-election', 'washington-local-election-day',
       'wisconsin', 'wisconsin-local-election-day',
@@ -139,6 +140,16 @@ describe('2027 election pages', () => {
   it('Texas names the districts whose special election dates are not confirmed', async () => {
     const texas = electionPages().find((p) => p.code === 'tx')!;
     expect(await html(texas.slug)).toContain('State House District 93 and state Senate Districts 14 and 16 also need special elections');
+  });
+
+  it('each state page names the places whose election dates are not confirmed', async () => {
+    const lines = {
+      'louisiana-special-election': 'State Senate District 22 (in Iberia, Lafayette, and St. Martin parishes) also needs a special election, which may come sooner. We have not confirmed the date.',
+      louisiana: 'State Senate District 22', mississippi: 'State Senate Districts 33 and 45', wisconsin: 'State Assembly District 15', 'wisconsin-local-election-day': 'State Assembly District 15',
+      'florida-special-election': 'We could not read the election site for Duval County, which includes Jacksonville, so a local election there may be missing.',
+      'new-york-local-election-day': 'State Senate District 35',
+    };
+    for (const [slug, words] of Object.entries(lines)) expect(await html(slug), slug).toContain(words);
   });
 
   it('New Hampshire says some towns and cities vote on other days, with the laws', async () => {

@@ -100,6 +100,7 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
             </ul>
             <ElectionCountdown date={e.date} ifNeeded={mayNotBeHeld(e)} builtOn={todayEastern()} />
             {e.note && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law"><LinkedText parts={e.note} /></p>}
+            {e.heldNote && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law">{e.heldNote}</p>}
             {showsPartyNote(e) && !electionIsOver(e.date, todayEastern()) && (
               <PartyNote party={partyNote(e.partyRule)} className="pp-meta pp-law" />
             )}

@@ -361,6 +361,8 @@ img{max-width:100%}
 .nv .nv-date{font-family:var(--serif);font-size:26px;font-weight:600;line-height:1.2;color:var(--ink);text-wrap:balance}
 .nv .nv-days,.nv .nv-name{font-size:16px;font-weight:600;color:var(--ink)}
 .nv .nv-none{font-size:16px;color:var(--ink)}
+.nv .nv-other{border-top:1px solid var(--rule);margin-top:12px;padding-top:12px;font-size:16px;font-weight:600;color:var(--ink)}
+.nv .nv-other~.nv-item .nv-date{font-size:20px}
 .nv-item+.nv-item{border-top:1px solid var(--rule);margin-top:16px;padding-top:12px}
 .nv-item+.nv-item .nv-date{font-size:20px}
 .nv .nv-actions,.nv .nv-sources{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px}
