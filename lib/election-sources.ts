@@ -49,7 +49,6 @@ const PAGES: Source[] = [
   { id: 'mo-calendar', state: 'mo', kind: 'rows', url: 'https://www.sos.mo.gov/elections/calendar/2027cal', anchors: ['Final Certification'], table: true, keep: /./ },
   { id: 'co-denver', state: 'co', kind: 'rows', url: 'https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Denver-Clerk-and-Recorder/Elections-Division/Upcoming-Elections', anchors: ['Municipal Election'], keep: /Municipal Election|runoff election|Election Day/i },
   { id: 'co-denver-packet', state: 'co', kind: 'text', url: 'https://www.denvergov.org/files/assets/public/v/3/clerk-and-recorder/documents/operations-division/compliance/2025/candidate_information_packet-revised_121525.pdf', anchors: ['Municipal Elections in Denver', 'April 6, 2027'] },
-  { id: 'co-springs', state: 'co', kind: 'rows', url: 'https://coloradosprings.gov/election', anchors: ['Municipal Election'] },
   { id: 'tx-may', state: 'tx', kind: 'rows', url: 'https://www.sos.texas.gov/election-advisories/may-1-2027-election', anchors: ['May 1, 2027 Election Law Calendar'], keep: /Election Law Calendar|runoff date|date (of|for) the runoff|Election Day is/i },
   { id: 'tx-dates', state: 'tx', kind: 'rows', url: 'https://www.sos.texas.gov/elections/important-election-dates', anchors: ['Uniform Election Date'], keep: /^\w+day, \w+ \d{1,2}, \d{4}\*? ?[-–] .*(Election|Runoff)/i },
   { id: 'ky-board', state: 'ky', kind: 'rows', url: 'https://elect.ky.gov/Pages/default.aspx', anchors: ['Primary Election Day'] },
@@ -142,6 +141,7 @@ export const HAND_CHECKS: HandCheck[] = [
   { id: 'tx-house-93', what: 'Texas House 93 special election day', url: 'https://www.tarrantcountytx.gov/en/elections/current-election-information.html', why: 'the county page shows the election without its day, and no order was found on the state site' },
   { id: 'tx-senate-14-16', what: 'Texas Senate 14 and 16 special elections', url: 'https://www.sos.texas.gov/elections/find-current-election-information', why: 'no date found on an official page' },
   { id: 'tx-fort-worth', what: 'Fort Worth city election', url: 'https://www.fortworthtexas.gov/departments/citysecretary/elections', why: 'the city site refuses scripts' },
+  { id: 'co-springs', what: 'Colorado Springs city election', url: 'https://coloradosprings.gov/election', why: 'robots.txt disallows Claude agents', since: '2026-12-25' },
   { id: 'la-senate-22', what: 'Louisiana Senate 22 special election', url: 'https://www.sos.la.gov/elections-voting/election-dates', why: 'the state site refuses scripts, and no proclamation was found on another official page' },
   { id: 'ca-senate-11', what: 'California Senate 11 special election', why: 'no date found on an official page' },
   { id: 'fl-house-14', what: 'Florida House 14 special election', url: 'https://dos.fl.gov/elections/for-voters/special-elections/', why: 'no date found on an official page' },
@@ -149,7 +149,7 @@ export const HAND_CHECKS: HandCheck[] = [
   { id: 'ms-senate-45', what: 'Mississippi Senate 45 special election', why: 'no date found on an official page' },
   { id: 'wi-assembly-15', what: 'Wisconsin Assembly 15 special election', why: 'no date found on an official page' },
   { id: 'ny-senate-35', what: 'New York Senate 35 special election', why: 'no date found on an official page' },
-].map((h) => ({ ...h, since: ADDED }));
+].map((h) => ({ since: ADDED, ...h }));
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const MONTH = '(?:Jan(?:uary|\\.)?|Feb(?:ruary|\\.)?|Mar(?:ch|\\.)?|Apr(?:il|\\.)?|May|June?\\.?|July?\\.?|Aug(?:ust|\\.)?|Sep(?:t(?:ember|\\.)?|\\.)?|Oct(?:ober|\\.)?|Nov(?:ember|\\.)?|Dec(?:ember|\\.)?)';
@@ -319,7 +319,9 @@ export function ourWords(url: string, list: Election2027[], today: string): { en
   });
 }
 
-/** Whether robots.txt lets our reader (or every reader) open this address. */
+/** Whether robots.txt lets our reader open this address. Our reader follows the rules for its own
+ *  name (or for every reader), and those for any Claude agent the file names, because Claude agents
+ *  look after it. One refusal is enough. */
 export function allowed(robots: string, url: string): boolean {
   const groups: { agents: string[]; rules: { allow: boolean; path: string }[] }[] = [];
   let naming = false;
@@ -333,8 +335,13 @@ export function allowed(robots: string, url: string): boolean {
     } else if (value) groups.at(-1)?.rules.push({ allow: field === 'allow', path: value });
     naming = field === 'user-agent';
   }
-  const own = groups.filter((g) => g.agents.includes('plainballotcheck'));
-  const rules = (own.length ? own : groups.filter((g) => g.agents.includes('*'))).flatMap((g) => g.rules);
+  const named = (name: string) => groups.filter((g) => g.agents.includes(name));
+  const own = named('plainballotcheck');
+  const claude = new Set(groups.flatMap((g) => g.agents).filter((a) => /^(claude|anthropic)/.test(a)));
+  return [own.length ? own : named('*'), ...[...claude].map(named)].every((g) => opens(g.flatMap((x) => x.rules), url));
+}
+
+function opens(rules: { allow: boolean; path: string }[], url: string): boolean {
   const { pathname, search } = new URL(url);
   const matches = rules.filter((r) => {
     const pattern = r.path.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\$$/, '(?!.)');
@@ -362,6 +369,29 @@ export async function readRobots(origin: string, get: typeof fetch, headers: Rec
 }
 
 export const AGENT = 'PlainBallotCheck/1.0 (+https://plainballot.com)';
+
+export const NEEDS_PERSON = 'needs a person';
+
+/** A hand check older than this no longer counts. */
+const STALE_DAYS = 45;
+export function stale(checked: string, today = new Date()): boolean {
+  return (today.getTime() - Date.parse(`${checked}T00:00:00Z`)) / 86_400_000 > STALE_DAYS;
+}
+
+/** Why a script may not open a page, or null when it may. */
+export type Gate = (url: string) => Promise<string | null>;
+
+/** Reads each site's robots.txt once. */
+export function robotsGate(get: typeof fetch = fetch, wait = 5_000): Gate {
+  const sites = new Map<string, Promise<string | null>>();
+  return async (url) => {
+    const { origin } = new URL(url);
+    if (!sites.has(origin)) sites.set(origin, readRobots(origin, get, { 'user-agent': AGENT }, wait));
+    const robots = await sites.get(origin)!;
+    if (robots === null) return `${NEEDS_PERSON}: robots.txt could not be read, so the page was not fetched (${url})`;
+    return allowed(robots, url) ? null : `${NEEDS_PERSON}: robots.txt disallows scripts (${url})`;
+  };
+}
 
 /** One more try when a request fails. A refusal (202, 403, 429) is an answer, so it is not retried. */
 export function retryingFetch(plain: typeof fetch, wait = 5_000): typeof fetch {

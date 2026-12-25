@@ -2,9 +2,11 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HAND_CHECKS, SOURCES, allowed, datesIn, htmlLines, retryingFetch, rowsFrom, type Source } from '../lib/election-sources';
+import { HAND_CHECKS, SOURCES, allowed, datesIn, htmlLines, retryingFetch, robotsGate, rowsFrom, type Source } from '../lib/election-sources';
 import { ELECTIONS_2027, type Election2027 } from '../lib/elections-2027';
-import { problemsWith, robotsGate, verdict } from '../scripts/check-2027';
+import { NEXT_ELECTIONS } from '../lib/next-election';
+import { problemsWith, verdict } from '../scripts/check-2027';
+import { gated } from '../scripts/check-next-elections';
 import { accept, health, run, type Options } from '../scripts/watch-elections';
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/election-watch/${name}`, import.meta.url), 'utf8');
@@ -196,6 +198,37 @@ describe('election watch', () => {
     expect(asked).toEqual(['https://example.gov/robots.txt']);
   });
 
+  it('does not open a page robots.txt closes to a Claude agent, in any of our checks', async () => {
+    const named = (name: string, rule = 'Disallow: /') => `User-agent: *\nDisallow: /search\n\nUser-agent: ${name}\n${rule}\n`;
+    for (const name of ['ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'Claude-Web', 'anthropic-ai']) expect(allowed(named(name), URL_A), name).toBe(false);
+    // Its own group must close this path, not another one, and other companies' rules are not ours.
+    for (const open of [named('ClaudeBot', 'Disallow: /private'), named('ClaudeBot', 'Crawl-delay: 5'), named('GPTBot'), 'User-agent: ClaudeBot\nUser-agent: *\nDisallow: /search\nAllow: /']) expect(allowed(open, URL_A), open).toBe(true);
+    // A rule for our own name does not undo one for Claude.
+    expect(allowed(`User-agent: PlainBallotCheck\nAllow: /\n\n${named('ClaudeBot')}`, URL_A)).toBe(false);
+
+    const asked: string[] = [];
+    const fetch = (async (url: string) => { asked.push(url); return new Response(named('ClaudeBot')); }) as unknown as typeof globalThis.fetch;
+    const watched = await watch('', { fetch });
+    expect(watched.code).toBe(2);
+    expect(texts(watched)).toContain('needs a person');
+    let opened = 0;
+    const check = async () => { opened += 1; return null; };
+    const on = (checked: string) => gated(robotsGate(fetch, 0), URL_A, checked, check, new Date('2027-01-04T12:00:00Z'));
+    expect((await on('2026-12-25')).status).toBe('NEEDS A PERSON');
+    expect((await on('2026-11-01')).status).toBe('FAIL');
+    expect(opened).toBe(0);
+    expect(new Set(asked)).toEqual(new Set(['https://example.gov/robots.txt']));
+  });
+
+  it('cites no site that is closed to Claude agents, except where a person checks it', () => {
+    const closed = /leg\.state\.fl\.us|sos\.vermont\.gov|coloradosprings\.gov|elections\.il\.gov|law\.lis\.virginia\.gov/;
+    expect(SOURCES.filter((s) => closed.test(s.url))).toEqual([]);
+    expect(Object.values(NEXT_ELECTIONS).filter((e) => closed.test(e!.sourceUrl))).toEqual([]);
+    const cited = ELECTIONS_2027.flatMap((e) => [e.sourceUrl, ...(e.confirm ?? []).map((c) => c.url), ...(e.registerBy?.confirm ?? []).map((c) => c.url)]);
+    expect(cited.filter((url) => closed.test(url))).toEqual([]);
+    expect(HAND_CHECKS.find((h) => h.id === 'co-springs')?.url).toMatch(closed);
+  });
+
   it('keeps saying our words are gone, even after accept', async () => {
     const ours: Election2027 = { state: 'va', date: '2027-03-09', name: 'Special Election', sourceUrl: URL_A, snippet: TWO[0], offices: [], checked: '2026-12-23', since: '2026-12-23' };
     expect(await watch(page(TWO.slice(0, 1)), { elections: [ours] })).toEqual({ code: 0, finds: [] });
@@ -240,7 +273,7 @@ describe('election watch', () => {
     ok();
     const quiet = await watch(page(TWO), { hand: HAND_CHECKS, now: new Date('2027-01-22T12:00:00Z') });
     expect(quiet.finds.filter((f) => f.type === 'hand')).toEqual([]);
-    const due = await watch(page(TWO), { hand: HAND_CHECKS, now: new Date('2027-01-23T12:00:00Z') });
+    const due = await watch(page(TWO), { hand: HAND_CHECKS, now: new Date('2027-01-25T12:00:00Z') });
     expect(due.finds.filter((f) => f.type === 'hand')).toHaveLength(HAND_CHECKS.length);
   });
 

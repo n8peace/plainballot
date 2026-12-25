@@ -10,17 +10,11 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AGENT, HAND_CHECKS, allowed, readRobots, retryingFetch } from '../lib/election-sources';
+import { HAND_CHECKS, NEEDS_PERSON, retryingFetch, robotsGate, stale, type Gate } from '../lib/election-sources';
 import { ELECTIONS_2027, NOTE_FACTS, PARTY_LAWS, type Confirmation, type Election2027 } from '../lib/elections-2027';
 import { electionIsOver, todayEastern } from '../lib/next-election';
 import { checkEntry, fetchSource } from './check-next-elections';
 import { checkTerm } from './check-terms';
-
-const STALE_DAYS = 45;
-const NEEDS_PERSON = 'needs a person';
-export function stale(checked: string, today = new Date()): boolean {
-  return (today.getTime() - Date.parse(`${checked}T00:00:00Z`)) / 86_400_000 > STALE_DAYS;
-}
 
 // One download per scan per run, however many entries cite it.
 const prints = new Map<string, Promise<string>>();
@@ -61,21 +55,6 @@ export function verdict(problems: (string | null)[], checked: string, today = ne
   if (!reasons.every((p) => p.includes('could not read the source (bot check') || p.includes(NEEDS_PERSON))) return { status: 'FAIL', reasons };
   if (!stale(checked, today)) return { status: 'UNREAD', reasons };
   return { status: 'FAIL', reasons: [...reasons, `unread since ${checked}; read it by hand and update checked`] };
-}
-
-/** Why a script may not open a page, or null when it may. */
-export type Gate = (url: string) => Promise<string | null>;
-
-/** Reads each site's robots.txt once. */
-export function robotsGate(get: typeof fetch = fetch, wait = 5_000): Gate {
-  const sites = new Map<string, Promise<string | null>>();
-  return async (url) => {
-    const { origin } = new URL(url);
-    if (!sites.has(origin)) sites.set(origin, readRobots(origin, get, { 'user-agent': AGENT }, wait));
-    const robots = await sites.get(origin)!;
-    if (robots === null) return `${NEEDS_PERSON}: robots.txt could not be read, so the page was not fetched (${url})`;
-    return allowed(robots, url) ? null : `${NEEDS_PERSON}: robots.txt disallows scripts (${url})`;
-  };
 }
 
 /** What is wrong with an entry, and the day of the oldest hand check it now rests on. */

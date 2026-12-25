@@ -7,9 +7,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { robotsGate, stale, type Gate } from '../lib/election-sources';
 import { NEXT_ELECTIONS } from '../lib/next-election';
 
-type Entry = { state: string; date: string | null; sourceUrl: string | null; snippet: string | null; yearHeading?: string };
+type Entry = { state: string; date: string | null; sourceUrl: string | null; snippet: string | null; yearHeading?: string; checked?: string; law?: true };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -86,7 +87,7 @@ export async function checkEntry(e: Entry): Promise<string | null> {
   if (!e.date || !e.sourceUrl || !e.snippet) return 'no date, source or snippet';
   // A grid that prints the year only as a heading: the snippet names the day, the page the year.
   const forms = e.yearHeading ? dayForms(e.date) : dateForms(e.date);
-  if (!forms.some((re) => re.test(e.snippet!))) return `snippet does not name ${e.date}`;
+  if (!e.law && !forms.some((re) => re.test(e.snippet!))) return `snippet does not name ${e.date}`;
   let text: string;
   try {
     text = await pageText(e.sourceUrl);
@@ -97,7 +98,17 @@ export async function checkEntry(e: Entry): Promise<string | null> {
   return normalize(text).includes(normalize(e.snippet)) ? null : 'snippet not found word for word on the page';
 }
 
+/** Reads a page only if robots.txt allows it. If not, it needs a person, and a closed page fails once
+ *  its last check is more than 45 days old. */
+export async function gated(gate: Gate, url: string | null, checked: string | undefined, check: () => Promise<string | null>, today = new Date()): Promise<{ status: 'PASS' | 'UNREAD' | 'NEEDS A PERSON' | 'FAIL'; problem: string | null }> {
+  const closed = url && (await gate(url));
+  if (closed) return { status: closed.includes('disallows') && (!checked || stale(checked, today)) ? 'FAIL' : 'NEEDS A PERSON', problem: closed };
+  const problem = await check();
+  return { status: !problem ? 'PASS' : problem.startsWith('could not read the source (bot check') ? 'UNREAD' : 'FAIL', problem };
+}
+
 async function main() {
+  const gate = robotsGate();
   const file = process.argv[2];
   const entries: Entry[] = file
     ? (JSON.parse(readFileSync(file, 'utf8')) as Entry[]).filter((e) => e.date)
@@ -107,13 +118,12 @@ async function main() {
   let failed = 0;
   let unread = 0;
   for (const e of entries) {
-    const problem = await checkEntry(e);
-    const blocked = problem?.startsWith('could not read the source (bot check');
-    console.log(`${problem ? (blocked ? 'UNREAD' : 'FAIL') : 'PASS'} ${e.state} ${e.date}${problem ? ` ${problem}` : ''}`);
-    if (blocked) unread += 1;
-    else if (problem) failed += 1;
+    const { status, problem } = await gated(gate, e.sourceUrl, e.checked, () => checkEntry(e));
+    console.log(`${status} ${e.state} ${e.date}${problem ? ` ${problem}` : ''}`);
+    if (status === 'FAIL') failed += 1;
+    else if (problem) unread += 1;
   }
-  console.log(`${entries.length - failed - unread} of ${entries.length} match their official page; ${unread} could not be read; ${failed} failed.`);
+  console.log(`${entries.length - failed - unread} of ${entries.length} match their official page; ${unread} could not be read or need a person; ${failed} failed.`);
   // Every page behind a bot wall means nothing was checked at all: that fails too.
   if (failed || (entries.length && unread === entries.length)) process.exitCode = 1;
 }

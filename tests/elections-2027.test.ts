@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ELECTIONS_2027, ONE_SOURCE, anchor2027, changed2027, count2027, electionTitle, faq2027, has2027, states2027, wideStates, type Confirmation, type Election2027 } from '../lib/elections-2027';
 import { dateForms, dayForms } from '../scripts/check-next-elections';
-import { stale, verdict } from '../scripts/check-2027';
+import { stale } from '../lib/election-sources';
+import { verdict } from '../scripts/check-2027';
 import { statePageChanged } from '../lib/ballot/state-races';
 import { STATES } from '../lib/states';
 
@@ -85,20 +86,20 @@ describe('2027 elections', () => {
       'il 2027-04-06',
       'mo 2027-04-06',
       'wi 2027-02-16',
-      'va 2027-03-09',
-      'va 2027-03-16',
-      'va 2027-04-06',
       'ok 2027-02-09', 'wa 2027-02-09', 'vt 2027-03-02', 'nh 2027-03-09', 'ok 2027-04-06', 'tx 2027-05-01', 'or 2027-03-09',
       'in 2027-05-04', 'mi 2027-05-04', 'oh 2027-05-04', 'id 2027-05-18', 'or 2027-05-18',
       'az 2027-03-09', 'ny 2027-06-22', 'nc 2027-09-14', 'nc 2027-10-05', 'ga 2027-11-02', 'nc 2027-11-02', 'nc 2027-11-02', 'nc 2027-11-02', 'ny 2027-11-02',
       // Changed that day: a second document for Pennsylvania, and notes about held districts.
-      'pa 2027-05-18', 'pa 2027-11-02', 'fl 2027-01-26', 'fl 2027-04-06', 'la 2027-02-06', 'la 2027-03-13', 'wi 2027-04-06',
+      'pa 2027-05-18', 'pa 2027-11-02', 'la 2027-02-06', 'la 2027-03-13', 'wi 2027-04-06',
     ].sort());
     for (const x of additions) expect(twoSourceProblem(x), key(x)).toBeNull();
     expect(additions.find((x) => x.state === 'wi')).toMatchObject({ localContestOnly: true, ifNeeded: true });
     expect(additions.find((x) => x.state === 'co')).toMatchObject({ areaKind: 'city', area: 'Denver', containingCounties: ['co/county-denver'] });
-    expect(additions.filter((x) => x.state === 'va').map((x) => x.areaKind)).toEqual(['town', 'county', 'county']);
-    expect(additions.find((x) => x.date === '2027-03-16')).toMatchObject({ unresolvedArea: 'Chancellor District' });
+    const moved = ELECTIONS_2027.filter((x) => ['fl', 'va'].includes(x.state) && x.since === '2026-12-25');
+    expect(moved.map(key)).toEqual(['fl 2027-01-26', 'va 2027-03-09', 'va 2027-03-16', 'fl 2027-04-06', 'va 2027-04-06']);
+    for (const x of moved) expect(twoSourceProblem(x), key(x)).toBeNull();
+    expect(moved.filter((x) => x.state === 'va').map((x) => x.areaKind)).toEqual(['town', 'county', 'county']);
+    expect(moved.find((x) => x.date === '2027-03-16')).toMatchObject({ unresolvedArea: 'Chancellor District' });
   });
 
   it('each local election day falls on the day its law sets', () => {
@@ -127,7 +128,7 @@ describe('2027 elections', () => {
   });
 
   it('uses fingerprints for the Virginia court scans read by eye', () => {
-    const virginia = ELECTIONS_2027.filter((x) => x.state === 'va' && x.since === '2026-12-24');
+    const virginia = ELECTIONS_2027.filter((x) => x.state === 'va' && x.area);
     expect(virginia).toHaveLength(3);
     for (const x of virginia) {
       expect(x.confirm).toHaveLength(1);
@@ -137,17 +138,15 @@ describe('2027 elections', () => {
   });
 
   it('shows the proved Virginia registration dates without the wrong Spotsylvania banner year', () => {
-    const virginia = ELECTIONS_2027.filter((x) => x.state === 'va' && x.since === '2026-12-24');
+    const virginia = ELECTIONS_2027.filter((x) => x.state === 'va' && x.area);
     expect(virginia.map((x) => x.registerBy?.date)).toEqual(['2027-02-26', '2027-03-05', '2027-03-26']);
     expect(JSON.stringify(virginia)).not.toContain('March 16, 2026');
     for (const x of virginia) {
       expect(x.registerBy!.confirm).toHaveLength(2);
-      expect(x.registerBy!.confirm[1]).toMatchObject({
-        law: true,
-        url: 'https://law.lis.virginia.gov/vacode/title24.2/chapter4/section24.2-416/',
-        snippet: 'during the 10 days before any other special election',
-      });
+      // The 11th day before each one, as the state's guide says for a special a court called.
+      expect((Date.parse(x.date) - Date.parse(x.registerBy!.date)) / 86_400_000).toBe(11);
     }
+    expect(virginia.map((x) => x.registerBy!.confirm[1].label)).toEqual(['Loudoun County', ...Array(2).fill('Virginia Department of Elections, registration guide')]);
   });
 
   it('backs every registration deadline with exactly two official documents', () => {

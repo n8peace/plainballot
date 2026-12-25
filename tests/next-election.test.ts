@@ -110,6 +110,13 @@ describe('next election', () => {
 });
 
 describe('date check', () => {
+  it('Vermont votes on the day its law names: the first Tuesday in March', () => {
+    expect(NEXT_ELECTIONS.vt).toMatchObject({ law: true, date: '2028-03-07' });
+    const day = new Date('2028-03-07T12:00:00Z');
+    expect([day.getUTCDay(), day.getUTCDate() <= 7]).toEqual([2, true]);
+    expect(Object.values(NEXT_ELECTIONS).filter((e) => e!.law)).toHaveLength(1);
+  });
+
   it('recognizes the ways an official page writes a date', async () => {
     const { dateForms, normalize } = await import('../scripts/check-next-elections');
     const hit = (s: string) => dateForms('2028-03-07').some((re) => re.test(s));

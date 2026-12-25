@@ -4,7 +4,8 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TERMS } from '../lib/terms';
-import { normalize, pageText } from './check-next-elections';
+import { robotsGate } from '../lib/election-sources';
+import { gated, normalize, pageText } from './check-next-elections';
 
 export async function checkTerm(t: { sourceUrl: string; snippet: string }): Promise<string | null> {
   let text: string;
@@ -17,16 +18,16 @@ export async function checkTerm(t: { sourceUrl: string; snippet: string }): Prom
 }
 
 async function main() {
+  const gate = robotsGate();
   let failed = 0;
   let unread = 0;
   for (const t of TERMS) {
-    const problem = await checkTerm(t);
-    const blocked = problem?.startsWith('could not read the source (bot check');
-    console.log(`${problem ? (blocked ? 'UNREAD' : 'FAIL') : 'PASS'} ${t.slug}${problem ? ` ${problem}` : ''}`);
-    if (blocked) unread += 1;
-    else if (problem) failed += 1;
+    const { status, problem } = await gated(gate, t.sourceUrl, t.checked, () => checkTerm(t));
+    console.log(`${status} ${t.slug}${problem ? ` ${problem}` : ''}`);
+    if (status === 'FAIL') failed += 1;
+    else if (problem) unread += 1;
   }
-  console.log(`${TERMS.length - failed - unread} of ${TERMS.length} match their official page; ${unread} could not be read; ${failed} failed.`);
+  console.log(`${TERMS.length - failed - unread} of ${TERMS.length} match their official page; ${unread} could not be read or need a person; ${failed} failed.`);
   if (failed || (TERMS.length && unread === TERMS.length)) process.exitCode = 1;
 }
 

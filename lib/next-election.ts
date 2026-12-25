@@ -16,6 +16,8 @@ export type NextElection = {
   /** For a calendar grid that prints the year only as a column heading: that heading, which must
    *  also be on the page (see lib/elections-2027.ts). */
   yearHeading?: string;
+  /** The snippet is the law that sets the day ("the first Tuesday in March"), not a printed date. */
+  law?: true;
   /** YYYY-MM-DD, the day the snippet was last matched on the page. */
   checked: string;
   /** YYYY-MM-DD, the day this line went on the page or last changed. Bump it whenever the date, name
@@ -59,10 +61,11 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
   il: {
     date: '2028-03-21',
     name: 'General Primary Election',
-    sourceUrl: 'https://www.elections.il.gov/agencyforms/1%20SCHEDULE%20OF%20FUTURE%20ELECTIONS/Schedule%20of%20Elections%20-%20Revised.pdf',
-    snippet: 'March 21, 2028',
-    checked: '2026-11-17',
-    since: '2026-11-17',
+    // The state board's site closes this file to scripts, so this is a county election office's page.
+    sourceUrl: 'https://www.dupagecounty.gov/elected_officials/election_and_voter_information/',
+    snippet: 'March 21, 2028 - General Primary',
+    checked: '2026-12-25',
+    since: '2026-12-25',
   },
   ky: {
     date: '2027-05-18',
@@ -100,10 +103,12 @@ export const NEXT_ELECTIONS: Partial<Record<string, NextElection>> = {
   vt: {
     date: '2028-03-07',
     name: 'Major Party Presidential Primary',
-    sourceUrl: 'https://sos.vermont.gov/elections/election-info-resources/candidates/presidential-candidates',
-    snippet: 'Major Party Primary- March 7, 2028',
-    checked: '2026-11-17',
-    since: '2026-11-17',
+    // The Secretary of State's site is closed to Claude agents, so this is the law that sets the day.
+    sourceUrl: 'https://legislature.vermont.gov/statutes/section/17/057/02701',
+    snippet: 'In presidential election years, a presidential primary for each major political party shall be held in all municipalities on the first Tuesday in March.',
+    law: true,
+    checked: '2026-12-25',
+    since: '2026-12-25',
   },
 };
 
