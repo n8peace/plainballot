@@ -1103,8 +1103,10 @@ export function has2027(code: string, today = todayEastern()): boolean {
 /** The page's date: the newest change to any entry, or to one state's entries. */
 export function changed2027(code?: string, today = todayEastern()): string | undefined {
   const elections = ELECTIONS_2027.filter((e) => !code || e.state === code);
-  const removals = elections.filter((e) => electionIsOver(e.date, today)).map((e) => {
-    const after = new Date(`${e.date}T12:00:00Z`);
+  // An election comes off the day after it, and a registration deadline changes its words then too.
+  const turned = elections.flatMap((e) => [e.date, e.registerBy?.date]).filter((day): day is string => !!day && day < today);
+  const removals = turned.map((day) => {
+    const after = new Date(`${day}T12:00:00Z`);
     after.setUTCDate(after.getUTCDate() + 1);
     return after.toISOString().slice(0, 10);
   });

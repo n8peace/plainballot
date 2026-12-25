@@ -12,6 +12,8 @@ import { issueById, readout, type IssueId, type Position } from '@/lib/issues';
 import { score } from '@/lib/match';
 import { sampleSource } from '@/lib/ballot/sample';
 import { sampleBallotHeader } from '@/lib/sample-ballot-header';
+import { DeadlineLines } from './DeadlineLines';
+import type { Deadline } from '@/lib/deadlines';
 import type { Ballot, Contest, Prefs } from '@/lib/types';
 
 const SPOTS: Position[] = [-2, -1, 0, 1, 2];
@@ -45,7 +47,7 @@ function offsetIn(el: HTMLElement, root: HTMLElement) {
   return { x, y };
 }
 
-export function BallotHero({ sample, onOpen }: { sample: Ballot; onOpen: (race?: string) => void }) {
+export function BallotHero({ sample, deadlines, builtOn, onOpen }: { sample: Ballot; deadlines: Deadline[]; builtOn: string; onOpen: (race?: string) => void }) {
   const header = sampleBallotHeader(sample);
   const races = useMemo(
     () => HERO_RACES.flatMap(([id, issue]) => {
@@ -128,6 +130,7 @@ export function BallotHero({ sample, onOpen }: { sample: Ballot; onOpen: (race?:
       <p className="bh-title">{header.label}</p>
       <p className="bh-sub">{header.example} <button type="button" className="bh-more" onClick={() => onOpen()}>See the whole sample</button></p>
       {header.next && <p className="bh-next">{header.next.text} {header.next.href && <Link className="bh-next-link" href={header.next.href}>{header.next.linkText}</Link>}</p>}
+      <DeadlineLines deadlines={deadlines} builtOn={builtOn} className="bh-next" linkClassName="bh-next-link" />
     </div>
   );
   let n = 0;

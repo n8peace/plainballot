@@ -29,6 +29,8 @@ import type { Ballot, Choice, Contest, Prefs, Stance } from '@/lib/types';
 import { HELD_LABEL, NO_MATCH_LABEL, VOICE_LABEL } from '@/lib/types';
 import { sourceLabel } from '@/lib/source-label';
 import { sampleBallotHeader } from '@/lib/sample-ballot-header';
+import { DeadlineLines } from './DeadlineLines';
+import type { Deadline } from '@/lib/deadlines';
 import { ELECTION_OVER_SENTENCE, electionDay, electionIsOver, todayEastern } from '@/lib/next-election';
 
 /** "Lower taxes", "Strongly: lower taxes" or "No strong view". */
@@ -41,7 +43,7 @@ function sideOf(id: IssueId, s: Stance): { label: string; strong: boolean } {
 
 const isMeasure = (c: Contest) => c.kind === 'measure';
 
-export function Paper({ sample }: { sample: Ballot }) {
+export function Paper({ sample, deadlines, builtOn }: { sample: Ballot; deadlines: Deadline[]; builtOn: string }) {
   const [ballot, setBallot] = useState<Ballot | null>(null);
   const [address, setAddress] = useState('');
   const [looking, setLooking] = useState(false);
@@ -150,7 +152,7 @@ export function Paper({ sample }: { sample: Ballot }) {
               {ask}
             </div>
             <div className="bh-table">
-              <BallotHero sample={sample} onOpen={openSample} />
+              <BallotHero sample={sample} deadlines={deadlines} builtOn={builtOn} onOpen={openSample} />
             </div>
             <section className="pp-instr" aria-labelledby="pp-instr-head">
               <h2 id="pp-instr-head" className="pp-bar">How Plain Ballot works</h2>
@@ -175,6 +177,8 @@ export function Paper({ sample }: { sample: Ballot }) {
         </main>
       ) : (
         <Edition
+          deadlines={deadlines}
+          builtOn={builtOn}
           ballot={ballot}
           prefs={prefs}
           showParty={showParty}
@@ -225,7 +229,8 @@ function AgentSetup() {
   );
 }
 
-function Edition({ ballot, prefs, showParty, onParty, onPersonalize, onChangeAddress }: {
+function Edition({ deadlines, builtOn, ballot, prefs, showParty, onParty, onPersonalize, onChangeAddress }: {
+  deadlines: Deadline[]; builtOn: string;
   ballot: Ballot; prefs: Prefs; showParty: boolean;
   onParty: (v: boolean) => void; onPersonalize: () => void; onChangeAddress: () => void;
 }) {
@@ -246,6 +251,7 @@ function Edition({ ballot, prefs, showParty, onParty, onPersonalize, onChangeAdd
         <p className="pp-meta">{sampleHeader ? <><b>{sampleHeader.label}.</b> {sampleHeader.example}</> : `Your ballot${ballot.place ? `, ${ballot.place}` : ''}${ballot.electionDate ? ` · ${electionDay(ballot.electionDate)}` : ''}`} · <button className="pp-link" onClick={onChangeAddress}>{ballot.sample ? 'Look up your own' : 'Change address'}</button></p>
         {electionOver && <p className="pp-meta">{ELECTION_OVER_SENTENCE}</p>}
         {sampleHeader?.next && <p className="pp-meta pp-next">{sampleHeader.next.text} {sampleHeader.next.href && <Link className="pp-next-link" href={sampleHeader.next.href}>{sampleHeader.next.linkText}</Link>}</p>}
+        {ballot.sample && <DeadlineLines deadlines={deadlines} builtOn={builtOn} className="pp-meta pp-next" linkClassName="pp-next-link" />}
         <p className="pp-meta">Every position below is quoted exactly from its source. Tap one to read it.{ballot.notice && !ballot.sample && <><br />{ballot.notice}</>}</p>
         {(ballot.needsResearch || ballot.partial) && (
           <p className="pp-meta"><a href={stateResearchUrl(ballot.districts?.find((d) => d.key.endsWith('/state'))?.label)} target="_blank" rel="noopener noreferrer">Help research your area</a>: pick one race, about 20 minutes, no coding needed.</p>

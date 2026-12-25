@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ElectionPageLink, ElectionSources, electionArea } from '@/components/ElectionSources';
 import { LouieCard } from '@/components/LouieCard';
+import { RegisterBy } from '@/components/RegisterBy';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { longDate } from '@/lib/ballot/state-races';
-import { PAGE_2027, anchor2027, changed2027, count2027, electionTitle, faq2027, officesLabel, states2027, wideStates } from '@/lib/elections-2027';
+import { PAGE_2027, anchor2027, changed2027, count2027, electionTitle, faq2027, isPrimary, officesLabel, states2027, wideStates } from '@/lib/elections-2027';
 import { localContestOnlyLine } from '@/lib/local-contest-only';
 import { lastChanged, newest } from '@/lib/page-dates';
 import { pageMetadata } from '@/lib/seo';
-import { electionDay, sourceHost } from '@/lib/next-election';
+import { electionDay, electionIsOver, sourceHost, todayEastern } from '@/lib/next-election';
 import { SITE_URL } from '@/lib/share';
 import { STATES } from '@/lib/states';
 import '../../paper.css';
@@ -74,6 +75,7 @@ export default function Elections2027() {
                     {e.officesSourceUrl && e.officesSourceUrl !== e.sourceUrl && <>, <a href={e.officesSourceUrl}>{officesLabel(e)}</a></>}
                     <ElectionSources e={e} /><ElectionPageLink e={e} />
                   </span>
+                  {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} laterRegistration={e.registerBy.laterRegistration} what={isPrimary(e) && !e.mixedBallot ? 'primary' : 'election'} className="pp-meta pp-law" />}
                 </li>
               ))}
             </ul>
