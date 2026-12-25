@@ -17,7 +17,7 @@ export function DeadlineLines({ deadlines, builtOn, className, linkClassName }: 
   const today = useToday(null);
   return soonestDeadlines(deadlines, today ?? builtOn).map((d) => (
     <p key={`${d.href} ${d.where}`} className={className}>
-      <b>{deadlineText(d, today)}</b> <Link className={linkClassName} href={d.href}>See the {STATES[d.state]} details</Link>
+      <b>{deadlineText(d, today)}</b>{d.later && ` ${d.later}`} <Link className={linkClassName} href={d.href}>See the {STATES[d.state]} details</Link>
     </p>
   ));
 }

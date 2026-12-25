@@ -82,7 +82,7 @@ export type Election2027 = {
     confirm: Confirmation[];
     checked: string;
     partyChange?: LawFact & { text: string };
-    laterRegistration?: LawFact & { text: string };
+    laterRegistration?: LawFact & { text: string; moreSnippets?: string[] };
   };
   /** The election is held only if an earlier round leaves the race open. The words that say so are
    *  in a confirm snippet, or on the page below. False for a runoff that an official page says will
@@ -328,6 +328,21 @@ const WI_NONPARTISAN: LawFact = {
   url: WI_LAW, label: 'Wisconsin law, section 5.02(22)', checked: '2026-12-24',
   snippet: '“Spring primary” means the nonpartisan primary held on the 3rd Tuesday in February to nominate nonpartisan candidates to be voted for at the spring election.',
 };
+/** The calendar prints the day for mail and online, and the law sets it for in person too. Later
+ *  registration is in person only: at the clerk’s office to the Friday before, or at the polls. */
+const WI_PRIMARY_REGISTER_BY = {
+  date: '2027-01-27', checked: '2026-12-25',
+  confirm: [
+    { url: WI_URL, label: 'Wisconsin Elections Commission calendar', snippet: '1/27/2027 Deadline for voters to use mail or 6.28(1) –must be postmarked no' },
+    { url: 'https://docs.legis.wisconsin.gov/statutes/statutes/6/ii/28', label: 'Wisconsin law, section 6.28(1)', law: true as const, snippet: 'Electronic registration under s. 6.30 (5) for an election closes at 11:59 p.m. on the 3rd Wednesday preceding the election.' },
+  ],
+  laterRegistration: {
+    url: WI_URL, label: 'Wisconsin Elections Commission calendar', checked: '2026-12-25',
+    text: 'That is the cutoff online and by mail. After it, you can still register in person: at your municipal clerk’s office through Friday, February 12, or at your polling place on Election Day.',
+    snippet: 'After this date, electors must register registration closes at 11:59 p.m. in person in the municipal clerk’s office of at the polling place.',
+    moreSnippets: ['2/12/2027 Deadline (5:00 p.m.) for electors to 6.29(2)(a) – Friday preceding register to vote in the municipal clerk’s the election'],
+  },
+};
 const DENVER_PACKET = 'https://www.denvergov.org/files/assets/public/v/3/clerk-and-recorder/documents/operations-division/compliance/2025/candidate_information_packet-revised_121525.pdf';
 const DENVER_UPCOMING = 'https://www.denvergov.org/Government/Agencies-Departments-Offices/Agencies-Departments-Offices-Directory/Denver-Clerk-and-Recorder/Elections-Division/Upcoming-Elections';
 const IL_DATES_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K2A-1.1.htm';
@@ -483,6 +498,7 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'wi', date: '2027-02-16', name: 'Spring Primary', localContestOnly: true, ifNeeded: true,
+    registerBy: WI_PRIMARY_REGISTER_BY,
     heldNote: WI_HELD,
     officialOfficeUrl: 'https://elections.wi.gov/', nonpartisan: WI_NONPARTISAN, sourceUrl: WI_URL,
     snippet: 'Spring Primary (if necessary): Tuesday, February 16, 2027',
@@ -492,7 +508,7 @@ export const ELECTIONS_2027: Election2027[] = [
     }],
     confirmBy: 'State law',
     offices: [],
-    ...SPRING,
+    ...SPRING, since: '2026-12-25',
   },
   {
     state: 'il', date: '2027-02-23', name: 'District Council Election',

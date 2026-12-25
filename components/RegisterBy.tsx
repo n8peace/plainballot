@@ -31,6 +31,7 @@ export function RegisterBy({ date, sources, partyChange, laterRegistration, what
     <p className={className}>
       <b>{registerLine(date, today, what)}</b>
       {open && partyChange && <> <a href={partyChange.url}>{partyChange.text}</a></>}
+      {!open && !laterRegistration && ' Ask your election office whether you can still register.'}
       {laterRegistration && <> <a href={laterRegistration.url}> {laterRegistration.text}</a></>}
       {' '}Sources: {sources.map((s, i) => <span key={s.url}>{i > 0 && ', '}<a href={s.url}>{s.label}</a></span>)}
     </p>

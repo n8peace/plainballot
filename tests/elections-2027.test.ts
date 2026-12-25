@@ -79,7 +79,8 @@ describe('2027 elections', () => {
   });
 
   it('lists every proved spring addition with two official date documents', () => {
-    const additions = ELECTIONS_2027.filter((x) => x.since === '2026-12-24' && !ONE_SOURCE.includes(key(x)));
+    // The Wisconsin primary's `since` moved when it got its registration deadline.
+    const additions = ELECTIONS_2027.filter((x) => (x.since === '2026-12-24' || key(x) === 'wi 2027-02-16') && !ONE_SOURCE.includes(key(x)));
     expect(additions.map(key).sort()).toEqual([
       'co 2027-04-06',
       'il 2027-02-23',

@@ -12,7 +12,7 @@ describe('registration deadlines', () => {
     for (const today of ['2026-12-25', '2026-12-28']) {
       const [d, ...rest] = on(today);
       expect(rest).toEqual([]);
-      expect(d).toEqual({ state: 'fl', date: '2026-12-28', where: WHERE, href: '/elections/2027/florida-special-election' });
+      expect(d).toMatchObject({ state: 'fl', date: '2026-12-28', where: WHERE, href: '/elections/2027/florida-special-election' });
       expect(deadlineText(d, today)).toBe(`Register by Monday, December 28, 2026 for ${WHERE}.`);
       expect(deadlineText(d, null)).toBe(`Registration deadline for ${WHERE}: Monday, December 28, 2026.`);
     }
@@ -27,6 +27,12 @@ describe('registration deadlines', () => {
     const dated = ELECTIONS_2027.filter((e) => e.registerBy);
     expect(openDeadlines('2026-12-25')).toHaveLength(dated.length);
     expect(openDeadlines('2026-12-25', ELECTIONS_2027.filter((e) => !e.registerBy))).toEqual([]);
+  });
+
+  it('gives Wisconsin’s first cutoff with the ways to register after it', () => {
+    const [d] = soonestDeadlines(openDeadlines('2027-01-16'), '2027-01-16');
+    expect([d.state, d.date]).toEqual(['wi', '2027-01-27']);
+    expect(d.later).toContain('through Friday, February 12, or at your polling place on Election Day.');
   });
 
   it('marks the pages changed the day after a deadline', () => {

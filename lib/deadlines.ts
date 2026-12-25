@@ -9,7 +9,7 @@ import { STATES } from './states';
 /** A deadline further off than this is left to the election's own page and the list. */
 const DAYS_AHEAD = 45;
 
-export type Deadline = { state: string; date: string; where: string; href: string };
+export type Deadline = { state: string; date: string; where: string; href: string; later?: string };
 
 /** Every deadline that has not passed on `today` (Eastern time), soonest first. */
 export function openDeadlines(today = todayEastern(), list: Election2027[] = ELECTIONS_2027): Deadline[] {
@@ -20,6 +20,8 @@ export function openDeadlines(today = todayEastern(), list: Election2027[] = ELE
       date: e.registerBy!.date,
       where: `the ${STATES[e.state]} ${electionTitle(e)}${e.area ? `, only in ${electionPlace(e)}${e.areaDetail ? `, ${e.areaDetail}` : ''}` : e.localContestOnly && !e.statewideQuestion ? ', only where an area has a contest that day' : ''}`,
       href: pagePath(e),
+      // Said beside the date, so a first cutoff never reads as the last chance.
+      later: e.registerBy!.laterRegistration?.text,
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
