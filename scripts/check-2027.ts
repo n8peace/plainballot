@@ -91,7 +91,8 @@ export async function problemsWith(e: Election2027, gate: Gate, today = todayEas
   if (e.ifNeededUrl && e.ifNeededSnippet) await term(e.ifNeededUrl, e.ifNeededSnippet, 'if needed');
   // A registration deadline is its own date, and is off the site once it has passed.
   const by = e.registerBy;
-  if (by && !electionIsOver(by.date, today)) {
+  const registrationThrough = by && [by.date, by.laterRegistration?.date, by.otherDeadline?.date].filter((day): day is string => !!day).sort().at(-1);
+  if (by && registrationThrough && !electionIsOver(registrationThrough, today)) {
     for (const c of by.confirm) {
       await on(c.url, () => checkConfirmation(c, by.date), `registration "${c.label}"`);
     }
@@ -99,6 +100,8 @@ export async function problemsWith(e: Election2027, gate: Gate, today = todayEas
     for (const snippet of later ? [later.snippet, ...(later.moreSnippets ?? [])] : []) await term(later!.url, snippet, `later registration "${later!.label}"`);
     for (const p of later?.also ?? []) await term(p.url, p.snippet, 'later registration, second document');
     for (const p of by.cutoff?.proof ?? []) await term(p.url, p.snippet, 'cutoff time');
+    for (const snippet of by.guide ? [by.guide.source.snippet, ...(by.guide.source.moreSnippets ?? [])] : []) await term(by.guide!.source.url, snippet, 'registration instructions');
+    for (const p of by.otherDeadline?.proof ?? []) await term(p.url, p.snippet, 'other election deadline');
   }
   return { problems, checked: handDates.sort()[0] ?? e.checked };
 }

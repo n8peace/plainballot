@@ -77,17 +77,25 @@ export type Election2027 = {
   heldNote?: string;
   /** Shown after heldNote: dates a county gives for one of those seats. */
   heldLines?: DatedLine[];
-  /** The last day to register, always with two official documents. Shown through that day, then
-   *  dropped. Later registration is mentioned only when its own official document says so. */
+  /** The last day to register. Confirmed calendar dates have two official documents. A date
+   *  calculated only from state law is labeled and kept off the sitewide deadline list. */
   registerBy?: {
     date: string;
     confirm: Confirmation[];
     checked: string;
     partyChange?: LawFact & { text: string };
     /** A second document for the same words goes in `also`. */
-    laterRegistration?: LawFact & { text: string; moreSnippets?: string[]; also?: Proof[] };
+    laterRegistration?: LawFact & { text: string; date?: string; passedText?: string; moreSnippets?: string[]; also?: Proof[] };
     /** Cutoff times within the day, said for the method each covers. */
-    cutoff?: { text: string; proof: Proof[] };
+    cutoff?: { text: string; source?: { text: string; url: string }; proof: Proof[] };
+    /** A method named in the main deadline, such as in person or by mail. */
+    method?: string;
+    /** Registration instructions shown only while the main deadline is open. */
+    guide?: { source: Confirmation; options: { text: string; url?: string }[] };
+    /** Another election deadline shown only through its own day. */
+    otherDeadline?: { date: string; text: string; url: string; proof: Proof[] };
+    /** The calendar has not published these dates; they are arithmetic from the linked law. */
+    calendarUnconfirmed?: { text: string; url: string };
     /** Where these districts sit in an earlier time zone than the state's latest. */
     zone?: string;
   };
@@ -273,6 +281,39 @@ const FL_REGISTRATION_LAW = {
   url: FL_LAW('97.055'), label: 'Florida law, section 97.055', law: true as const,
   snippet: 'The registration books must be closed on the 29th day before each election',
 };
+const FL_REGISTRATION_GUIDE: Confirmation = {
+  url: 'https://dos.fl.gov/elections/for-voters/voter-registration/register-to-vote-or-update-your-information/',
+  label: 'Florida Division of Elections, registration guide',
+  snippet: 'You can apply to register to vote in any of the following ways:',
+  moreSnippets: [
+    'Online at RegisterToVoteFlorida.gov',
+    "Through any tax collector's office that issues Florida driver licenses or state identification cards.",
+    'By mail or in person.',
+  ],
+};
+const FL_ONLINE_CUTOFF = {
+  text: 'Online applications are accepted until 11:59 p.m. Eastern that day, according to',
+  source: { text: 'the Broward County elections office.', url: 'https://browardvotes.gov/register-vote/how-register' },
+  proof: [{ url: 'https://browardvotes.gov/register-vote/how-register', snippet: 'you may submit your application up until 11:59 p.m. Eastern Time 29 days before the election' }],
+};
+const FL_REGISTRATION_DETAILS = {
+  cutoff: FL_ONLINE_CUTOFF,
+  guide: {
+    source: FL_REGISTRATION_GUIDE,
+    options: [
+      { text: 'Online at RegisterToVoteFlorida.gov', url: 'https://registertovoteflorida.gov/' },
+      { text: 'By mail' },
+      { text: 'In person at your county Supervisor of Elections office' },
+      { text: 'Or at a tax collector’s office that issues driver licenses' },
+    ],
+  },
+  otherDeadline: {
+    date: '2027-01-14',
+    text: 'Last day to ask for a mail ballot to be sent to you: Thursday, January 14, 2027.',
+    url: 'https://dos.fl.gov/elections/for-voters/special-elections/',
+    proof: [{ url: 'https://dos.fl.gov/elections/for-voters/special-elections/', snippet: 'Deadline to request vote-by-mail ballot be mailed: January 14, 2027' }],
+  },
+};
 /** Both documents say the same day: the Division prints the date, and the law sets it. */
 const flRegisterBy = (date: string, divisionSays: string, partyChange?: typeof FL_PARTY_CHANGE_LAW) => ({
   date,
@@ -280,7 +321,7 @@ const flRegisterBy = (date: string, divisionSays: string, partyChange?: typeof F
   zone: 'America/New_York',
   partyChange,
   confirm: [{ url: FL_URL, label: 'Division of Elections', snippet: divisionSays }, FL_REGISTRATION_LAW],
-  checked: '2026-12-23',
+  checked: '2026-12-25',
 });
 
 const KY_OFFICES = ['Governor', 'Lieutenant Governor', 'Secretary of State', 'Attorney General', 'Auditor of Public Accounts', 'State Treasurer', 'Commissioner of Agriculture'];
@@ -470,6 +511,26 @@ const LA_ORDERS: Confirmation[] = [
   // Two passages from the scan: whose seat it is, then the dates.
   snippet: `Representative District ${n} [...] I hereby fix the date of the primary election${n === 77 || n === 103 ? ' for' : ''} Saturday, February 6, 2027, and the date for the general election for Saturday, March 13, 2027`,
 }));
+const LA_REGISTRATION_LAW = 'https://www.legis.la.gov/Legis/LawPrint.aspx?d=81370';
+const laRegisterBy = (date: string, online: string, onlineText: string, onlinePassedText: string) => ({
+  date,
+  method: 'in person or by mail',
+  checked: '2026-12-25',
+  confirm: [{
+    url: LA_REGISTRATION_LAW, label: 'Louisiana state law, R.S. 18:135', law: true as const,
+    snippet: 'Registrars shall close the registration records thirty days prior to an election',
+    moreSnippets: ['if the deadline falls on a legal holiday, the registrars shall close the registration records on the first day after such holiday which is not a Saturday, Sunday, or other legal holiday'],
+  }],
+  laterRegistration: {
+    url: LA_REGISTRATION_LAW, label: 'Louisiana state law, R.S. 18:135', checked: '2026-12-25',
+    date: online, text: onlineText, passedText: onlinePassedText,
+    snippet: 'registrars shall close the registration records twenty days prior to an election for a person who makes application pursuant to R.S. 18:115.1',
+  },
+  calendarUnconfirmed: {
+    text: 'State law sets these dates. Confirm these dates with your parish registrar because we have not seen the state’s own calendar for this election.',
+    url: LA_REGISTRATION_LAW,
+  },
+});
 
 const DC_URL = 'https://dcboe.org/elections/at-large_member_of_the_council_special_election';
 const DC_CALENDAR = 'https://dcboe.org/getContentAsset/9159d5c1-1703-4bb4-a278-1f4efbff9969/5ebbd046-860b-4ee1-81c8-43d0e3bc446e/2027-APR-6-AL-CM-Special-Election-Calendar-11092026.pdf?language=en';
@@ -483,20 +544,25 @@ export const ELECTIONS_2027: Election2027[] = [
     state: 'fl', date: '2027-01-26', name: 'Special Primary Election', ...FL_AREA,
     heldNote: FL_HELD,
     partyRule: FL_PARTY_RULE,
-    registerBy: flRegisterBy('2026-12-28', 'Special Primary Election – Key Dates: Deadline to register: December 28, 2026', FL_PARTY_CHANGE_LAW),
+    registerBy: { ...flRegisterBy('2026-12-28', 'Special Primary Election – Key Dates: Deadline to register: December 28, 2026', FL_PARTY_CHANGE_LAW), ...FL_REGISTRATION_DETAILS },
     sourceUrl: FL_URL, snippet: flPrimary(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flPrimary),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],
     ...NEW, since: '2026-12-25',
   },
   {
-    state: 'la', date: '2027-02-06', deadlineUnconfirmed: LA_URL, name: 'Special Legislative Primary Election', ...LA_AREA,
+    state: 'la', date: '2027-02-06', name: 'Special Legislative Primary Election', ...LA_AREA,
+    registerBy: laRegisterBy(
+      '2027-01-07', '2027-01-17',
+      'Applications through the state’s online system close Sunday, January 17, 2027.',
+      'The deadline for applications through the state’s online system was January 17, 2027.',
+    ),
     heldNote: LA_HELD,
     sourceUrl: LA_URL,
     snippet: `February 6, 2027 - Special Legislative Primary Election* * The Special Legislative Primary is for State Representative ${LA_DISTRICTS}`,
     confirm: LA_ORDERS, confirmBy: 'House Speaker’s proclamations',
     offices: [],
-    ...NEW, since: SPRING.since,
+    ...NEW, since: '2026-12-25',
   },
   {
     state: 'ok', date: '2027-02-09', name: 'Board of Education Primary and Special Elections', localContestOnly: true, mixedBallot: true,
@@ -643,7 +709,12 @@ export const ELECTIONS_2027: Election2027[] = [
     ...SPRING,
   },
   {
-    state: 'la', date: '2027-03-13', deadlineUnconfirmed: LA_URL, name: 'Special Legislative General Election', ...LA_AREA,
+    state: 'la', date: '2027-03-13', name: 'Special Legislative General Election', ...LA_AREA,
+    registerBy: laRegisterBy(
+      '2027-02-11', '2027-02-21',
+      'Applications through the state’s online system close Sunday, February 21, 2027.',
+      'The deadline for applications through the state’s online system was February 21, 2027.',
+    ),
     heldNote: LA_HELD,
     sourceUrl: LA_URL,
     snippet: `March 13, 2027 - Special Legislative General Election* * The Special Legislative General is for State Representative ${LA_DISTRICTS}`,
@@ -651,7 +722,7 @@ export const ELECTIONS_2027: Election2027[] = [
     ifNeededSnippet: 'a candidate who receives a majority of the votes cast for an office in a primary election is elected. If no candidate receives a majority, the top two candidates who receive the most votes advance to the general election',
     confirm: LA_ORDERS, confirmBy: 'House Speaker’s proclamations',
     offices: [],
-    ...NEW, since: SPRING.since,
+    ...NEW, since: '2026-12-25',
   },
   {
     state: 'va', date: '2027-03-09', name: 'Town Council Special Election',
@@ -1193,7 +1264,7 @@ export function has2027(code: string, today = todayEastern()): boolean {
 export function changed2027(code?: string, today = todayEastern()): string | undefined {
   const elections = ELECTIONS_2027.filter((e) => !code || e.state === code);
   // An election comes off the day after it, and a registration deadline changes its words then too.
-  const turned = elections.flatMap((e) => [e.date, e.registerBy?.date]).filter((day): day is string => !!day && day < today);
+  const turned = elections.flatMap((e) => [e.date, e.registerBy?.date, e.registerBy?.laterRegistration?.date, e.registerBy?.otherDeadline?.date]).filter((day): day is string => !!day && day < today);
   const removals = turned.map((day) => {
     const after = new Date(`${day}T12:00:00Z`);
     after.setUTCDate(after.getUTCDate() + 1);

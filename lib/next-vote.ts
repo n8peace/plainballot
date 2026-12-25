@@ -122,10 +122,14 @@ export function nextVote(
             // Read in the state's own zone when `today` is today: its day can end after Eastern's.
             passed: e.registerBy.date < (today === todayEastern() ? dayIn(deadlineZone(e)) : today),
             zone: deadlineZone(e),
-            cutoff: e.registerBy.cutoff ? { text: e.registerBy.cutoff.text } : null,
+            cutoff: e.registerBy.cutoff ? { text: e.registerBy.cutoff.text, source: e.registerBy.cutoff.source ?? null } : null,
+            guide: e.registerBy.guide ? { source: e.registerBy.guide.source, options: e.registerBy.guide.options } : null,
+            otherDeadline: e.registerBy.otherDeadline ? { date: e.registerBy.otherDeadline.date, text: e.registerBy.otherDeadline.text, url: e.registerBy.otherDeadline.url } : null,
+            method: e.registerBy.method ?? null,
+            calendarUnconfirmed: e.registerBy.calendarUnconfirmed ?? null,
             sources: e.registerBy.confirm.map(({ url, label }) => ({ url, label })),
             partyChange: e.registerBy.partyChange ? { text: e.registerBy.partyChange.text, url: e.registerBy.partyChange.url } : null,
-            laterRegistration: e.registerBy.laterRegistration ? { text: e.registerBy.laterRegistration.text, url: e.registerBy.laterRegistration.url } : null,
+            laterRegistration: e.registerBy.laterRegistration ? { text: e.registerBy.laterRegistration.text, url: e.registerBy.laterRegistration.url, date: e.registerBy.laterRegistration.date, passedText: e.registerBy.laterRegistration.passedText } : null,
           }
         : null,
       why: e.statewideQuestion

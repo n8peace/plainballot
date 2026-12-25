@@ -25,8 +25,8 @@ function shown(state: string, date: string, at: string): string {
   vi.setSystemTime(new Date(at));
   const e = entry(state, date);
   const r = e.registerBy!;
-  return renderToStaticMarkup(createElement(RegisterBy, { date: r.date, zone: deadlineZone(e), cutoff: r.cutoff, sources: [], partyChange: r.partyChange, laterRegistration: r.laterRegistration, what: 'election', live: true }))
-    .replace(/<[^>]+>/g, '').replace(/&#x27;/g, '’').replace(/\s+/g, ' ').replace(/ Sources:.*$/, '').trim();
+  return renderToStaticMarkup(createElement(RegisterBy, { date: r.date, zone: deadlineZone(e), cutoff: r.cutoff, guide: r.guide, otherDeadline: r.otherDeadline, method: r.method, calendarUnconfirmed: r.calendarUnconfirmed, sources: [], partyChange: r.partyChange, laterRegistration: r.laterRegistration, what: 'election', live: true }))
+    .replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, '’').replace(/\s+/g, ' ').replace(/ Sources:.*$/, '').trim();
 }
 
 describe('registration deadlines', () => {
@@ -60,6 +60,52 @@ describe('registration deadlines', () => {
     expect(shown('ok', '2027-02-09', '2027-01-16T06:01:00Z')).toBe('The deadline to register for this election was January 15, 2027. Ask your election office whether you can still register.');
   });
 
+  it('shows Florida registration help only through its deadline and the mail-ballot date through its own deadline', () => {
+    const beforeRegistration = shown('fl', '2027-01-26', '2026-12-29T04:59:00Z');
+    expect(beforeRegistration).toContain('Online applications are accepted until 11:59 p.m. Eastern that day, according to the Broward County elections office.');
+    expect(beforeRegistration).toContain('How to register: Online at RegisterToVoteFlorida.gov By mail In person at your county Supervisor of Elections office Or at a tax collector’s office that issues driver licenses');
+    expect(beforeRegistration).toContain('Last day to ask for a mail ballot to be sent to you: Thursday, January 14, 2027.');
+
+    const afterRegistration = shown('fl', '2027-01-26', '2026-12-29T05:01:00Z');
+    expect(afterRegistration).not.toMatch(/Online applications|How to register|RegisterToVoteFlorida/);
+    expect(afterRegistration).toContain('Last day to ask for a mail ballot to be sent to you: Thursday, January 14, 2027.');
+
+    expect(shown('fl', '2027-01-26', '2027-01-15T04:59:00Z')).toContain('Last day to ask for a mail ballot to be sent to you: Thursday, January 14, 2027.');
+    expect(shown('fl', '2027-01-26', '2027-01-15T05:01:00Z')).not.toContain('Last day to ask for a mail ballot');
+  });
+
+  it('derives both Louisiana deadlines from state law without moving the online Sunday', () => {
+    for (const [election, inPerson, online] of [
+      ['2027-02-06', '2027-01-07', '2027-01-17'],
+      ['2027-03-13', '2027-02-11', '2027-02-21'],
+    ] as const) {
+      const e = entry('la', election);
+      expect(e.deadlineUnconfirmed).toBeUndefined();
+      expect(e.registerBy).toMatchObject({ date: inPerson, method: 'in person or by mail', laterRegistration: { date: online } });
+      expect((Date.parse(`${election}T12:00:00Z`) - Date.parse(`${inPerson}T12:00:00Z`)) / 86_400_000).toBe(30);
+      expect((Date.parse(`${election}T12:00:00Z`) - Date.parse(`${online}T12:00:00Z`)) / 86_400_000).toBe(20);
+      expect(new Date(`${online}T12:00:00Z`).getUTCDay()).toBe(0);
+    }
+
+    const beforeFirst = shown('la', '2027-02-06', '2027-01-08T05:59:00Z');
+    expect(beforeFirst).toContain('Register in person or by mail by Thursday, January 7, 2027 for this election.');
+    expect(beforeFirst).toContain('Applications through the state’s online system close Sunday, January 17, 2027.');
+    const afterFirst = shown('la', '2027-02-06', '2027-01-08T06:01:00Z');
+    expect(afterFirst).toContain('The deadline to register in person or by mail for this election was January 7, 2027.');
+    expect(afterFirst).toContain('Applications through the state’s online system close Sunday, January 17, 2027.');
+    const afterOnline = shown('la', '2027-02-06', '2027-01-18T06:01:00Z');
+    expect(afterOnline).toContain('The deadline for applications through the state’s online system was January 17, 2027.');
+    expect(afterOnline).toContain('Confirm these dates with your parish registrar because we have not seen the state’s own calendar for this election.');
+
+    const marchBeforeFirst = shown('la', '2027-03-13', '2027-02-12T05:59:00Z');
+    expect(marchBeforeFirst).toContain('Register in person or by mail by Thursday, February 11, 2027 for this election.');
+    expect(marchBeforeFirst).toContain('Applications through the state’s online system close Sunday, February 21, 2027.');
+    const marchAfterFirst = shown('la', '2027-03-13', '2027-02-12T06:01:00Z');
+    expect(marchAfterFirst).toContain('The deadline to register in person or by mail for this election was February 11, 2027.');
+    expect(marchAfterFirst).toContain('Applications through the state’s online system close Sunday, February 21, 2027.');
+    expect(shown('la', '2027-03-13', '2027-02-22T06:01:00Z')).toContain('The deadline for applications through the state’s online system was February 21, 2027.');
+  });
+
   it('says what comes after the date in Virginia and North Carolina', () => {
     const va = 'After that, you can still register in person through Election Day and vote using a provisional ballot.';
     const nc = 'After that, you may still be able to register and vote during early voting, if it is offered for this election. A change of party does not count then.';
@@ -79,14 +125,16 @@ describe('registration deadlines', () => {
   });
 
   it('comes only from confirmed registerBy dates, so an election without one never gets a date', () => {
-    expect(openDeadlines(NOON)).toHaveLength(ELECTIONS_2027.filter((e) => e.registerBy).length);
+    expect(openDeadlines(NOON)).toHaveLength(ELECTIONS_2027.filter((e) => e.registerBy && !e.registerBy.calendarUnconfirmed).length);
     expect(openDeadlines(NOON, ELECTIONS_2027.filter((e) => !e.registerBy))).toEqual([]);
     for (const e of ELECTIONS_2027.filter((x) => x.deadlineUnconfirmed)) expect(e.registerBy).toBeUndefined();
-    expect(ELECTIONS_2027.filter((x) => x.deadlineUnconfirmed).map((x) => `${x.state} ${x.date}`)).toEqual(['la 2027-02-06', 'il 2027-02-23', 'la 2027-03-13', 'il 2027-04-06']);
+    expect(ELECTIONS_2027.filter((x) => x.deadlineUnconfirmed).map((x) => `${x.state} ${x.date}`)).toEqual(['il 2027-02-23', 'il 2027-04-06']);
   });
 
   it('marks the pages changed the day after a deadline', () => {
     expect(changed2027('fl', '2026-12-29')).toBe('2026-12-29');
+    expect(changed2027('fl', '2027-01-15')).toBe('2027-01-15');
+    expect(changed2027('la', '2027-01-18')).toBe('2027-01-18');
   });
 
   it('puts the date in the calendar file of a voter in one of the districts', () => {

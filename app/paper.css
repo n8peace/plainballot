@@ -363,5 +363,7 @@
 .pp-elections li > span:first-child { font-family: var(--serif); font-size: 20px; font-weight: 500; line-height: 1.3; color: var(--ink); }
 .pp-elections .pp-state-choices a, .pp-elections .pp-law a { font: inherit; color: inherit; }
 .pp-elections .pp-law { flex-basis: 100%; margin: 0; }
+.pp-state-list .pp-register-options { display: block; margin: 4px 0; padding-left: 24px; }
+.pp-state-list .pp-register-options li { display: list-item; padding: 0; border: 0; }
 .pp-state-index { border-top: 1px solid var(--rule-strong); }
 .pp-edition-head .pp-meta + .pp-headline { margin-top: 16px; }

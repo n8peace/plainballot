@@ -42,7 +42,7 @@ function event(e: Election2027): string {
 /** Every deadline whose day has not ended in its own state, soonest first. */
 export function openDeadlines(now = new Date(), list: Election2027[] = ELECTIONS_2027): Deadline[] {
   return list
-    .filter((e) => e.registerBy && !electionIsOver(e.date, todayEastern(now)))
+    .filter((e) => e.registerBy && !e.registerBy.calendarUnconfirmed && !electionIsOver(e.date, todayEastern(now)))
     .map((e) => ({
       state: e.state,
       date: e.registerBy!.date,
@@ -50,7 +50,7 @@ export function openDeadlines(now = new Date(), list: Election2027[] = ELECTIONS
       lead: lead(e),
       event: event(e),
       href: pagePath(e),
-      cutoff: e.registerBy!.cutoff?.text,
+      cutoff: e.registerBy!.cutoff && [e.registerBy!.cutoff.text, e.registerBy!.cutoff.source?.text].filter(Boolean).join(' '),
       // Said beside the date, so a first cutoff never reads as the last chance.
       later: e.registerBy!.laterRegistration?.text,
     }))
