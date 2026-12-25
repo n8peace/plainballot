@@ -3,7 +3,7 @@
 // Nothing about the address goes in or out, and nothing is stored or logged.
 import { STATE_OFFICES } from './answers';
 import { pagePath } from './election-pages';
-import { ELECTIONS_2027, HELD, isPrimary, showsPartyNote, mayNotBeHeld, type Election2027, type RulePart } from './elections-2027';
+import { ELECTIONS_2027, HELD, countyLines, isPrimary, showsPartyNote, mayNotBeHeld, type Election2027, type RulePart } from './elections-2027';
 import { NEXT_ELECTIONS, electionIsOver, sourceHost, todayEastern } from './next-election';
 import { STATES } from './states';
 import type { NextVote, UpcomingElection } from './types';
@@ -50,6 +50,19 @@ function heldAnswer(state: string, districts: District[]): string[] {
     sentences.push(`Your address may be in ${names}, which ${seats.length > 1 ? 'each ' : ''}${need} a special election, and we have not confirmed the ${seats.length > 1 ? 'dates' : 'date'}.`);
   }
   return sentences.map((x, i) => (i === sentences.length - 1 ? `${x} Ask your local election office.` : x));
+}
+
+/** What a county says about a held seat this address is in, or might be in. An address found in
+ *  another county gets nothing. With more than one held sentence, the line names its seat. */
+function heldLines(state: string, districts: District[], sentences: number, today: string): NonNullable<NextVote['heldLines']> {
+  const layers = new Set(districts.map((d) => numberedLayer(d.key)));
+  const counties = districts.filter((d) => /\/county-/.test(d.key));
+  return HELD.flatMap((h) => {
+    const own = districts.some((d) => d.key === h.key);
+    if (!h.says || !h.key.startsWith(`${state}/`)) return [];
+    if (!own && (layers.has(numberedLayer(h.key)) || (counties.length && !counties.some((d) => d.key === h.says!.countyKey)))) return [];
+    return countyLines(h.seat, h.says, own && sentences === 1);
+  }).filter((line) => line.through >= today);
 }
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
@@ -158,6 +171,9 @@ export function nextVote(
 
   elections.sort((a, b) => a.date.localeCompare(b.date));
   const held = heldAnswer(state, districts);
-  if (held.length) return { status: 'held', held, elections, officeUrl };
+  if (held.length) {
+    const lines = heldLines(state, districts, held.length, today);
+    return { status: 'held', held, ...(lines.length ? { heldLines: lines } : {}), elections, officeUrl };
+  }
   return { status: elections.length ? 'listed' : 'none', elections, officeUrl };
 }

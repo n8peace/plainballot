@@ -138,7 +138,7 @@ export const HAND_CHECKS: HandCheck[] = [
   { id: 'fl-jacksonville', what: 'Jacksonville city election', why: 'the election site refuses scripts' },
   { id: 'ok-oklahoma-city', what: 'Oklahoma City council election', why: 'no date found on an official page' },
   { id: 'mn-senate', what: 'Minnesota special elections', why: 'the state site blocks scripts' },
-  { id: 'tx-house-93', what: 'Texas House 93 special election day', url: 'https://www.tarrantcountytx.gov/en/elections/current-election-information.html', why: 'the county page shows the election without its day, and no order was found on the state site' },
+  { id: 'tx-house-93', what: 'Texas House 93 special election day', url: 'https://www.tarrantcountytx.gov/en/elections/current-election-information.html', why: 'the county page shows the election without its day, and no order was found on the state site; our line quotes its deadline and early voting days' },
   { id: 'tx-senate-14-16', what: 'Texas Senate 14 and 16 special elections', url: 'https://www.sos.texas.gov/elections/find-current-election-information', why: 'no date found on an official page' },
   { id: 'tx-fort-worth', what: 'Fort Worth city election', url: 'https://www.fortworthtexas.gov/departments/citysecretary/elections', why: 'the city site refuses scripts' },
   { id: 'co-springs', what: 'Colorado Springs city election', url: 'https://coloradosprings.gov/election', why: 'robots.txt disallows Claude agents', since: '2026-12-25' },

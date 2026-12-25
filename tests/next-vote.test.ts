@@ -263,6 +263,67 @@ describe('when do I vote next', () => {
       expect(show([state('tx'), upper('tx', 14)]).next.held).toEqual([special('State Senate District 14'), `Your address may be in State House District 93, which needs a special election, and we have not confirmed the date. ${ASK}`]);
     });
 
+    describe('what Tarrant County says about House 93', () => {
+      const URL_93 = 'https://www.tarrantcountytx.gov/en/elections/current-election-information.html';
+      const REGISTER = 'Tarrant County says to register by Monday, January 4, 2027, and that early voting runs January 20 to January 29.';
+      const EARLY = 'Tarrant County says early voting runs January 20 to January 29, 2027.';
+      const IF = 'If you live in State House District 93, ';
+      const haslet = [state('tx'), county('tx', 'Tarrant'), upper('tx', 12), lower('tx', 93)];
+      // The panel reads the reader's own clock, so the clock is set and the answer is built the day before.
+      const panelAt = (districts: { key: string; label: string }[], at: string, askedOn = '2026-12-25') => {
+        vi.useFakeTimers({ now: new Date(at), toFake: ['Date'] });
+        const html = renderToStaticMarkup(createElement(NextVotePanel, { next: nextVote(districts, askedOn) }));
+        return { html, text: html.replace(/<\/p>/g, ' ').replace(/<[^>]+>/g, '').replace(/&#x27;/g, "'").replace(/\s+/g, ' ') };
+      };
+
+      it('follows the held sentence, linked to the county page, and is never a date we confirm', () => {
+        const got = panelAt(haslet, '2026-12-25T17:00:00Z');
+        expect(got.text).toContain(`${special('State House District 93')} ${ASK} ${REGISTER} Find your election office`);
+        expect(got.html).toContain(`<a href="${URL_93}">Tarrant County says</a>`);
+        expect(got.text).not.toMatch(/February 2|If you live in/);
+      });
+
+      it.each([
+        ['11:30 PM Eastern on January 4', '2027-01-05T04:30:00Z', REGISTER],
+        ['midnight Eastern, still January 4 in Texas', '2027-01-05T05:00:00Z', EARLY],
+        ['the last hour of January 29', '2027-01-30T04:30:00Z', EARLY],
+        ['January 30', '2027-01-30T05:00:00Z', null],
+      ])('%s', (_name, at, line) => {
+        // Asked that day, and in a tab left open since December.
+        for (const askedOn of ['2026-12-25', new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/New_York' })]) {
+          const { text } = panelAt(haslet, at, askedOn);
+          if (line) expect(text).toContain(line);
+          if (line !== REGISTER) expect(text).not.toContain('says to register by');
+          if (!line) expect(text).not.toContain('Tarrant County says');
+          expect(text).toContain(special('State House District 93'));
+        }
+      });
+
+      it('says "if you live in" when the district is unknown, and nothing in another county or district', () => {
+        const at = '2026-12-25T17:00:00Z';
+        for (const districts of [[state('tx')], [state('tx'), county('tx', 'Tarrant')], [state('tx'), county('tx', 'Tarrant'), upper('tx', 12)]]) expect(panelAt(districts, at).text).toContain(IF + REGISTER);
+        for (const districts of [both('tx'), [state('tx'), county('tx', 'Harris')], [state('tx'), county('tx', 'Travis'), upper('tx', 14), lower('tx', 49)], [state('la')]]) expect(panelAt(districts, at).text).not.toContain('Tarrant');
+      });
+
+      it('is in the Texas page note until each day passes, even in a copy a day old', async () => {
+        const texas = electionPages().find((p) => p.code === 'tx')!;
+        const at = async (day: string) => {
+          vi.useFakeTimers({ now: new Date(`${day}T17:00:00Z`), toFake: ['Date'] });
+          return renderToStaticMarkup(await ElectionPage({ params: Promise.resolve({ slug: texas.slug }) } as never)).replace(/<[^>]+>/g, '');
+        };
+        expect(await at('2026-12-25')).toContain(`ask your local election office. ${IF}${REGISTER}`);
+        expect(await at('2027-01-04')).toContain(IF + EARLY);
+        for (const day of ['2027-01-04', '2027-01-05']) expect(await at(day)).not.toContain('says to register by');
+        expect(await at('2027-01-29')).not.toContain('Tarrant County says');
+      });
+
+      it('the deadline is 30 days before a February 2 election, moved off a Sunday', () => {
+        const day30 = new Date(Date.parse('2027-02-02T12:00:00Z') - 30 * 86_400_000);
+        expect([day30.toISOString().slice(0, 10), day30.getUTCDay()]).toEqual(['2027-01-03', 0]);
+        expect(HELD.find((h) => h.says)!.says!.registerBy).toBe('2027-01-04');
+      });
+    });
+
     it('Duval County: says we could not read its site, and never that there is an election', () => {
       const site = 'We could not read the election site for Duval County, which includes Jacksonville, so a local election there may be missing from this list.';
       const beach = show([...fl(4, 16), county('fl', 'Duval')]);

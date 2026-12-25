@@ -73,6 +73,8 @@ export type Election2027 = {
   note?: RulePart[];
   /** On the state's page only: other seats whose election dates we have not confirmed (see HELD). */
   heldNote?: string;
+  /** Shown after heldNote: dates a county gives for one of those seats. */
+  heldLines?: DatedLine[];
   /** The last day to register, always with two official documents. Shown through that day, then
    *  dropped. Later registration is mentioned only when its own official document says so. */
   registerBy?: {
@@ -189,11 +191,49 @@ export type Held = {
   /** For a place whose election site we could not read: the whole answer. We do not know of an
    *  election there, so this never says there is one. */
   unread?: string;
+  /** Dates one county gives for this seat, in its own words and never as our confirmed date. */
+  says?: CountySays;
+};
+export type CountySays = {
+  county: string;
+  /** The county's lib/address/census.ts key. An address found in another county is not told this. */
+  countyKey: string;
+  url: string;
+  registerBy: string;
+  earlyVoting: [from: string, to: string];
+  /** The page's own words, and the day a person or script last read them there. */
+  snippets: string[];
+  checked: string;
+};
+/** One sentence, and the last day (Eastern time) it may be shown. */
+export type DatedLine = { parts: RulePart[]; through: string };
+
+/** What the county says, soonest to end first. Show only the first line that has not ended: the
+ *  deadline goes after its day, and early voting after its last day. Eastern time ends the day an
+ *  hour before Texas does, so nobody is told to register once the day is over there. */
+export function countyLines(seat: string, says: CountySays, own: boolean): DatedLine[] {
+  const [from, to] = says.earlyVoting.map((d) => electionDay(d).replace(/^\w+, |, \d{4}$/g, ''));
+  const lead: RulePart[] = own ? [] : [{ text: `If you live in ${seat}, `, url: null }];
+  const source = { text: `${says.county} says`, url: says.url };
+  return [
+    { through: says.registerBy, parts: [...lead, source, { text: ` to register by ${electionDay(says.registerBy)}, and that early voting runs ${from} to ${to}.`, url: null }] },
+    { through: says.earlyVoting[1], parts: [...lead, source, { text: ` early voting runs ${from} to ${to}, ${says.earlyVoting[1].slice(0, 4)}.`, url: null }] },
+  ];
+}
+/** News reports give February 2, 2027 as the election day, but no official document we could read does, so we
+ *  do not. The deadline fits that day: Texas closes registration 30 days before, which is Sunday,
+ *  January 3, so it moves to Monday, January 4. The site asks for 30 seconds between requests. */
+const HD93_SAYS: CountySays = {
+  county: 'Tarrant County', countyKey: 'tx/county-tarrant',
+  url: 'https://www.tarrantcountytx.gov/en/elections/current-election-information.html',
+  registerBy: '2027-01-04', earlyVoting: ['2027-01-20', '2027-01-29'],
+  snippets: ['Last day to register to vote: Monday, January 4, 2027 (Postmarked)', 'Early Voting: Wednesday, January 20, 2027 - Friday, January 29, 2027'],
+  checked: '2026-12-25',
 };
 /** An address in one of these is told so first, and the dates we have proved come after it, never as
  *  its next election. Take a seat off only when its election is on the list, or is over. */
 export const HELD: Held[] = [
-  { key: 'tx/sldl-93', seat: 'State House District 93' }, // the Tarrant County election page shows a special election, but no election day
+  { key: 'tx/sldl-93', seat: 'State House District 93', says: HD93_SAYS }, // the Tarrant County election page shows a special election, but no election day
   { key: 'tx/sldu-14', seat: 'State Senate District 14' }, // vacant, and no date was found
   { key: 'tx/sldu-16', seat: 'State Senate District 16' }, // vacant, and no date was found
   { key: 'la/sldu-22', seat: 'State Senate District 22' }, // called, but the state's election site refuses scripts and no order was found
@@ -746,13 +786,14 @@ export const ELECTIONS_2027: Election2027[] = [
     officialOfficeUrl: 'https://www.sos.texas.gov/elections/',
     // Remove with HELD, once each date is proved.
     heldNote: heldNote('State House District 93 and state Senate Districts 14 and 16 also need special elections', 'those dates'),
+    heldLines: countyLines('State House District 93', HD93_SAYS, false),
     registerBy: TX_REGISTER_BY,
     sourceUrl: TX_DATES,
     snippet: 'May 1, 2027 - Uniform Election Date Authority Conducting Elections Local Political Subdivisions and Counties',
     confirm: [TX_LAW],
     confirmBy: 'State law',
     offices: [],
-    ...SPRING,
+    ...SPRING, since: '2026-12-25',
   },
   {
     state: 'in', date: '2027-05-04', name: 'Municipal Primary Election', localContestOnly: true, mixedBallot: true,

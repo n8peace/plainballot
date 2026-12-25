@@ -86,7 +86,7 @@ describe('2027 elections', () => {
       'il 2027-04-06',
       'mo 2027-04-06',
       'wi 2027-02-16',
-      'ok 2027-02-09', 'wa 2027-02-09', 'vt 2027-03-02', 'nh 2027-03-09', 'ok 2027-04-06', 'tx 2027-05-01', 'or 2027-03-09',
+      'ok 2027-02-09', 'wa 2027-02-09', 'vt 2027-03-02', 'nh 2027-03-09', 'ok 2027-04-06', 'or 2027-03-09',
       'in 2027-05-04', 'mi 2027-05-04', 'oh 2027-05-04', 'id 2027-05-18', 'or 2027-05-18',
       'az 2027-03-09', 'ny 2027-06-22', 'nc 2027-09-14', 'nc 2027-10-05', 'ga 2027-11-02', 'nc 2027-11-02', 'nc 2027-11-02', 'nc 2027-11-02', 'ny 2027-11-02',
       // Changed that day: a second document for Pennsylvania, and notes about held districts.
@@ -95,8 +95,8 @@ describe('2027 elections', () => {
     for (const x of additions) expect(twoSourceProblem(x), key(x)).toBeNull();
     expect(additions.find((x) => x.state === 'wi')).toMatchObject({ localContestOnly: true, ifNeeded: true });
     expect(additions.find((x) => x.state === 'co')).toMatchObject({ areaKind: 'city', area: 'Denver', containingCounties: ['co/county-denver'] });
-    const moved = ELECTIONS_2027.filter((x) => ['fl', 'va'].includes(x.state) && x.since === '2026-12-25');
-    expect(moved.map(key)).toEqual(['fl 2027-01-26', 'va 2027-03-09', 'va 2027-03-16', 'fl 2027-04-06', 'va 2027-04-06']);
+    const moved = ELECTIONS_2027.filter((x) => ['fl', 'tx', 'va'].includes(x.state) && x.since === '2026-12-25');
+    expect(moved.map(key)).toEqual(['fl 2027-01-26', 'va 2027-03-09', 'va 2027-03-16', 'fl 2027-04-06', 'va 2027-04-06', 'tx 2027-05-01']);
     for (const x of moved) expect(twoSourceProblem(x), key(x)).toBeNull();
     expect(moved.filter((x) => x.state === 'va').map((x) => x.areaKind)).toEqual(['town', 'county', 'county']);
     expect(moved.find((x) => x.date === '2027-03-16')).toMatchObject({ unresolvedArea: 'Chancellor District' });
