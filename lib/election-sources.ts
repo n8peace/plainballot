@@ -85,6 +85,20 @@ const PAGES: Source[] = [
   { id: 'or-calendar', state: 'or', kind: 'words', url: 'https://sos.oregon.gov/elections/Documents/2026-2027-Local-Elections-Calendar-Referral.pdf', anchors: ['2027 Local Elections Calendar'] },
   { id: 'or-dates-law', state: 'or', kind: 'words', url: 'https://www.oregonlegislature.gov/bills_laws/ors/ors255.html', anchors: ['third Tuesday in May'] },
   { id: 'nj-general', state: 'nj', kind: 'text', url: 'https://www.nj.gov/state/elections/assets/pdf/chrons/2027-chron-general-election.pdf', anchors: ['General Election Timeline'] },
+  { id: 'pa-upcoming', state: 'pa', kind: 'words', url: 'https://www.pa.gov/agencies/vote/elections/upcoming-elections', anchors: ['Municipal Primary'] },
+  { id: 'az-phoenix-runoff', state: 'az', kind: 'words', url: 'https://www.phoenix.gov/newsroom/city-clerk-news/3287.html', anchors: ['Runoff Election'] },
+  { id: 'az-phoenix-key-dates', state: 'az', kind: 'words', url: 'https://www.phoenix.gov/content/dam/phoenix/cityclerksite/documents/elections/Key_Dates_for_Voters_2026-2027_ENG.pdf', anchors: ['KEY DATES FOR VOTERS'] },
+  { id: 'ny-petition-calendar', state: 'ny', kind: 'words', url: 'https://www.monroecounty.gov/files/boe/Calendars/2027%20Designating%20Petition%20Filing%20Calendar.pdf', anchors: ['NYS BOARD OF ELECTIONS'] },
+  { id: 'ny-political-calendar', state: 'ny', kind: 'words', url: 'https://www.monroecounty.gov/files/boe/Calendars/2027-political%20calendar%20quad-fold%2012-18-2026.pdf', anchors: ['2027 POLITICAL CALENDAR'] },
+  { id: 'ny-villages', state: 'ny', kind: 'words', url: 'https://www.monroecounty.gov/files/boe/Calendars/VM27%20LEGAL%20NOTICE.pdf', anchors: ['March Village General Election'] },
+  { id: 'ny-independent-calendar', state: 'ny', kind: 'words', url: 'https://www.monroecounty.gov/files/boe/Calendars/2027%20Independent%20Petition%20Filing%20Calendar.pdf', anchors: ['NYS BOARD OF ELECTIONS'] },
+  { id: 'nc-mecklenburg', state: 'nc', kind: 'words', url: 'https://vote.mecknc.gov/upcoming-elections', anchors: ['2027 Municipal General Election'] },
+  { id: 'nc-wake', state: 'nc', kind: 'words', url: 'https://www.wake.gov/departments-government/board-elections', anchors: ['2027 Municipal Elections'] },
+  { id: 'nc-state-board', state: 'nc', kind: 'words', url: 'https://www.ncsbe.gov/', anchors: ['2027 Municipal Elections'] },
+  { id: 'nc-dates-law', state: 'nc', kind: 'words', url: 'https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_163/GS_163-279.html', anchors: ['second Tuesday after Labor Day'] },
+  { id: 'nc-registration-law', state: 'nc', kind: 'words', url: 'https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_163/GS_163-82.6.html', anchors: ['25 days'] },
+  { id: 'ga-dekalb', state: 'ga', kind: 'words', url: 'https://www.dekalbcountyga.gov/voter-registration-elections', anchors: ['General Municipal Election'] },
+  { id: 'ga-cobb', state: 'ga', kind: 'words', url: 'https://www.cobbcounty.gov/elections/voting/elections-calendar', anchors: ['General Election'] },
 ];
 
 /** Every scanned order our list cites, watched by its fingerprint. */
@@ -115,12 +129,18 @@ export const HAND_CHECKS: HandCheck[] = [
   { id: 'il-chicago', what: 'Chicago city election', why: 'the election site refuses scripts' },
   { id: 'fl-tampa', what: 'Tampa city election', why: 'the election site refuses scripts' },
   { id: 'fl-jacksonville', what: 'Jacksonville city election', why: 'the election site refuses scripts' },
-  { id: 'az-phoenix', what: 'Phoenix city election', why: 'no date found on an official page' },
   { id: 'ok-oklahoma-city', what: 'Oklahoma City council election', why: 'no date found on an official page' },
   { id: 'mn-senate', what: 'Minnesota special elections', why: 'the state site blocks scripts' },
   { id: 'tx-house-93', what: 'Texas House 93 special election day', url: 'https://www.tarrantcountytx.gov/en/elections/current-election-information.html', why: 'the county page shows the election without its day, and no order was found on the state site' },
   { id: 'tx-senate-14-16', what: 'Texas Senate 14 and 16 special elections', url: 'https://www.sos.texas.gov/elections/find-current-election-information', why: 'no date found on an official page' },
   { id: 'tx-fort-worth', what: 'Fort Worth city election', url: 'https://www.fortworthtexas.gov/departments/citysecretary/elections', why: 'the city site refuses scripts' },
+  { id: 'la-senate-22', what: 'Louisiana Senate 22 special election', url: 'https://www.sos.la.gov/elections-voting/election-dates', why: 'the state site refuses scripts, and no proclamation was found on another official page' },
+  { id: 'ca-senate-11', what: 'California Senate 11 special election', why: 'no date found on an official page' },
+  { id: 'fl-house-14', what: 'Florida House 14 special election', url: 'https://dos.fl.gov/elections/for-voters/special-elections/', why: 'no date found on an official page' },
+  { id: 'ms-senate-33', what: 'Mississippi Senate 33 special election', url: 'https://www.lauderdalecounty.org/special-election-set-for-senate-district-33/', why: 'one official page gives April 6, 2027; a second is needed' },
+  { id: 'ms-senate-45', what: 'Mississippi Senate 45 special election', why: 'no date found on an official page' },
+  { id: 'wi-assembly-15', what: 'Wisconsin Assembly 15 special election', why: 'no date found on an official page' },
+  { id: 'ny-senate-35', what: 'New York Senate 35 special election', why: 'no date found on an official page' },
 ].map((h) => ({ ...h, since: ADDED }));
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];

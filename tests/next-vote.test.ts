@@ -31,6 +31,8 @@ const upper = (code: string, n: number, label = `State Senate District ${n}`) =>
 const lower = (code: string, n: number) => ({ key: `${code}/sldl-${n}`, label: `State House District ${n}` });
 const county = (code: string, name: string) => ({ key: `${code}/county-${name.toLowerCase().replaceAll(' ', '-')}`, label: `${name} County` });
 const place = (code: string, name: string) => ({ key: `${code}/place-${name.toLowerCase().replaceAll(' ', '-')}`, label: name });
+/** A state whose voter's two legislative districts were found, and are not held ones. */
+const both = (code: string) => [state(code), upper(code, 1), lower(code, 1)];
 const fl = (senate: number, house: number) => [state('fl'), upper('fl', senate), lower('fl', house)];
 const dc = (ward: number) => [state('dc'), upper('dc', ward, `Ward ${ward}`)];
 const picked = (districts: { key: string; label: string }[], today = '2026-12-23') =>
@@ -58,9 +60,9 @@ describe('when do I vote next', () => {
 
   it('Louisiana, inside and outside each district', () => {
     for (const n of [22, 61, 77, 94, 99, 103]) {
-      expect(picked([state('la'), lower('la', n)])).toEqual(['2027-02-06 yes district', '2027-03-13 yes district if-needed', '2027-10-09 yes', '2027-11-20 yes']);
+      expect(picked([state('la'), upper('la', 1), lower('la', n)])).toEqual(['2027-02-06 yes district', '2027-03-13 yes district if-needed', '2027-10-09 yes', '2027-11-20 yes']);
     }
-    expect(picked([state('la'), lower('la', 23)])).toEqual(['2027-10-09 yes', '2027-11-20 yes']);
+    expect(picked([state('la'), upper('la', 1), lower('la', 23)])).toEqual(['2027-10-09 yes', '2027-11-20 yes']);
   });
 
   it('D.C. inside and outside Ward 4, with no date listed twice', () => {
@@ -90,7 +92,7 @@ describe('when do I vote next', () => {
   it('never says a Spotsylvania County voter is definitely in Chancellor District', () => {
     const inside = nextVote([state('va'), county('va', 'Spotsylvania')], '2026-12-23').elections.find((x) => x.date === '2027-03-16')!;
     expect(inside.match).toBe('maybe');
-    expect(inside.why).toBe('Your address is in Spotsylvania County. You have something to vote on only if you live in the Chancellor District.');
+    expect(inside.why).toBe('Your address is in Spotsylvania County. You have something to vote on only if you live in Chancellor District.');
     expect(nextVote([state('va'), county('va', 'Loudoun')], '2026-12-23').elections.some((x) => x.date === '2027-03-16')).toBe(false);
     const missingCounty = nextVote([state('va')], '2026-12-23').elections.find((x) => x.date === '2027-03-16')!;
     expect(missingCounty.place).toBe('Spotsylvania County, Chancellor District');
@@ -123,7 +125,7 @@ describe('when do I vote next', () => {
 
   it('keeps a conditional local day open through the next election that surely applies', () => {
     vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
-    const next = nextVote([state('wi')], '2026-12-23');
+    const next = nextVote(both('wi'), '2026-12-23');
     const open = renderToStaticMarkup(createElement(NextVotePanel, { next })).split('nv-more')[0];
     expect(open).toContain('dateTime="2027-02-16"');
     expect(open).toContain('dateTime="2027-04-06"');
@@ -132,24 +134,26 @@ describe('when do I vote next', () => {
   });
 
   it('says it might apply, and names the districts, when the district is missing', () => {
-    const [first] = nextVote([state('fl'), upper('fl', 36)], '2026-12-23').elections;
-    expect(first.match).toBe('maybe');
-    expect(first.why).toContain('State Senate District 39 and State House Districts 111 and 112');
-    expect(first.why).toContain('might apply');
+    const [, ward] = nextVote([state('dc')], '2026-12-23').elections;
+    expect(ward.match).toBe('maybe');
+    expect(ward.why).toContain('only in Ward 4');
+    expect(ward.why).toContain('might apply');
     expect(picked([state('dc')])).toEqual(['2027-04-06 yes', '2027-04-06 maybe district']);
-    // Found in the one chamber it uses, so a missing other chamber does not matter.
+    // Found in the one chamber that has a held district, so a missing other chamber does not matter.
     expect(picked([state('la'), upper('la', 1)])[0]).toBe('2027-02-06 maybe district');
+    // The missing chamber could be a held district, so nothing is shown.
+    for (const districts of [[state('fl'), upper('fl', 36)], [state('la'), lower('la', 22)]]) expect(nextVote(districts, '2026-12-23')).toMatchObject({ status: 'none', elections: [] });
   });
 
   it('leaves a nonnumeric district key uncertain instead of ruling it out', () => {
     const custom: Election2027 = { ...ELECTIONS_2027[0], area: 'Custom district', districts: ['fl/sldl-at-large'] };
-    const result = nextVote([state('fl'), lower('fl', 1)], '2026-12-23', [custom]).elections.find((x) => x.date === custom.date)!;
+    const result = nextVote(both('fl'), '2026-12-23', [custom]).elections.find((x) => x.date === custom.date)!;
     expect(result.match).toBe('maybe');
   });
 
   it('keeps the match answer for every entry that predates the spring additions', () => {
-    const old = ELECTIONS_2027.filter((x) => x.since !== '2026-12-24');
-    expect(old.map((x) => `${x.state} ${x.date} ${x.name} ${x.area ?? 'wide'}`)).toEqual([
+    const id = (x: Election2027) => `${x.state} ${x.date} ${x.name} ${x.area ?? 'wide'}`;
+    const before = [
       'fl 2027-01-26 Special Primary Election State Senate District 39 and State House Districts 111 and 112',
       'la 2027-02-06 Special Legislative Primary Election State House Districts 22, 61, 77, 94, 99, and 103',
       'la 2027-03-13 Special Legislative General Election State House Districts 22, 61, 77, 94, 99, and 103',
@@ -169,12 +173,14 @@ describe('when do I vote next', () => {
       'va 2027-11-02 General Election wide',
       'la 2027-11-20 Gubernatorial General wide',
       'ms 2027-11-30 General Runoff Election wide',
-    ]);
+    ];
+    const old = ELECTIONS_2027.filter((x) => before.includes(id(x)));
+    expect(old.map(id)).toEqual(before);
     for (const e of old) {
-      const input = e.districts?.map((key) => ({ key, label: key })) ?? [state(e.state)];
+      const input = [...(e.state === 'dc' ? [] : [upper(e.state, 1), lower(e.state, 1)]), ...(e.districts ?? []).map((key) => ({ key, label: key }))];
       const answer = nextVote([state(e.state), ...input], '2026-12-23', [e]).elections.find((x) => x.date === e.date && x.name === e.name)!;
       expect(answer.match, `${e.state} ${e.date} ${e.area ?? 'wide'}`).toBe('yes');
-      if (e.area) expect(nextVote([state(e.state)], '2026-12-23', [e]).elections.find((x) => x.date === e.date && x.name === e.name)!.match).toBe('maybe');
+      if (e.state === 'dc' && e.area) expect(nextVote([state(e.state)], '2026-12-23', [e]).elections.find((x) => x.date === e.date && x.name === e.name)!.match).toBe('maybe');
     }
   });
 
@@ -225,6 +231,34 @@ describe('when do I vote next', () => {
     expect(nextVote([state('ok')], '2026-12-24').status).toBe('listed');
   });
 
+  it('a held district in any state is shown no date, and its neighbors keep theirs', () => {
+    const cases = [
+      ['la', upper('la', 22), '2027-10-09 yes'], ['ca', upper('ca', 11), '2028-03-07 yes'], ['fl', lower('fl', 14), '2028-03-21 yes'],
+      ['ms', upper('ms', 33), '2027-08-03 yes'], ['ms', upper('ms', 45), '2027-08-03 yes'], ['wi', lower('wi', 15), '2027-04-06 yes'], ['ny', upper('ny', 35), '2027-06-22 maybe'],
+    ] as const;
+    for (const [code, held, usual] of cases) {
+      const other = held.key.includes('sldu') ? lower(code, 1) : upper(code, 1);
+      expect(nextVote([state(code), held, other], '2026-12-24'), held.key).toMatchObject({ status: 'none', elections: [] });
+      expect(picked(both(code), '2026-12-24'), code).toContain(usual);
+    }
+    // Every voter in Duval County, in Jacksonville or not. Miami's county is untouched.
+    expect(nextVote([...fl(4, 16), county('fl', 'Duval')], '2026-12-24').status).toBe('none');
+    expect(picked([...fl(36, 109), county('fl', 'Miami-Dade')])).toEqual(FL_PPP);
+  });
+
+  it('cities added in December: inside, outside, and unsure', () => {
+    const phoenix = nextVote([state('az'), county('az', 'Maricopa'), place('az', 'Phoenix')], '2026-12-24').elections;
+    expect(phoenix.map((e) => [e.date, e.match, e.ifNeeded])).toEqual([['2027-03-09', 'maybe', false]]);
+    expect(phoenix[0].why).toBe('Your address is in Phoenix. You have something to vote on only if you live in Council District 2 or 4.');
+    expect(picked([state('az'), county('az', 'Maricopa'), place('az', 'Mesa')])).toEqual([]);
+    expect(picked([state('nc'), county('nc', 'Mecklenburg'), place('nc', 'Charlotte')])).toEqual(['2027-09-14 yes', '2027-11-02 maybe']);
+    expect(picked([state('nc'), county('nc', 'Durham'), place('nc', 'Durham')])).toEqual(['2027-10-05 yes', '2027-11-02 maybe']);
+    expect(picked([state('nc'), county('nc', 'Wake'), place('nc', 'Raleigh')])).toEqual(['2027-11-02 maybe']);
+    expect(picked([state('ga'), county('ga', 'Fulton'), place('ga', 'Atlanta')])).toEqual(['2027-11-02 maybe']);
+    expect(picked([...both('ny'), place('ny', 'New York')])).toEqual(['2027-06-22 maybe', '2027-11-02 maybe']);
+    expect(picked([...both('pa'), place('pa', 'Philadelphia')])).toEqual(['2027-05-18 yes', '2027-11-02 yes']);
+  });
+
   it('does not put off a voter who has only a local question', () => {
     const first = (code: string, today = '2026-12-24') => {
       const [e] = nextVote([state(code)], today).elections;
@@ -245,7 +279,7 @@ describe('when do I vote next', () => {
   });
 
   it('never says there is no election', () => {
-    for (const [districts, status] of [[[state('nc')], 'none'], [[], 'unknown-place']] as const) {
+    for (const [districts, status] of [[[state('hi')], 'none'], [[], 'unknown-place']] as const) {
       const next = nextVote([...districts], '2026-12-23');
       expect(next.status).toBe(status);
       const html = renderToStaticMarkup(createElement(NextVotePanel, { next }));
@@ -295,7 +329,7 @@ describe('when do I vote next', () => {
   });
 
   it('keeps conditional local-day wording in the calendar file', () => {
-    const primary = nextVote([state('wi')], '2026-12-23').elections[0];
+    const primary = nextVote(both('wi'), '2026-12-23').elections[0];
     const text = electionIcs(primary).replace(/\r\n /g, '');
     expect(text).toContain('Only if your area has a contest that day.');
     expect(text).not.toMatch(/statewide|you vote on/i);
@@ -315,7 +349,7 @@ describe('when do I vote next', () => {
 
   it('links Check the official office to an office page, not the calendar PDF', () => {
     vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
-    const next = nextVote([state('wi')], '2026-12-23');
+    const next = nextVote(both('wi'), '2026-12-23');
     const html = renderToStaticMarkup(createElement(NextVotePanel, { next }));
     expect(html).toContain('href="https://elections.wi.gov/">Check the official office.</a>');
     expect(html).not.toMatch(/2027%20Wisconsin[^>]+>Check the official office/);
@@ -401,7 +435,7 @@ describe('when do I vote next', () => {
 
   it('moves the page date the day the deadline comes off', () => {
     const p = electionPage('florida-special-election')!;
-    expect(pageChanged(p, '2026-12-28')).toBe('2026-12-23');
+    expect(pageChanged(p, '2026-12-28')).toBe('2026-12-24');
     expect(pageChanged(p, '2026-12-29')).toBe('2026-12-29');
   });
 
@@ -420,7 +454,7 @@ describe('when do I vote next', () => {
     expect(words(march)).toContain(NOTE);
     expect(march).not.toMatch(/usually limits|one party|0101\.021|A6S05/);
     const [first, , ppp] = nextVote(fl(36, 111), '2026-12-23').elections.map((e) => electionIcs(e).replace(/\r\n /g, '').replace(/\\,/g, ','));
-    expect(first).toContain(`DESCRIPTION:${NOTE} ${FL_SENTENCE} Voters in State Senate District 39 and State House Districts 111 and 112. Check the official page,`);
+    expect(first).toContain(`DESCRIPTION:${NOTE} ${FL_SENTENCE} ${ELECTIONS_2027[0].note![0].text} Voters in State Senate District 39 and State House Districts 111 and 112. Check the official page,`);
     expect(ppp).toContain(`DESCRIPTION:${NOTE} Check the official page,`);
   });
 
@@ -429,7 +463,7 @@ describe('when do I vote next', () => {
     const texts: string[] = [];
     for (const today of ['2026-12-23', '2027-01-27']) {
       for (const code of Object.keys(STATES)) {
-        const districts = code === 'fl' ? fl(36, 111) : [state(code)];
+        const districts = code === 'fl' ? fl(36, 111) : code === 'dc' ? [state(code)] : both(code);
         texts.push(words(panel(today, districts)), ...nextVote(districts, today).elections.map((e) => electionIcs(e).replace(/\r\n /g, '')));
       }
       for (const p of electionPages()) {
@@ -484,19 +518,19 @@ describe('when do I vote next', () => {
       } else expect(words(html), `${e.state} ${e.date}`).toContain(NOTE);
     }
     for (const code of ['al', 'ca', 'il', 'ky', 'la', 'ms', 'nj', 'nv', 'pa', 'vt']) {
-      expect(nextVote([state(code), ...(code === 'la' ? [lower('la', 23)] : [])], '2026-12-23').elections.filter((e) => /primary/i.test(e.name)).map((e) => e.party), code)
+      expect(nextVote(both(code), '2026-12-23').elections.filter((e) => /primary/i.test(e.name)).map((e) => e.party), code)
         .toEqual(expect.arrayContaining([{ note: NOTE, rule: [] }]));
     }
     expect(nextVote([state('va')], '2026-12-23').elections[0].party).toBeNull();
   });
 
   it('treats every runoff as "if needed", and never calls one over that may not have been held', async () => {
-    const ms = (today: string) => nextVote([state('ms')], today).elections;
+    const ms = (today: string) => nextVote(both('ms'), today).elections;
     expect(ms('2027-08-01').map((e) => [e.date, e.ifNeeded])).toEqual([['2027-08-03', false], ['2027-08-31', true], ['2027-11-02', false], ['2027-11-30', true]]);
     const runoffs = ELECTIONS_2027.filter((e) => /runoff/i.test(e.name));
-    expect(runoffs.map(electionTitle)).toEqual(['Mayoral Runoff (if needed)', 'Primary Runoff Election (if needed)', 'General Runoff Election (if needed)']);
+    expect(runoffs.map(electionTitle)).toEqual(['City Council Runoff Election', 'Mayoral Runoff (if needed)', 'Primary Runoff Election (if needed)', 'General Runoff Election (if needed)']);
     expect(runoffs.filter((e) => e.state === 'ms').every((e) => e.ifNeeded === undefined)).toBe(true); // no official words say "if necessary"
-    expect(words(panel('2027-08-01', [state('ms')]))).toContain('Tuesday, August 31, 2027 (if needed)');
+    expect(words(panel('2027-08-01', both('ms')))).toContain('Tuesday, August 31, 2027 (if needed)');
     expect(electionIcs(ms('2027-08-01')[1])).toContain('SUMMARY:Mississippi Primary Runoff Election (if needed)');
     expect(pageDescription(electionPage('mississippi')!)).toContain('August 31 (if needed)');
     expect(pageDescription(electionPage('mississippi')!)).toContain('November 30 (if needed)');

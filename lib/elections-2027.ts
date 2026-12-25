@@ -81,8 +81,9 @@ export type Election2027 = {
     laterRegistration?: LawFact & { text: string };
   };
   /** The election is held only if an earlier round leaves the race open. The words that say so are
-   *  in a confirm snippet, or on the page below. */
-  ifNeeded?: true;
+   *  in a confirm snippet, or on the page below. False for a runoff that an official page says will
+   *  be held: the earlier round is over. */
+  ifNeeded?: boolean;
   ifNeededUrl?: string;
   ifNeededSnippet?: string;
   /** YYYY-MM-DD */
@@ -162,17 +163,48 @@ const OK_QUESTION_ORDER: LawFact = {
   label: 'Oklahoma Governor, State Question 848', checked: '2026-12-24',
   snippet: 'The Executive Proclamation sets a special election for April 6, 2027',
 };
+const NY_VILLAGES: LawFact = {
+  url: 'https://www.monroecounty.gov/files/boe/Calendars/VM27%20LEGAL%20NOTICE.pdf', label: 'Monroe County, village elections', checked: '2026-12-24',
+  snippet: 'The March Village General Election will be held on Tuesday, March 16, 2027.',
+};
+const NC_LAW_URL = 'https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_163/GS_163-279.html';
+const NC_PRIMARIES: LawFact = {
+  url: NC_LAW_URL, label: 'North Carolina law, section 163-279', checked: '2026-12-24',
+  snippet: 'the first primary shall be held on the second Tuesday after Labor Day',
+};
+const GA_COBB = 'https://www.cobbcounty.gov/elections/voting/elections-calendar';
+const GA_SPECIALS: LawFact = {
+  url: GA_COBB, label: 'Cobb County, special elections', checked: '2026-12-24',
+  snippet: 'Special Election (If Needed) March 16, 2027',
+};
 /** Facts beside an election that are not party laws, checked every week like the party laws. */
-export const NOTE_FACTS = [IN_LOCAL_QUESTION, NH_CITY_LAW, OK_QUESTION, OK_QUESTION_ORDER];
+export const NOTE_FACTS = [IN_LOCAL_QUESTION, NH_CITY_LAW, OK_QUESTION, OK_QUESTION_ORDER, NY_VILLAGES, NC_PRIMARIES, GA_SPECIALS];
 
-/** State legislative districts with an election called or expected before the dates we list for the
- *  state, where two official documents do not give its date yet. An address in one of them, or one
+/** State legislative districts (and one county) with an election called or expected before the dates we
+ *  list for the state, where two official documents do not give its date yet. An address in one of them, or one
  *  whose districts were not found, is shown no election in that state. A later date must never look
  *  like the next one. Take a district off only when its election is on the list, or is over. */
 export const HELD_DISTRICTS = [
   'tx/sldl-93', // the Tarrant County election page shows a special election, but no election day
   'tx/sldu-14', // the seat is vacant and no date was found
   'tx/sldu-16', // the seat is vacant and no date was found
+  'la/sldu-22', // called, but the state's election site refuses scripts and no order was found
+  'ca/sldu-11', // the seat opens in January 2027 and no date was found
+  'fl/sldl-14', // the member is resigning and no date was found
+  'fl/county-duval', // Jacksonville's city elections: the county's election site refuses scripts
+  'ms/sldu-33', // called, but only one official document gives the date
+  'ms/sldu-45', // no date was found
+  'wi/sldl-15', // the member is resigning and no date was found
+  'ny/sldu-35', // the seat is vacant from January 2027 and no date was found
+];
+/** Shown on the state's pages. Remove with the district above, once its date is proved. */
+const heldNote = (places: string, dates = 'the date'): RulePart[] => [
+  { text: `${places}, which may come sooner. We have not confirmed ${dates}. If you live there, ask your local election office.`, url: null },
+];
+const LA_HELD = heldNote('State Senate District 22 (in Iberia, Lafayette, and St. Martin parishes) also needs a special election');
+const WI_HELD = heldNote('State Assembly District 15 may also need a special election');
+const FL_HELD: RulePart[] = [
+  { text: 'State House District 14 also needs a special election, and Duval County, which includes Jacksonville, has city elections in 2027. We have not confirmed those dates. If you live there, ask your local election office.', url: null },
 ];
 export const FL_PARTY_RULE: RulePart[] = [
   { text: 'Florida ', url: null },
@@ -203,6 +235,11 @@ const MS_OFFICES = ['Governor', 'Lt. Governor', 'Secretary of State', 'Auditor',
 const MS_OFFICES_SNIPPETS = ['Elected Offices for 2027'];
 const LA_ETHICS_URL = 'https://www.ethics.la.gov/Pub/CampFinan/Sched/20271009.pdf';
 const PA_URL = 'https://www.pa.gov/content/dam/copapwp-pagov/en/dos/programs/voting-and-elections/running-for-office/2027/2027-election-calendar.pdf';
+const PA_UPCOMING = 'https://www.pa.gov/agencies/vote/elections/upcoming-elections';
+const PA_OFFICE = { confirmBy: 'Same office', sameOffice: 'the Pennsylvania Department of State' };
+const NY_CALENDAR = 'https://www.monroecounty.gov/files/boe/Calendars/2027-political%20calendar%20quad-fold%2012-18-2026.pdf';
+const NC_MECKLENBURG = 'https://vote.mecknc.gov/upcoming-elections';
+const NC_WAKE = 'https://www.wake.gov/departments-government/board-elections';
 const VA_URL = 'https://www.elections.virginia.gov/media/boardpapers/calendar/Five_year_election_day_calendar-2026_2030.pdf';
 const VA_UPCOMING = 'https://www.elections.virginia.gov/casting-a-ballot/calendars-schedules/upcoming-elections.html';
 const VA_REGISTRATION_LAW: Confirmation = {
@@ -303,25 +340,27 @@ const DC_CALENDAR = 'https://dcboe.org/getContentAsset/9159d5c1-1703-4bb4-a278-1
 
 /** Entries that went up with one official document, before two were required. Never add to this
  *  list: give the entry a second document and take it off. */
-export const ONE_SOURCE = ['ky 2027-05-18', 'pa 2027-05-18', 'ms 2027-08-03', 'ms 2027-08-31', 'la 2027-10-09', 'ky 2027-11-02', 'ms 2027-11-02', 'pa 2027-11-02', 'va 2027-11-02', 'la 2027-11-20', 'ms 2027-11-30'];
+export const ONE_SOURCE = ['ky 2027-05-18', 'ms 2027-08-03', 'ms 2027-08-31', 'la 2027-10-09', 'ky 2027-11-02', 'ms 2027-11-02', 'va 2027-11-02', 'la 2027-11-20', 'ms 2027-11-30'];
 
 export const ELECTIONS_2027: Election2027[] = [
   {
     state: 'fl', date: '2027-01-26', name: 'Special Primary Election', ...FL_AREA,
+    note: FL_HELD,
     partyRule: FL_PARTY_RULE,
     registerBy: flRegisterBy('2026-12-28', 'Special Primary Election – Key Dates: Deadline to register: December 28, 2026', FL_PARTY_CHANGE_LAW),
     sourceUrl: FL_URL, snippet: flPrimary(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flPrimary),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],
-    ...NEW,
+    ...NEW, since: SPRING.since,
   },
   {
     state: 'la', date: '2027-02-06', name: 'Special Legislative Primary Election', ...LA_AREA,
+    note: LA_HELD,
     sourceUrl: LA_URL,
     snippet: `February 6, 2027 - Special Legislative Primary Election* * The Special Legislative Primary is for State Representative ${LA_DISTRICTS}`,
     confirm: LA_ORDERS, confirmBy: 'House Speaker’s proclamations',
     offices: [],
-    ...NEW,
+    ...NEW, since: SPRING.since,
   },
   {
     state: 'ok', date: '2027-02-09', name: 'Board of Education Primary and Special Elections', localContestOnly: true, mixedBallot: true,
@@ -369,6 +408,7 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'wi', date: '2027-02-16', name: 'Spring Primary', localContestOnly: true, ifNeeded: true,
+    note: WI_HELD,
     officialOfficeUrl: 'https://elections.wi.gov/', nonpartisan: WI_NONPARTISAN, sourceUrl: WI_URL,
     snippet: 'Spring Primary (if necessary): Tuesday, February 16, 2027',
     confirm: [{
@@ -425,6 +465,22 @@ export const ELECTIONS_2027: Election2027[] = [
     ...SPRING,
   },
   {
+    // The November round is over, so this runoff is certain. The address lookup does not return
+    // council districts.
+    state: 'az', date: '2027-03-09', name: 'City Council Runoff Election', ifNeeded: false,
+    area: 'Phoenix', areaKind: 'city', districts: ['az/place-phoenix'], containingCounties: ['az/county-maricopa'], unresolvedArea: 'Council District 2 or 4',
+    sourceUrl: 'https://www.phoenix.gov/newsroom/city-clerk-news/3287.html', sourceLabel: 'Phoenix City Clerk',
+    snippet: 'will advance to a city-conducted Runoff Election to be held on March 9, 2027.',
+    moreSnippets: ['In Council Districts 2 and 4, no one candidate received the majority (50% + 1) of the votes.'],
+    confirm: [{
+      url: 'https://www.phoenix.gov/content/dam/phoenix/cityclerksite/documents/elections/Key_Dates_for_Voters_2026-2027_ENG.pdf', label: 'key dates for voters',
+      snippet: 'NOVEMBER 3, 2026 MARCH 9, 2027 Election for Council Districts 2, 4, 6 & 8 Runoff Election (If needed) (County-conducted Election) (City-conducted Election)',
+    }],
+    confirmBy: 'Same office', sameOffice: 'the Phoenix City Clerk',
+    offices: [],
+    ...SPRING,
+  },
+  {
     state: 'or', date: '2027-03-09', name: 'Special Election', localContestOnly: true,
     officialOfficeUrl: 'https://sos.oregon.gov/voting/',
     registerBy: {
@@ -447,13 +503,14 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'la', date: '2027-03-13', name: 'Special Legislative General Election', ...LA_AREA,
+    note: LA_HELD,
     sourceUrl: LA_URL,
     snippet: `March 13, 2027 - Special Legislative General Election* * The Special Legislative General is for State Representative ${LA_DISTRICTS}`,
     ifNeeded: true, ifNeededUrl: 'https://www.sos.la.gov/elections-voting/how-candidates-are-elected',
     ifNeededSnippet: 'a candidate who receives a majority of the votes cast for an office in a primary election is elected. If no candidate receives a majority, the top two candidates who receive the most votes advance to the general election',
     confirm: LA_ORDERS, confirmBy: 'House Speaker’s proclamations',
     offices: [],
-    ...NEW,
+    ...NEW, since: SPRING.since,
   },
   {
     state: 'va', date: '2027-03-09', name: 'Town Council Special Election',
@@ -498,11 +555,12 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'fl', date: '2027-04-06', name: 'Special Election', ...FL_AREA, ifNeeded: true,
+    note: FL_HELD,
     registerBy: flRegisterBy('2027-03-08', 'Special Election – Key Dates: Deadline to register: March 8, 2027'),
     sourceUrl: FL_URL, snippet: flSpecial(FL_DISTRICTS[0]), moreSnippets: FL_DISTRICTS.slice(1).map(flSpecial),
     confirm: FL_ORDERS, confirmBy: 'Governor’s orders',
     offices: [],
-    ...NEW,
+    ...NEW, since: SPRING.since,
   },
   {
     // 10 ILCS 5/2A-1.1a moves this date only for a Passover conflict. Passover in 2027 begins the
@@ -637,6 +695,7 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'wi', date: '2027-04-06', name: 'Spring Election',
+    note: WI_HELD,
     sourceUrl: WI_URL,
     snippet: 'Spring Election, Tuesday, April 6, 2027',
     confirm: [{
@@ -645,13 +704,13 @@ export const ELECTIONS_2027: Election2027[] = [
     }],
     confirmBy: 'State law',
     offices: [],
-    ...NEW,
+    ...NEW, since: SPRING.since,
   },
   {
     state: 'tx', date: '2027-05-01', name: 'Local Elections', localContestOnly: true,
     officialOfficeUrl: 'https://www.sos.texas.gov/elections/',
     // Remove with HELD_DISTRICTS, once each date is proved.
-    note: [{ text: 'State House District 93 and state Senate Districts 14 and 16 also need special elections, which may come sooner. We have not confirmed those dates. If you live there, ask your local election office.', url: null }],
+    note: heldNote('State House District 93 and state Senate Districts 14 and 16 also need special elections', 'those dates'),
     registerBy: TX_REGISTER_BY,
     sourceUrl: TX_DATES,
     snippet: 'May 1, 2027 - Uniform Election Date Authority Conducting Elections Local Political Subdivisions and Counties',
@@ -724,10 +783,18 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'pa', date: '2027-05-18', name: 'Municipal Primary',
+    registerBy: {
+      date: '2027-05-03', checked: '2026-12-24',
+      confirm: [
+        { url: PA_URL, label: 'Pennsylvania Department of State, election calendar', snippet: 'Deadline to Register or Monday, May 3, 2027 Update Voter' },
+        { url: PA_UPCOMING, label: 'Pennsylvania Department of State, upcoming elections', snippet: 'register to vote : May 3', yearHeading: 'May 18, 2027, is the Municipal Primary' },
+      ],
+    },
+    confirm: [{ url: PA_UPCOMING, label: 'upcoming elections page', snippet: 'May 18, 2027, is the Municipal Primary' }], ...PA_OFFICE,
     sourceUrl: PA_URL,
     snippet: 'Tuesday, May 18, 2027 Municipal Primary',
     offices: [],
-    ...ON,
+    ...SPRING,
   },
   {
     state: 'id', date: '2027-05-18', name: 'May Election', localContestOnly: true,
@@ -778,12 +845,29 @@ export const ELECTIONS_2027: Election2027[] = [
     ...NEW,
   },
   {
+    // The state board's own calendars, from Monroe County's copies: the state site refuses scripts.
+    state: 'ny', date: '2027-06-22', name: 'Primary Election', localContestOnly: true,
+    note: [
+      ...heldNote('State Senate District 35 also needs a special election'),
+      { text: ' ', url: null },
+      { text: 'Some villages vote in March.', url: NY_VILLAGES.url },
+    ],
+    officialOfficeUrl: 'https://elections.ny.gov/',
+    sourceUrl: 'https://www.monroecounty.gov/files/boe/Calendars/2027%20Designating%20Petition%20Filing%20Calendar.pdf', sourceLabel: 'New York State Board of Elections (Monroe County copy)',
+    snippet: 'NYS BOARD OF ELECTIONS Designating Petition Filing Calendar for the June 22, 2027 Primary Election',
+    confirm: [{ url: NY_CALENDAR, label: '2027 political calendar', snippet: 'June 22, 2027 November 2, 2027' }],
+    confirmBy: 'Same office',
+    offices: [],
+    ...SPRING,
+  },
+  {
     state: 'ms', date: '2027-08-03', name: 'Primary Election',
+    note: heldNote('State Senate Districts 33 and 45 also need special elections', 'those dates'),
     sourceUrl: MS_URL,
     snippet: 'August 3............................................................Primary Election',
     yearHeading: '2027 Election',
     offices: MS_OFFICES, officesSourceUrl: MS_URL, officesSnippets: MS_OFFICES_SNIPPETS,
-    ...ON,
+    ...ON, since: SPRING.since,
   },
   {
     state: 'ms', date: '2027-08-31', name: 'Primary Runoff Election',
@@ -794,11 +878,40 @@ export const ELECTIONS_2027: Election2027[] = [
     ...ON,
   },
   {
+    state: 'nc', date: '2027-09-14', name: 'Primary Election',
+    area: 'Charlotte', areaKind: 'city', districts: ['nc/place-charlotte'], containingCounties: ['nc/county-mecklenburg'],
+    registerBy: {
+      date: '2027-08-20', checked: '2026-12-24',
+      confirm: [
+        { url: NC_MECKLENBURG, label: 'Mecklenburg County', snippet: 'Voter Registration Deadline for this Election: Friday August 20th, 2027.' },
+        { url: 'https://www.ncsbe.gov/', label: 'North Carolina State Board of Elections', snippet: 'Aug 20, 2027 Voter Registration Deadline | September 2027 Municipal Elections' },
+      ],
+    },
+    sourceUrl: NC_MECKLENBURG, sourceLabel: 'Mecklenburg County',
+    snippet: '2027 Primary Election Day: Tuesday, September 14th, 2027.',
+    moreSnippets: ['2027 City of Charlotte and Possible Town of Matthews Primary Election'],
+    confirm: [{ url: NC_LAW_URL, label: NC_PRIMARIES.label, law: true, snippet: NC_PRIMARIES.snippet }],
+    confirmBy: 'State law',
+    offices: [],
+    ...SPRING,
+  },
+  {
+    state: 'nc', date: '2027-10-05', name: 'Municipal Primary',
+    area: 'Durham', areaKind: 'city', districts: ['nc/place-durham'], containingCounties: ['nc/county-durham', 'nc/county-orange', 'nc/county-wake'],
+    sourceUrl: NC_WAKE, sourceLabel: 'Wake County',
+    snippet: 'Oct. 5, 2027 6:30 a.m. - 7:30 p.m. Election Day – 2027 Municipal Primary (City of Durham only)',
+    confirm: [{ url: NC_LAW_URL, label: NC_PRIMARIES.label, law: true, snippet: 'the nonpartisan primary shall be held on the fourth Tuesday before the election' }],
+    confirmBy: 'State law',
+    offices: [],
+    ...SPRING,
+  },
+  {
     state: 'la', date: '2027-10-09', name: 'Gubernatorial Primary',
+    note: LA_HELD,
     sourceUrl: LA_ETHICS_URL,
     snippet: 'PRIMARY ELECTION – October 9, 2027',
     offices: [],
-    ...ON,
+    ...ON, since: SPRING.since,
   },
   {
     state: 'ky', date: '2027-11-02', name: 'General Election',
@@ -817,10 +930,11 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'pa', date: '2027-11-02', name: 'Municipal Election',
+    confirm: [{ url: PA_UPCOMING, label: 'upcoming elections page', snippet: 'Nov. 2, 2027, is the Municipal Election' }], ...PA_OFFICE,
     sourceUrl: PA_URL,
     snippet: 'Tuesday, November 2, 2027 Municipal Election',
     offices: [],
-    ...ON,
+    ...SPRING,
   },
   {
     state: 'va', date: '2027-11-02', name: 'General Election',
@@ -829,6 +943,50 @@ export const ELECTIONS_2027: Election2027[] = [
     yearHeading: '2026 2027 2028 2029 2030',
     offices: ['Senate of Virginia', 'House of Delegates'], officesSourceUrl: VA_URL, officesSnippets: ['U. S. Senator (1) Senate of Virginia President Governor U. S. Senator (1)', '(2-year term) House of Delegates U. S. Representative (11)'],
     ...ON,
+  },
+  {
+    state: 'nc', date: '2027-11-02', name: 'Municipal Elections', localContestOnly: true,
+    note: [{ text: 'Some cities hold a primary in September or October.', url: NC_PRIMARIES.url }],
+    officialOfficeUrl: 'https://www.ncsbe.gov/',
+    registerBy: {
+      date: '2027-10-08', checked: '2026-12-24',
+      confirm: [
+        { url: NC_MECKLENBURG, label: 'Mecklenburg County', snippet: 'Voter Registration Deadline for this Election: Friday October 8th, 2027.' },
+        {
+          url: 'https://www.ncleg.gov/EnactedLegislation/Statutes/HTML/BySection/Chapter_163/GS_163-82.6.html', label: 'North Carolina law, section 163-82.6', law: true,
+          snippet: 'must be postmarked at least 25 days before the primary or election',
+        },
+      ],
+    },
+    sourceUrl: NC_WAKE, sourceLabel: 'Wake County',
+    snippet: 'Nov. 2, 2027 6:30 a.m. - 7:30 p.m. Election Day – 2027 Municipal Elections',
+    confirm: [
+      { url: NC_MECKLENBURG, label: 'Mecklenburg County', snippet: '2027 General Election Day: Tuesday, November 2nd, 2027.' },
+    ],
+    confirmBy: 'County election office',
+    offices: [],
+    ...SPRING,
+  },
+  {
+    state: 'ga', date: '2027-11-02', name: 'General Municipal Election', localContestOnly: true,
+    note: [{ text: 'Special elections can come sooner.', url: GA_SPECIALS.url }],
+    officialOfficeUrl: 'https://sos.ga.gov/elections-division-georgia-secretary-states-office',
+    sourceUrl: 'https://www.dekalbcountyga.gov/voter-registration-elections', sourceLabel: 'DeKalb County',
+    snippet: 'General Municipal Election on Tuesday, November 2, 2027',
+    confirm: [{ url: GA_COBB, label: 'Cobb County', snippet: 'General Election November 2, 2027' }],
+    confirmBy: 'County election office',
+    offices: [],
+    ...SPRING,
+  },
+  {
+    state: 'ny', date: '2027-11-02', name: 'General Election', localContestOnly: true,
+    officialOfficeUrl: 'https://elections.ny.gov/',
+    sourceUrl: NY_CALENDAR, sourceLabel: 'New York State Board of Elections (Monroe County copy)',
+    snippet: 'June 22, 2027 November 2, 2027',
+    confirm: [{ url: 'https://www.monroecounty.gov/files/boe/Calendars/2027%20Independent%20Petition%20Filing%20Calendar.pdf', label: 'independent petition calendar', snippet: 'NYS BOARD OF ELECTIONS Independent Nominating Petition Filing Calendar for the November 2, 2027 General Election' }],
+    confirmBy: 'Same office',
+    offices: [],
+    ...SPRING,
   },
   {
     state: 'la', date: '2027-11-20', name: 'Gubernatorial General',
@@ -900,7 +1058,7 @@ export const showsPartyNote = (e: Pick<Election2027, 'name' | 'nonpartisan' | 'm
   isPrimary(e) && !e.nonpartisan && (!e.mixedBallot || !!e.partyRule);
 
 /** A runoff happens only if the earlier vote leaves a race open, whatever the calendar prints. */
-export const mayNotBeHeld = (e: { name: string; ifNeeded?: boolean }) => !!e.ifNeeded || /runoff/i.test(e.name);
+export const mayNotBeHeld = (e: { name: string; ifNeeded?: boolean }) => e.ifNeeded ?? /runoff/i.test(e.name);
 
 /** The election's name, with "(if needed)" when an earlier round may settle it. */
 export function electionTitle(e: Election2027): string {

@@ -35,7 +35,8 @@ function reach(e: Election2027, districts: District[]): { match: 'yes' | 'maybe'
 }
 
 /** True when this address is, or might be, in a district with an earlier election whose date we have
- *  not proved. When the lookup did not return that kind of district, we cannot rule it out. */
+ *  not proved. When the lookup did not return that kind of numbered district, we cannot rule it out. A
+ *  held county counts only when it was found. */
 function held(state: string, districts: District[]): boolean {
   const layers = new Set(districts.map((d) => numberedLayer(d.key)));
   return HELD_DISTRICTS.some((key) => key.startsWith(`${state}/`) && (districts.some((d) => d.key === key) || !layers.has(numberedLayer(key))));
@@ -106,7 +107,7 @@ export function nextVote(
         : e.localContestOnly
         ? 'You have something to vote on only if your area has a contest that day.'
         : e.unresolvedArea && own.length
-          ? `Your address is in ${own.map((d) => d.label).join(' and ')}. You have something to vote on only if you live in the ${e.unresolvedArea}.`
+          ? `Your address is in ${own.map((d) => d.label).join(' and ')}. You have something to vote on only if you live in ${e.unresolvedArea}.`
         : !e.area
         ? `Your address is in ${place(state)}, and this election is ${state === 'dc' ? 'districtwide' : 'statewide'}.`
         : match === 'yes'
