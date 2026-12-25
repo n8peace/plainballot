@@ -130,8 +130,12 @@ export interface UpcomingElection {
 }
 
 export interface NextVote {
-  /** 'none': we list nothing, which is not the same as no election. 'unknown-place': no districts. */
-  status: 'listed' | 'none' | 'unknown-place';
+  /** 'none': we list nothing, which is not the same as no election. 'unknown-place': no districts.
+   *  'held': the voter may have an earlier election whose date we have not confirmed. Read `held`
+   *  first, and never call the first of `elections` the voter's next election. */
+  status: 'listed' | 'held' | 'none' | 'unknown-place';
+  /** Only with 'held': whole sentences that say what is not confirmed. */
+  held?: string[];
   elections: UpcomingElection[];
   /** Where to find an official election office. */
   officeUrl: string;

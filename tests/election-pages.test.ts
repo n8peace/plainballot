@@ -146,7 +146,7 @@ describe('2027 election pages', () => {
     const lines = {
       'louisiana-special-election': 'State Senate District 22 (in Iberia, Lafayette, and St. Martin parishes) also needs a special election, which may come sooner. We have not confirmed the date.',
       louisiana: 'State Senate District 22', mississippi: 'State Senate Districts 33 and 45', wisconsin: 'State Assembly District 15', 'wisconsin-local-election-day': 'State Assembly District 15',
-      'florida-special-election': 'State House District 14 also needs a special election, and Duval County, which includes Jacksonville, has city elections in 2027. We have not confirmed those dates.',
+      'florida-special-election': 'We could not read the election site for Duval County, which includes Jacksonville, so a local election there may be missing.',
       'new-york-local-election-day': 'State Senate District 35',
     };
     for (const [slug, words] of Object.entries(lines)) expect(await html(slug), slug).toContain(words);

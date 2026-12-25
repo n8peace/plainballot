@@ -90,7 +90,7 @@ describe('2027 elections', () => {
       'va 2027-04-06',
       'ok 2027-02-09', 'wa 2027-02-09', 'vt 2027-03-02', 'nh 2027-03-09', 'ok 2027-04-06', 'tx 2027-05-01', 'or 2027-03-09',
       'in 2027-05-04', 'mi 2027-05-04', 'oh 2027-05-04', 'id 2027-05-18', 'or 2027-05-18',
-      'az 2027-03-09', 'ny 2027-06-22', 'nc 2027-09-14', 'nc 2027-10-05', 'ga 2027-11-02', 'nc 2027-11-02', 'ny 2027-11-02',
+      'az 2027-03-09', 'ny 2027-06-22', 'nc 2027-09-14', 'nc 2027-10-05', 'ga 2027-11-02', 'nc 2027-11-02', 'nc 2027-11-02', 'nc 2027-11-02', 'ny 2027-11-02',
       // Changed that day: a second document for Pennsylvania, and notes about held districts.
       'pa 2027-05-18', 'pa 2027-11-02', 'fl 2027-01-26', 'fl 2027-04-06', 'la 2027-02-06', 'la 2027-03-13', 'wi 2027-04-06',
     ].sort());
@@ -118,7 +118,7 @@ describe('2027 elections', () => {
   });
 
   it('counts a registration deadline back from election day, moved off a Sunday', () => {
-    const back = { 'tx 2027-05-01': 30, 'or 2027-05-18': 21, 'or 2027-03-09': 21, 'wa 2027-02-09': 8, 'oh 2027-05-04': 29, 'nc 2027-11-02': 25, 'pa 2027-05-18': 15 }; // Ohio: day 30 is a Sunday
+    const back = { 'tx 2027-05-01': 30, 'or 2027-05-18': 21, 'or 2027-03-09': 21, 'wa 2027-02-09': 8, 'oh 2027-05-04': 29, 'nc 2027-09-14': 25, 'nc 2027-10-05': 25, 'nc 2027-11-02': 25, 'pa 2027-05-18': 15 }; // Ohio: day 30 is a Sunday
     for (const [k, days] of Object.entries(back)) {
       for (const x of ELECTIONS_2027.filter((y) => key(y) === k)) {
         expect((Date.parse(x.date) - Date.parse(x.registerBy!.date)) / 86_400_000, k).toBe(days);
@@ -192,7 +192,7 @@ describe('2027 elections', () => {
   });
 
   it('says "if needed" only where an official document does', () => {
-    expect(ELECTIONS_2027.filter((x) => x.ifNeeded).map(key)).toEqual(['wi 2027-02-16', 'la 2027-03-13', 'fl 2027-04-06', 'il 2027-04-06']);
+    expect(ELECTIONS_2027.filter((x) => x.ifNeeded).map(key)).toEqual(['wi 2027-02-16', 'la 2027-03-13', 'fl 2027-04-06', 'il 2027-04-06', 'nc 2027-09-14', 'nc 2027-10-05']);
     for (const x of ELECTIONS_2027.filter((y) => y.ifNeeded)) {
       expect(electionTitle(x)).toMatch(/ \(if needed\)$/);
       expect((x.ifNeededUrl && x.ifNeededSnippet) || /if (necessary|required)/.test(x.snippet) || x.confirm!.some((c) => /if (necessary|required)/.test(c.snippet)), key(x)).toBeTruthy();

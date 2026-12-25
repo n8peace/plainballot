@@ -3,7 +3,7 @@
 // Nothing about the address goes in or out, and nothing is stored or logged.
 import { STATE_OFFICES } from './answers';
 import { pagePath } from './election-pages';
-import { ELECTIONS_2027, HELD_DISTRICTS, isPrimary, showsPartyNote, mayNotBeHeld, type Election2027, type RulePart } from './elections-2027';
+import { ELECTIONS_2027, HELD, isPrimary, showsPartyNote, mayNotBeHeld, type Election2027, type RulePart } from './elections-2027';
 import { NEXT_ELECTIONS, electionIsOver, sourceHost, todayEastern } from './next-election';
 import { STATES } from './states';
 import type { NextVote, UpcomingElection } from './types';
@@ -34,12 +34,22 @@ function reach(e: Election2027, districts: District[]): { match: 'yes' | 'maybe'
   return { match: ruledOut ? 'no' : 'maybe', own };
 }
 
-/** True when this address is, or might be, in a district with an earlier election whose date we have
- *  not proved. When the lookup did not return that kind of numbered district, we cannot rule it out. A
- *  held county counts only when it was found. */
-function held(state: string, districts: District[]): boolean {
+/** What we have not confirmed for this address: a sentence for each held seat it is in, and one for
+ *  the seats it might be in because the lookup did not return that kind of numbered district. A held
+ *  county counts only when it was found. */
+function heldAnswer(state: string, districts: District[]): string[] {
   const layers = new Set(districts.map((d) => numberedLayer(d.key)));
-  return HELD_DISTRICTS.some((key) => key.startsWith(`${state}/`) && (districts.some((d) => d.key === key) || !layers.has(numberedLayer(key))));
+  const here = HELD.filter((h) => h.key.startsWith(`${state}/`));
+  const own = here.filter((h) => districts.some((d) => d.key === h.key));
+  const might = here.filter((h) => !layers.has(numberedLayer(h.key)));
+  const sentences = own.map((h) => h.unread ?? `${h.seat} ${h.expected ? 'may need' : 'needs'} a special election, and we have not confirmed the date.`);
+  if (might.length) {
+    const seats = might.map((h) => h.seat);
+    const need = might.some((h) => h.expected) ? 'may need' : seats.length > 1 ? 'need' : 'needs';
+    const names = seats.length < 3 ? seats.join(' or ') : `${seats.slice(0, -1).join(', ')}, or ${seats.at(-1)}`;
+    sentences.push(`Your address may be in ${names}, which ${seats.length > 1 ? 'each ' : ''}${need} a special election, and we have not confirmed the ${seats.length > 1 ? 'dates' : 'date'}.`);
+  }
+  return sentences.map((x, i) => (i === sentences.length - 1 ? `${x} Ask your local election office.` : x));
 }
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
@@ -59,8 +69,6 @@ export function nextVote(
   const officeUrl = STATE_OFFICES[0].url;
   const state = districts.map((d) => d.key.split('/')[0]).find(Boolean);
   if (!state) return { status: 'unknown-place', elections: [], officeUrl };
-
-  if (held(state, districts)) return { status: 'none', elections: [], officeUrl };
 
   const elections: UpcomingElection[] = [];
   const add = (e: Pick<UpcomingElection, 'date' | 'name' | 'place' | 'ifNeeded' | 'match' | 'why' | 'districtsOnly' | 'contestOnly' | 'statewideQuestion' | 'mixedBallot' | 'note' | 'officialOfficeUrl' | 'officialOfficeText' | 'party' | 'nonpartisan' | 'registerBy' | 'offices' | 'sources' | 'page'>) =>
@@ -149,5 +157,7 @@ export function nextVote(
   }
 
   elections.sort((a, b) => a.date.localeCompare(b.date));
+  const held = heldAnswer(state, districts);
+  if (held.length) return { status: 'held', held, elections, officeUrl };
   return { status: elections.length ? 'listed' : 'none', elections, officeUrl };
 }
