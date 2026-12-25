@@ -97,6 +97,8 @@ export async function problemsWith(e: Election2027, gate: Gate, today = todayEas
     }
     const later = by.laterRegistration;
     for (const snippet of later ? [later.snippet, ...(later.moreSnippets ?? [])] : []) await term(later!.url, snippet, `later registration "${later!.label}"`);
+    for (const p of later?.also ?? []) await term(p.url, p.snippet, 'later registration, second document');
+    for (const p of by.cutoff?.proof ?? []) await term(p.url, p.snippet, 'cutoff time');
   }
   return { problems, checked: handDates.sort()[0] ?? e.checked };
 }

@@ -1,10 +1,11 @@
 'use client';
 
 // The registration deadline, with its documents. A page built earlier, read without JavaScript or
-// as Markdown, prints only the date, which stays true. In a browser the reader's own day in Eastern
-// time says whether it is still open.
-import { useToday } from '@/components/useToday';
-import { electionDay, todayEastern } from '@/lib/next-election';
+// as Markdown, prints only the date, which stays true. In a browser the day in the state's own time zone
+// says whether it is still open.
+import { useHour } from '@/components/useToday';
+import { electionDay } from '@/lib/next-election';
+import { dayAtHour, utcHour } from '@/lib/state-time';
 
 const longDate = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
@@ -15,8 +16,11 @@ export function registerLine(date: string, today: string | null, what: 'primary'
   return `Register by ${electionDay(date)} for this ${what}.`;
 }
 
-export function RegisterBy({ date, sources, partyChange, laterRegistration, what, live, className }: {
+export function RegisterBy({ date, zone, cutoff, sources, partyChange, laterRegistration, what, live, className }: {
   date: string;
+  /** Whose midnight ends that day. */
+  zone: string;
+  cutoff?: { text: string } | null;
   sources: { url: string; label: string }[];
   partyChange?: { text: string; url: string } | null;
   laterRegistration?: { text: string; url: string } | null;
@@ -25,11 +29,13 @@ export function RegisterBy({ date, sources, partyChange, laterRegistration, what
   live?: boolean;
   className?: string;
 }) {
-  const today = useToday(live ? todayEastern() : null);
+  const hour = useHour(live ? utcHour() : null);
+  const today = hour ? dayAtHour(zone, hour) : null;
   const open = !today || today <= date;
   return (
     <p className={className}>
       <b>{registerLine(date, today, what)}</b>
+      {open && cutoff && ` ${cutoff.text}`}
       {open && partyChange && <> <a href={partyChange.url}>{partyChange.text}</a></>}
       {!open && !laterRegistration && ' Ask your election office whether you can still register.'}
       {laterRegistration && <> <a href={laterRegistration.url}> {laterRegistration.text}</a></>}

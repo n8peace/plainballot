@@ -40,7 +40,7 @@ export function electionIcs(e: Event, now = new Date()): string {
     `Check the official page, because dates can change: ${url}`,
   ].filter(Boolean).join(' ');
   // A date, not "register by": the file stays on a calendar after the day has passed.
-  const deadline = e.registerBy && [`Registration deadline: ${electionDay(e.registerBy.date)}.`, e.registerBy.laterRegistration?.text].filter(Boolean).join(' ');
+  const deadline = e.registerBy && [`Registration deadline: ${electionDay(e.registerBy.date)}.`, e.registerBy.cutoff?.text, e.registerBy.laterRegistration?.text].filter(Boolean).join(' ');
   // A statewide and a district election, or two cities' elections, can share a day and a name, so they
   // need different IDs.
   const id = `${e.state}-${e.date}-${e.districtsOnly ? 'district' : 'all'}-${`${e.place && !e.districtsOnly ? `${e.place} ` : ''}${e.name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;

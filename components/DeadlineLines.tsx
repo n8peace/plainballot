@@ -1,23 +1,30 @@
 'use client';
 
-// The soonest registration deadline, read against the reader's own day in Eastern time, so a page
-// built earlier stops showing it once the day has passed, with no new build.
+// The soonest registration deadline, read against the day in that state, so a page built earlier
+// stops showing it once the day has passed there, with no new build.
 import Link from 'next/link';
-import { useToday } from '@/components/useToday';
+import { useHour } from '@/components/useToday';
 import { deadlineText, soonestDeadlines, type Deadline } from '@/lib/deadlines';
 import { STATES } from '@/lib/states';
 
-export function DeadlineLines({ deadlines, builtOn, className, linkClassName }: {
+export function DeadlineLines({ deadlines, builtAt, className, linkClassName }: {
   deadlines: Deadline[];
-  /** The day the page was made, used until the reader's day is known. */
-  builtOn: string;
+  /** The hour the page was made (utcHour), used until the reader's own clock is known. */
+  builtAt: string;
   className: string;
   linkClassName: string;
 }) {
-  const today = useToday(null);
-  return soonestDeadlines(deadlines, today ?? builtOn).map((d) => (
-    <p key={`${d.href} ${d.where}`} className={className}>
-      <b>{deadlineText(d, today)}</b>{d.later && ` ${d.later}`} <Link className={linkClassName} href={d.href}>See the {STATES[d.state]} details</Link>
-    </p>
-  ));
+  const hour = useHour(null);
+  const lines = soonestDeadlines(deadlines, new Date(`${hour ?? builtAt}:00:00Z`));
+  if (!lines.length) return null;
+  return (
+    <>
+      {lines.map((d) => (
+        <p key={`${d.href} ${d.event}`} className={className}>
+          <b>{deadlineText(d, !!hour)}</b>{d.cutoff && ` ${d.cutoff}`}{d.later && ` ${d.later}`} <Link className={linkClassName} href={d.href}>See the {STATES[d.state]} details</Link>
+        </p>
+      ))}
+      <p className={className}><Link className={linkClassName} href="/elections/2027">Other places have their own deadlines.</Link></p>
+    </>
+  );
 }

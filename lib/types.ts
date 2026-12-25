@@ -118,6 +118,10 @@ export interface UpcomingElection {
   registerBy: {
     date: string;
     passed: boolean;
+    /** The time zone whose midnight ends that day. */
+    zone: string;
+    /** Cutoff times within the day, by method. */
+    cutoff: { text: string } | null;
     sources: { url: string; label: string }[];
     /** What a party change after that day means, with the law. */
     partyChange: { text: string; url: string } | null;

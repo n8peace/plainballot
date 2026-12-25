@@ -17,6 +17,7 @@ export const HOME_PAGE_SOURCES = [
   'lib/ballot/sample.ts',
   'components/DeadlineLines.tsx',
   'lib/deadlines.ts',
+  'lib/state-time.ts',
   'lib/elections-2027.ts',
   'lib/faq.ts',
   'lib/next-election.ts',

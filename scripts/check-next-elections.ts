@@ -48,6 +48,15 @@ export function htmlText(html: string): string {
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
 }
 
+/** A page a site shows a script in place of its own. It is a refusal, never something to match. */
+export function botCheck(html: string): string | null {
+  const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1]?.trim() ?? '';
+  if (/captcha|robot|bot manager|access denied|just a moment|attention required|request rejected|security check|client challenge|pardon our interruption|verif(y|ying) (you|your)|are you (a )?human/i.test(title)) return title;
+  // Walls with no telling title: a marker on a page with next to no words of its own.
+  const marker = /_Incapsula_Resource|Incapsula incident|cf-chl-|awsWafCookieDomainList|sec-if-cpt|px-captcha|requested URL was rejected|enable JavaScript and cookies/i.exec(html)?.[0];
+  return marker && htmlText(html).replace(/\s+/g, ' ').trim().length < 800 ? marker : null;
+}
+
 // One fetch per page per run, however many entries cite it.
 const pages = new Map<string, Promise<string>>();
 export function pageText(url: string): Promise<string> {
@@ -58,8 +67,14 @@ export function pageText(url: string): Promise<string> {
 /** The official page or file, or an error that says why it could not be read. */
 export async function fetchSource(url: string): Promise<Response> {
   const res = await fetch(url, { headers: { 'user-agent': 'PlainBallotCheck/1.0 (+https://plainballot.com)' }, signal: AbortSignal.timeout(20_000) });
-  if (res.status === 403 || res.status === 429) throw new Error(`bot check: HTTP ${res.status}`);
+  // 202 is how one common wall serves its challenge.
+  if ([202, 403, 429].includes(res.status)) throw new Error(`bot check: HTTP ${res.status}, needs a person`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  // Every HTML answer is read for a wall, so a scanned file swapped for one is not a changed file.
+  if (res.headers?.get('content-type')?.includes('html')) {
+    const wall = botCheck(await res.clone().text());
+    if (wall) throw new Error(`bot check page, needs a person: ${wall}`);
+  }
   return res;
 }
 
@@ -78,8 +93,8 @@ async function fetchText(url: string): Promise<string> {
   }
   const html = await res.text();
   // Some election sites answer scripts with a bot check page (status 200). That is unread, not a mismatch.
-  const title = /<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? '';
-  if (/captcha|robot|access denied|just a moment|attention required/i.test(title)) throw new Error(`bot check page: ${title.trim()}`);
+  const wall = botCheck(html);
+  if (wall) throw new Error(`bot check page, needs a person: ${wall}`);
   return htmlText(html);
 }
 

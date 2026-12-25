@@ -47,7 +47,7 @@ function offsetIn(el: HTMLElement, root: HTMLElement) {
   return { x, y };
 }
 
-export function BallotHero({ sample, deadlines, builtOn, onOpen }: { sample: Ballot; deadlines: Deadline[]; builtOn: string; onOpen: (race?: string) => void }) {
+export function BallotHero({ sample, deadlines, builtAt, onOpen }: { sample: Ballot; deadlines: Deadline[]; builtAt: string; onOpen: (race?: string) => void }) {
   const header = sampleBallotHeader(sample);
   const races = useMemo(
     () => HERO_RACES.flatMap(([id, issue]) => {
@@ -130,7 +130,7 @@ export function BallotHero({ sample, deadlines, builtOn, onOpen }: { sample: Bal
       <p className="bh-title">{header.label}</p>
       <p className="bh-sub">{header.example} <button type="button" className="bh-more" onClick={() => onOpen()}>See the whole sample</button></p>
       {header.next && <p className="bh-next">{header.next.text} {header.next.href && <Link className="bh-next-link" href={header.next.href}>{header.next.linkText}</Link>}</p>}
-      <DeadlineLines deadlines={deadlines} builtOn={builtOn} className="bh-next" linkClassName="bh-next-link" />
+      <DeadlineLines deadlines={deadlines} builtAt={builtAt} className="bh-next" linkClassName="bh-next-link" />
     </div>
   );
   let n = 0;

@@ -11,6 +11,7 @@ import { STATE_OFFICES } from '@/lib/answers';
 import { longDate } from '@/lib/ballot/state-races';
 import { electionPage, electionPages, pageChanged, pageDescription, pageTitle } from '@/lib/election-pages';
 import { PAGE_2027, anchor2027, electionPlace, electionTitle, isPrimary, mayNotBeHeld, officesLabel, showsPartyNote } from '@/lib/elections-2027';
+import { deadlineZone } from '@/lib/deadlines';
 import { localContestOnlyLine } from '@/lib/local-contest-only';
 import { partyNote } from '@/lib/next-vote';
 import { electionDay, electionIsOver, scope, sourceHost, todayEastern } from '@/lib/next-election';
@@ -109,7 +110,8 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
               <PartyNote party={partyNote(e.partyRule)} className="pp-meta pp-law" />
             )}
             {e.nonpartisan && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law"><a href={e.nonpartisan.url}>This primary is nonpartisan under Wisconsin law.</a></p>}
-            {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} laterRegistration={e.registerBy.laterRegistration} what={isPrimary(e) && !e.mixedBallot ? 'primary' : 'election'} className="pp-meta pp-law" />}
+            {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} zone={deadlineZone(e)} cutoff={e.registerBy.cutoff} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} laterRegistration={e.registerBy.laterRegistration} what={isPrimary(e) && !e.mixedBallot ? 'primary' : 'election'} className="pp-meta pp-law" />}
+            {e.deadlineUnconfirmed && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law">We have not confirmed the registration deadline. <a href={e.deadlineUnconfirmed}>Check the official page</a>.</p>}
             <p className="pp-meta">Date last checked against its source: {longDate(e.checked)}</p>
           </section>
         ))}

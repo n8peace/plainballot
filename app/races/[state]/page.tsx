@@ -10,6 +10,7 @@ import { ELECTION_OVER_SENTENCE, electionDay, electionIsOver, nextElection, next
 import { anchor2027, has2027 } from '@/lib/elections-2027';
 import { DeadlineLines } from '@/components/DeadlineLines';
 import { openDeadlines } from '@/lib/deadlines';
+import { utcHour } from '@/lib/state-time';
 import '../../paper.css';
 
 export const revalidate = 86400;
@@ -55,7 +56,7 @@ export default async function StateRaces({ params }: PageProps<'/races/[state]'>
           {electionOver && <p className="pp-meta">{ELECTION_OVER_SENTENCE}</p>}
           <h1 className="pp-headline sm">{name}</h1>
           <p className="pp-deck sm">{raceCount(page.sections)}. Every position on these pages is quoted exactly from its source.</p>
-          <DeadlineLines deadlines={openDeadlines().filter((d) => d.state === page.code)} builtOn={todayEastern()} className="pp-meta pp-next" linkClassName="pp-next-link" />
+          <DeadlineLines deadlines={openDeadlines().filter((d) => d.state === page.code)} builtAt={utcHour()} className="pp-meta pp-next" linkClassName="pp-next-link" />
           {next && (
             <p className="pp-meta pp-next">
               Next {scope(page.code)} election on the official calendar: {next.name}, {electionDay(next.date)} (<a href={next.sourceUrl}>{sourceHost(next.sourceUrl)}</a>)
