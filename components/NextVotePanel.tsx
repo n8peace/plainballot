@@ -2,6 +2,7 @@
 
 // The first thing a voter sees after typing an address: when they vote next, with the proof.
 import Link from 'next/link';
+import { CountyLine } from '@/components/CountyLine';
 import { LinkedText, PartyNote } from '@/components/PartyNote';
 import { RegisterBy } from '@/components/RegisterBy';
 import { useToday } from '@/components/useToday';
@@ -69,6 +70,7 @@ export function NextVotePanel({ next }: { next: NextVote }) {
     <section className="nv" aria-labelledby="nv-head">
       <h2 id="nv-head" className="label">When do I vote next?</h2>
       {held.map((sentence) => <p key={sentence} className="nv-none">{sentence}</p>)}
+      {held.length > 0 && next.heldLines && <p className="nv-none"><CountyLine lines={next.heldLines} server={todayEastern()} /></p>}
       {held.length > 0 && <p className="nv-actions">{office}</p>}
       {held.length > 0 && elections.length > 0 && <p className="nv-other">Other dates we have confirmed. You may vote sooner.</p>}
       {next.status === 'none' || next.status === 'unknown-place' ? (
