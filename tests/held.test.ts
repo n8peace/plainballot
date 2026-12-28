@@ -8,9 +8,10 @@ import { AGENTS_MD } from '../lib/agents-md';
 import { fileToContest, PositionsFileSchema } from '../lib/ballot/positions';
 import { explain, picksFor, rank, score } from '../lib/match';
 import { picksText } from '../lib/share';
-import { HELD_LABEL, NO_MATCH_LABEL, type Ballot, type Contest, type Prefs } from '../lib/types';
+import { HELD_LABELS, NO_MATCH_LABEL, type Ballot, type Contest, type Prefs } from '../lib/types';
 
 const URL_HELD = 'https://example.com/issues';
+const HELD_LABEL = HELD_LABELS['source-changed'];
 const yes = { toward: 'building more housing', strength: 'strong', text: 'Said the city should allow more homes.', quote: 'we need more homes near transit', sourceUrl: 'https://example.org/a' };
 const no = { ...yes, toward: 'slower growth' };
 const held = { housing: { reason: 'source-changed', sourceUrl: URL_HELD } };
@@ -125,11 +126,32 @@ describe('what a voter reads', () => {
   });
 });
 
+describe.each(['agents-disagreed', 'no-source-found'] as const)('a position held because of %s', (reason) => {
+  const hold = { reason, sourceUrl: URL_HELD };
+  // What the research files keep so nothing is lost. It must never reach a voter.
+  const contest = () => load({ name: 'Held Person', stances: {}, held: { housing: { ...hold, position: yes } } }, FULL);
+
+  it('keeps the reason and source, and drops the old position', () => {
+    expect(contest().choices[0].held).toEqual({ housing: hold });
+    expect(contest().choices[0].stances).toEqual({});
+  });
+
+  it('says why on every view, and never that the source changed', () => {
+    const voter: Prefs = { sel: ['housing'], pos: { housing: 2 }, imp: {} };
+    for (const html of [paper(contest()), card(contest(), voter)]) {
+      expect(html).toContain(HELD_LABELS[reason]);
+      expect(html).not.toContain(HELD_LABEL);
+    }
+    const ballot = { electionName: 'x', electionDate: '2026-11-03', place: '', sample: false, contests: [contest()] } as Ballot;
+    expect(forAgents(ballot).contests[0].choices[0].held).toEqual({ housing: { note: HELD_LABELS[reason], source: URL_HELD } });
+  });
+});
+
 describe('a held position and the match', () => {
   const voter: Prefs = { sel: ['housing', 'tax'], pos: { housing: 2, tax: 2 }, imp: { housing: 'high' } };
   const tax = { toward: 'lower taxes', strength: 'strong', text: 'Said taxes should go down.', quote: 'taxes should go down', sourceUrl: 'https://example.org/t' };
 
-  const PAUSED = 'No best match shown. We are rechecking a source in this race.';
+  const PAUSED = 'No best match shown. A position in this race is under review.';
   const A = { name: 'Ann A', stances: { tax } };
   const B = { name: 'Bob B', stances: { tax: { ...tax, strength: 'lean' }, housing: no } };
 
@@ -138,7 +160,7 @@ describe('a held position and the match', () => {
     expect(c.choices.map((ch) => score(ch, c, prefs).match)).toEqual(c.choices.map(() => null));
     expect(rank(c, prefs).map((r) => r.choice.name)).toEqual(c.choices.map((ch) => ch.name));
     expect(picksFor([c], prefs)).toEqual([{ office: c.office, pick: null, rechecking: true }]);
-    expect(picksText(picksFor([c], prefs), '2026-11-03')).toContain('no best match shown, a source is being rechecked');
+    expect(picksText(picksFor([c], prefs), '2026-11-03')).toContain('no best match shown, a position is under review');
     for (const html of [paper(c, prefs), card(c, prefs)]) {
       expect(html).toContain(PAUSED);
       expect(html).not.toMatch(/% fit|pp-cand top|tied|based on|opt pick|class="bar"|Why /);
@@ -227,6 +249,6 @@ describe('what an AI assistant reads', () => {
   });
 
   it('is told what to say', () => {
-    for (const text of [RULES, AGENTS_MD]) for (const label of [HELD_LABEL, NO_MATCH_LABEL]) expect(text).toContain(label);
+    for (const text of [RULES, AGENTS_MD]) for (const label of [...Object.values(HELD_LABELS), NO_MATCH_LABEL]) expect(text).toContain(label);
   });
 });

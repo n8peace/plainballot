@@ -6,7 +6,7 @@ import { ReportForm } from './ReportForm';
 import { issueById, leanPhrase, type IssueId } from '@/lib/issues';
 import { CLOSE_CALL, explain, rank, rechecking, RETAIN_THRESHOLD, retentionMatch, type Ranked } from '@/lib/match';
 import { researchIssueUrl } from '@/lib/share';
-import { HELD_LABEL, NO_MATCH_LABEL, type Choice, type Contest, type Prefs } from '@/lib/types';
+import { HELD_LABELS, HOLD_REASONS, NO_MATCH_LABEL, type Choice, type Contest, type Prefs } from '@/lib/types';
 
 const lower = (id: IssueId) => issueById[id].name.toLowerCase();
 const isYesNo = (c: Choice) => c.name === 'Yes' || c.name === 'No';
@@ -206,14 +206,18 @@ export function ContestCard({ contest, prefs, showParty, place, onAdd }: { conte
         <div className="why">
           {!none && <Why contest={contest} prefs={prefs} ranked={ranked} onReport={(candidate, issue) => setReport({ candidate, issue })} />}
           {paused && <p><b>{NO_MATCH_LABEL}</b></p>}
-          {contest.choices.map((c) => {
-            const held = ranked.find((r) => r.choice.id === c.id)!.score.held;
-            return held.length > 0 && (
-              <p key={c.id} className="missing">
-                <b>{c.name} on {AND.format(held.map(lower))}:</b> {HELD_LABEL} This doesn’t count for or against {contest.kind === 'measure' ? 'either side' : c.name}.
-                {held.filter((id) => c.held![id]!.sourceUrl).map((id) => <span key={id}> <a href={c.held![id]!.sourceUrl} target="_blank" rel="noopener noreferrer">Original source for {lower(id)}</a></span>)}
-              </p>
-            );
+          {contest.choices.flatMap((c) => {
+            const all = ranked.find((r) => r.choice.id === c.id)!.score.held;
+            // One line per reason, so each says why.
+            return HOLD_REASONS.map((reason) => {
+              const held = all.filter((id) => c.held![id]!.reason === reason);
+              return held.length > 0 && (
+                <p key={`${c.id} ${reason}`} className="missing">
+                  <b>{c.name} on {AND.format(held.map(lower))}:</b> {HELD_LABELS[reason]} This doesn’t count for or against {contest.kind === 'measure' ? 'either side' : c.name}.
+                  {held.filter((id) => c.held![id]!.sourceUrl).map((id) => <span key={id}> <a href={c.held![id]!.sourceUrl} target="_blank" rel="noopener noreferrer">Original source for {lower(id)}</a></span>)}
+                </p>
+              );
+            });
           })}
           <p className="src">
             {contest.sources && <>Sources: {contest.sources.replace(/\.$/, '')} · </>}

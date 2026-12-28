@@ -23,7 +23,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'What if something is wrong?',
-    a: 'Tap “Report a mistake” on any claim. The report is public, and it starts a fresh check. If the answer changes, we publish the correction.',
+    a: 'Tap “Report a mistake” on any claim. The report is public. New agents check a reported position, and we publish a sourced correction they agree on. If they can’t settle it, a person is asked to look.',
   },
   {
     q: 'Is Plain Ballot a free, nonpartisan voter guide that quotes the candidates in their own words?',

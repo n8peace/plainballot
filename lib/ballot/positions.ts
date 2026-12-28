@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ISSUE_IDS, NEITHER, issueById, toPosition, type IssueId, type Position } from '../issues';
 import type { Choice, Contest, Voice } from '../types';
+import { HOLD_REASONS } from '../types';
 import { allContests, contestsForDivision, type RawContest } from './data';
 
 // Researched positions come from Open Election Data, the open research repo
@@ -40,8 +41,8 @@ const StancesSchema = z.partialRecord(z.enum(ISSUE_IDS), StanceSchema).transform
   return out;
 });
 
-// A position taken down because its quote left its source page. It has no side, claim or quote.
-const HeldSchema = z.object({ reason: z.literal('source-changed'), sourceUrl: WebUrl });
+// A position taken down while it is under review. No side, claim or quote gets through.
+const HeldSchema = z.object({ reason: z.enum(HOLD_REASONS), sourceUrl: WebUrl });
 const isIssue = (id: string): id is IssueId => (ISSUE_IDS as readonly string[]).includes(id);
 
 /**
@@ -64,8 +65,10 @@ function readHeld(raw: unknown, name: string): Pick<Choice, 'held' | 'holdUnclea
       continue;
     }
     const p = HeldSchema.safeParse(h);
-    if (!p.success) warn(`${id} needs reason "source-changed" and an http or https sourceUrl`);
-    held[id] = p.success ? p.data : { reason: 'source-changed' };
+    if (!p.success) warn(`${id} needs a known reason and an http or https sourceUrl`);
+    // With a bad link, keep a good reason, so the label still says why.
+    const reason = HeldSchema.shape.reason.safeParse((h as { reason?: unknown } | null)?.reason);
+    held[id] = p.success ? p.data : { reason: reason.success ? reason.data : 'source-changed' };
   }
   return { ...(Object.keys(held).length ? { held } : {}), ...(unclear ? { holdUnclear: true as const } : {}) };
 }

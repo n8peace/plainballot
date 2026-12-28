@@ -39,7 +39,7 @@ export function inviteText(): string {
 }
 
 /** What the shared list says for one race. */
-export const pickWords = (p: Pick): string => p.pick ?? (p.rechecking ? 'no best match shown, a source is being rechecked' : 'deciding myself');
+export const pickWords = (p: Pick): string => p.pick ?? (p.rechecking ? 'no best match shown, a position is under review' : 'deciding myself');
 
 export function picksText(picks: Pick[], electionDate: string): string {
   const date = electionDate

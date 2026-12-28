@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { issueById } from '@/lib/issues';
+import { BY_HAND, filed, hint } from '@/lib/report-words';
 import type { Contest } from '@/lib/types';
 
-// "Something here isn't right": files a public report that triggers an automatic recheck.
+// "Something here isn't right": files a public report for a recheck or a person.
 export function ReportForm({ contest, onClose, initial }: { contest: Contest; onClose: () => void; initial?: { candidate?: string; issue?: string } }) {
   const [candidate, setCandidate] = useState(initial?.candidate ?? contest.choices[0]?.name ?? '');
   const [issue, setIssue] = useState(initial?.issue ?? contest.issues[0] ?? 'other');
@@ -27,9 +28,9 @@ export function ReportForm({ contest, onClose, initial }: { contest: Contest; on
       if (!res.ok) throw new Error(data.error ?? 'Something went wrong.');
       if (data.fallbackUrl) {
         window.open(data.fallbackUrl, '_blank', 'noopener');
-        setState({ done: 'We opened a pre-filled report on GitHub. Submit it there to start the recheck.' });
+        setState({ done: BY_HAND });
       } else {
-        setState({ done: `Thanks. Report #${data.number} is filed, and a recheck has started. You can follow it on GitHub.` });
+        setState({ done: filed(data.number, issue) });
       }
     } catch (err) {
       setState({ error: (err as Error).message });
@@ -73,7 +74,7 @@ export function ReportForm({ contest, onClose, initial }: { contest: Contest; on
       {state.error && <p className="err" role="alert">{state.error}</p>}
       <div className="row">
         <button className="btn small" type="submit" disabled={state.busy}>{state.busy ? 'Sending…' : 'Send report'}</button>
-        <span className="hint">Reports are public, with no name or email attached. Fresh research agents recheck it right away, and any correction is public.</span>
+        <span className="hint">{hint(issue)}</span>
       </div>
     </form>
   );

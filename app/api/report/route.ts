@@ -2,13 +2,24 @@ import { checkBotId } from 'botid/server';
 import { z } from 'zod';
 import { ISSUE_IDS, issueById } from '@/lib/issues';
 import { allow, clientIp, tooLarge } from '@/lib/ratelimit';
+import { rechecks } from '@/lib/report-words';
 import { DATA_REPO_URL } from '@/lib/share';
 
 // A voter says something on their ballot is wrong. Each report becomes a public
-// GitHub issue labeled "claim-report"; that label starts an automatic recheck
-// (independent agents re-research the claim and propose a fix for a person to approve).
+// GitHub issue labeled "claim-report". A report about one position gets an automatic
+// recheck by independent agents; everything else goes to a person.
 
 export const maxDuration = 15;
+
+/** What the public issue says happens next. */
+const NEXT = {
+  recheck: 'This report is in line for an automatic recheck: independent research agents look at the position again. A correction they agree on, with a source, is published. If they can’t settle it, it goes to a person.',
+  person: 'This report needs a person. No automatic recheck runs for it.',
+  byHand: 'This report needs a person. No automatic recheck has started.',
+};
+
+/** An @name in a voter's words must not notify anyone on GitHub: an invisible space breaks the mention. */
+const quiet = (words: string) => words.replace(/@/g, '@\u200b');
 
 // Reports go to the research repo, where the recheck runs and corrections are published.
 const REPO = DATA_REPO_URL.replace('https://github.com/', '');
@@ -38,12 +49,12 @@ export async function POST(req: Request) {
   const title = `Report: ${r.candidate ? `${r.candidate} on ` : ''}${topic} (${r.office}${r.district ? `, ${r.district}` : ''})`.slice(0, 200);
   // The fenced block is what the recheck bot reads. The voter's own words are shown
   // to people but never given to the research agents.
-  const body = `A voter reported a problem on Plain Ballot.
+  const body = (next: string) => `A voter reported a problem on Plain Ballot.
 
 **What they said**
-> ${r.details.replace(/\n/g, '\n> ')}
+> ${quiet(r.details).replace(/\n/g, '\n> ')}
 
-${r.sourceUrl ? `**Source they pointed to:** ${r.sourceUrl}\n\n` : ''}An automatic recheck will run: independent research agents look at this claim again and, if the result changes, open a pull request for a person to review.
+${r.sourceUrl ? `**Source they pointed to:** ${r.sourceUrl}\n\n` : ''}${next}
 
 \`\`\`json plainballot-report
 ${JSON.stringify({ contestId: r.contestId, office: r.office, district: r.district, candidate: r.candidate, issue: r.issue, sourceUrl: r.sourceUrl || undefined })}
@@ -54,14 +65,14 @@ ${JSON.stringify({ contestId: r.contestId, office: r.office, district: r.distric
     // No bot token configured: send the voter to a pre-filled GitHub issue instead.
     const u = new URL(`${DATA_REPO_URL}/issues/new`);
     u.searchParams.set('title', title);
-    u.searchParams.set('body', body);
+    u.searchParams.set('body', body(NEXT.byHand));
     return Response.json({ fallbackUrl: u.toString() });
   }
 
   const res = await fetch(`https://api.github.com/repos/${REPO}/issues`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' },
-    body: JSON.stringify({ title, body, labels: ['claim-report'] }),
+    body: JSON.stringify({ title, body: body(rechecks(r.issue) ? NEXT.recheck : NEXT.person), labels: ['claim-report'] }),
   });
   if (!res.ok) {
     console.error('report issue failed', res.status, await res.text().catch(() => ''));
