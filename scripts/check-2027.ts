@@ -45,7 +45,13 @@ async function checkConfirmation(c: Confirmation, date: string): Promise<string 
     return heading ?? terms();
   }
   if (c.law) return terms();
-  return checkEntry({ state: '', date, sourceUrl: c.url, snippet: c.snippet, yearHeading: c.yearHeading });
+  const dated = await checkEntry({ state: '', date, sourceUrl: c.url, snippet: c.snippet, yearHeading: c.yearHeading });
+  if (dated) return dated;
+  for (const snippet of c.moreSnippets ?? []) {
+    const problem = await checkTerm({ sourceUrl: c.url, snippet });
+    if (problem) return problem;
+  }
+  return null;
 }
 
 /** PASS, UNREAD (only bot walls, and the hand check is fresh), or FAIL, with the reasons. */
