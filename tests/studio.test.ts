@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { FooterLinks } from '../components/StudioFooter';
 import { ANSWERS } from '../lib/answers';
+import { GUIDES } from '../lib/voter-help';
 import { FAMILY, FOOTER_LINKS } from '../lib/studio';
 
 // A footer link must never be dead. Internal links must be a page in app/ or a file in public/.
@@ -25,8 +26,9 @@ describe('studio footer', () => {
     const section = html.match(/<section[^>]+aria-labelledby="voter-questions-heading"[\s\S]*?<\/section>/)?.[0] ?? '';
     const hrefs = [...section.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
 
-    expect(hrefs).toHaveLength(ANSWERS.length + 2);
+    expect(hrefs).toHaveLength(ANSWERS.length + GUIDES.length + 2);
     for (const a of ANSWERS) expect(hrefs).toContain(`/${a.slug}`);
+    for (const g of GUIDES) expect(hrefs).toContain(`/${g.slug}`);
     expect(hrefs).toContain('/compare');
     expect(hrefs).toContain('/what-is');
   });
