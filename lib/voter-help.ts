@@ -30,7 +30,7 @@ export const GUIDES: Guide[] = [
   {
     slug: 'can-i-help-my-mom-fill-out-her-ballot',
     q: 'Can I help my mom fill out her ballot?',
-    answer: 'Yes, if she needs help because of blindness, a disability, or not being able to read or write, and she chooses you. Mark only what she tells you. Her employer, an agent of that employer, or her union\'s officer or agent cannot help.',
+    answer: 'Yes, if she needs help because of blindness, a disability, or not being able to read or write, and she chooses you. Mark only what she tells you. Some people, such as her employer, cannot help.',
     title: 'Can I help my mom fill out her ballot? Illinois rules',
     description: 'In Illinois, a voter who needs help with a ballot can choose a helper, with some limits. How it works at the polls and by mail, with official sources.',
     scope: `These are the rules in Illinois, for Chicago and Evanston voters. Both vote on ${electionDay(chicago.date)}.`,
@@ -66,7 +66,7 @@ export const GUIDES: Guide[] = [
   {
     slug: 'can-i-vote-at-17-in-illinois',
     q: 'It is my first time voting. Can I vote at 17?',
-    answer: `Maybe, so ask first. Illinois lets some 17 year olds vote in a primary, but no official page we found says whether that covers ${monthDay(chicago.date)}. Evanston: ask the Cook County Clerk. Chicago: call the Board, 312-269-7900.`,
+    answer: `Maybe, so ask first. Illinois lets some 17 year olds vote in primaries, but we found no official page applying that to ${monthDay(chicago.date)}. In Evanston, ask the Cook County Clerk. In Chicago, call 312-269-7900.`,
     title: `Can I vote at 17? Chicago and Evanston, ${monthYear}`,
     description: `First time voting in Chicago or Evanston: who can register, whether a 17 year old can vote on ${longDate(chicago.date)}, what to bring, and first steps.`,
     scope: `For the ${electionDay(chicago.date)} elections in Chicago and Evanston.`,
