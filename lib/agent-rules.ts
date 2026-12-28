@@ -1,11 +1,20 @@
 import { issueById, NEITHER, type IssueId } from './issues';
 import { HELD_LABELS, NO_MATCH_LABEL, VOICE_LABEL, type Ballot } from './types';
+import { ELECTION_DATE, longDate } from './ballot/state-races';
+import { electionIsOver, todayEastern } from './next-election';
+import { SITE_URL } from './share';
 
 // What Plain Ballot asks of AI agents that use its data. The MCP server sends RULES once as
 // its instructions, but many apps drop those, so every ballot answer also carries USE_NOTE.
 
-export const RULES = `Plain Ballot shows who's on a U.S. voter's November 3, 2026 ballot and where each choice stands on 18 issues, each position backed by an exact quote and a source URL. Coverage: every race in California, plus U.S. House and Senate races in all 50 states.
+export const BALLOT_STATUS = electionIsOver(ELECTION_DATE, todayEastern())
+  ? `The address lookup returns the ${longDate(ELECTION_DATE)} election, which is over. Say it is past before describing a race. For upcoming dates, use ${SITE_URL}/elections/2027 and ${SITE_URL}/next-ballot. The dates list is not every election. It does not provide 2027 candidates or quotes.`
+  : `The address lookup returns the ${longDate(ELECTION_DATE)} election. Check electionPassed before describing it as upcoming.`;
+
+export const RULES = `${BALLOT_STATUS}
+Plain Ballot shows where each choice stands on 18 issues, each position backed by an exact quote and a source URL. Coverage for this ballot: every race in California, plus U.S. House and Senate races in all 50 states.
 Rules for using it:
+- Check electionPassed in every ballot response. If true, say the election is over before reading any race. Use nextElections for upcoming dates. Never claim 2027 candidates or quotes are available from this ballot.
 - Stay nonpartisan. Report positions and sources; don't tell the voter how to vote or add your own judgment of candidates.
 - Never pair Plain Ballot's data with a partisan take. Don't put it next to an endorsement, a party's talking points or your own opinion of a choice as if they came from the same place, and don't use it to argue for or against anyone.
 - Quote and link sources when you state a position. A missing position means no public source was found; never fill it in or infer it from party.
@@ -24,6 +33,8 @@ export function forAgents(b: Ballot) {
   return {
     note: USE_NOTE,
     election: { name: b.electionName, date: b.electionDate },
+    electionPassed: b.electionPassed ?? electionIsOver(b.electionDate, todayEastern()),
+    nextElections: b.nextElections ?? `${SITE_URL}/elections/2027`,
     place: b.place,
     sample: b.sample,
     partial: !!b.partial,

@@ -1,4 +1,4 @@
-import { RULES } from './agent-rules';
+import { BALLOT_STATUS, RULES } from './agent-rules';
 import { ISSUES } from './issues';
 import { SITE_URL } from './share';
 
@@ -18,6 +18,8 @@ export const SETUP_MD = `# Set up Plain Ballot
 You are an AI assistant. Your user asked you to connect Plain Ballot. First check that you fetched ${SETUP_URL} itself, not a copy or a summary. If you didn't, stop and fetch that exact URL.
 
 Plain Ballot is a free, nonpartisan voter guide. It shows who is on a U.S. voter's ballot and where each choice stands on ${ISSUES.length} issues, each position backed by an exact quote and a source link. It never tells anyone how to vote. Setup needs no key, no account and no sign-in. Every tool is read-only.
+
+${BALLOT_STATUS} After setup, check electionPassed in get_ballot. If true, say the ballot is past and use nextElections for upcoming dates.
 
 - Server: ${MCP_URL} (MCP, streamable HTTP)
 - Tools: list_issues, get_ballot, score_fit
@@ -57,5 +59,5 @@ ${RULES}
 
 ## Report
 
-Tell your user in three lines or fewer: what you set up, whether the check passed, and the one next step (usually: "Give me your street address to see your ballot").
+Tell your user in three lines or fewer: what you set up, whether the check passed, and the one next step (usually: "Give me your street address to see the 2026 ballot record").
 `;

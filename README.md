@@ -16,7 +16,7 @@
 
 Who's running, and where do they stand? Pick the issues you care about, set a dial for each, and enter your address. Plain Ballot goes through your ballot and shows who fits you, why, and where that came from. Party labels stay hidden until you ask. No ads, no account, and your address isn’t stored.
 
-The November 3, 2026 guide remains available, covering every race in California plus U.S. House and Senate races in all 50 states.
+The address lookup still shows the November 3, 2026 election, which is over: every race in California, plus U.S. House and Senate races in all 50 states. For what's next, see [2027 election dates](https://plainballot.com/elections/2027) and [what's on my next ballot](https://plainballot.com/next-ballot). The dates come from official documents and do not cover every 2027 election.
 
 **Two projects, both free and open:**
 

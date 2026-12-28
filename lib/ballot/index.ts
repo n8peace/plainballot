@@ -1,6 +1,7 @@
 import { locate } from '../address/census';
 import { electionIsOver, todayEastern } from '../next-election';
 import { nextVote } from '../next-vote';
+import { SITE_URL } from '../share';
 import type { Ballot } from '../types';
 import { BallotLookupError, lookupGoogleCivic } from './google-civic';
 import { contestsForDivisions } from './positions';
@@ -12,6 +13,7 @@ export { BallotLookupError } from './google-civic';
 export const COVERED_STATES = (process.env.COVERED_STATES || 'CA').split(',').map((s) => s.trim().toUpperCase());
 
 const ELECTION = { electionName: 'General Election', electionDate: process.env.ELECTION_DATE || SAMPLE_BALLOT.electionDate };
+const NEXT_ELECTIONS = `${SITE_URL}/elections/2027`;
 
 /**
  * 1. Find the voter's districts (U.S. Census, free).
@@ -21,12 +23,13 @@ const ELECTION = { electionName: 'General Election', electionDate: process.env.E
  */
 export async function getBallot(address: string): Promise<Ballot> {
   if (address.trim().toLowerCase() === 'sample') {
-    return { ...SAMPLE_BALLOT, electionPassed: electionIsOver(SAMPLE_BALLOT.electionDate, todayEastern()) };
+    return { ...SAMPLE_BALLOT, electionPassed: electionIsOver(SAMPLE_BALLOT.electionDate, todayEastern()), nextElections: NEXT_ELECTIONS };
   }
   const ballot = await findBallot(address);
   return {
     ...ballot,
     electionPassed: electionIsOver(ballot.electionDate, todayEastern()),
+    nextElections: NEXT_ELECTIONS,
     nextVote: nextVote(ballot.districts ?? []),
   };
 }

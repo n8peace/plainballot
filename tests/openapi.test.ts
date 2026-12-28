@@ -42,4 +42,9 @@ describe('openapi.json', () => {
   it('is linked from the AI-readable page', () => {
     expect(LLMS_TXT).toContain('https://plainballot.com/openapi.json');
   });
+  it('directs readers to the next dates when the returned election has passed', () => {
+    const ballot = spec.components.schemas.Ballot;
+    expect(ballot.properties.electionPassed.description).toMatch(/past|over/i);
+    expect(ballot.properties.nextElections.description).toContain('https://plainballot.com/elections/2027');
+  });
 });
