@@ -144,12 +144,24 @@ describe('2027 election pages', () => {
 
   it('each state page names the places whose election dates are not confirmed', async () => {
     const lines = {
-      'louisiana-special-election': 'State Senate District 22 (in Iberia, Lafayette, and St. Martin parishes) also needs a special election, which may come sooner. We have not confirmed the date.',
-      louisiana: 'State Senate District 22', mississippi: 'State Senate Districts 33 and 45', wisconsin: 'State Assembly District 15', 'wisconsin-local-election-day': 'State Assembly District 15',
+      mississippi: 'State Senate Districts 33 and 45', wisconsin: 'State Assembly District 15', 'wisconsin-local-election-day': 'State Assembly District 15',
       'florida-special-election': 'We could not read the election site for Duval County, which includes Jacksonville, so a local election there may be missing.',
       'new-york-local-election-day': 'State Senate District 35',
     };
     for (const [slug, words] of Object.entries(lines)) expect(await html(slug), slug).toContain(words);
+  });
+
+  it('names both Louisiana chambers and attributes their confirming documents', async () => {
+    const out = await html('louisiana-special-election');
+    expect(out).toContain('Louisiana Senate 22 and House special election 2027');
+    expect(out).toContain('State Senate District 22 and State House Districts 22, 61, 77, 94, 99, and 103');
+    expect(out).toContain('State Senate District 22: Iberia, Lafayette, and St. Martin parishes; State House District 22: Grant, LaSalle, and Natchitoches parishes');
+    expect(out).toContain('State Senate District 22, Louisiana 2027 elections calendar');
+    expect(out).toContain('State House District 22 proclamation');
+    expect(out).not.toContain('House Speaker’s proclamations');
+    expect(out).not.toContain('We have not confirmed the date');
+    expect(electionPage('louisiana-special-election')?.path).toBe('/elections/2027/louisiana-special-election');
+    expect(await html('louisiana')).not.toContain('State Senate District 22');
   });
 
   it('New Hampshire says some towns and cities vote on other days, with the laws', async () => {
