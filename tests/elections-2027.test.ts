@@ -96,7 +96,8 @@ describe('2027 elections', () => {
     for (const x of additions) expect(twoSourceProblem(x), key(x)).toBeNull();
     expect(additions.find((x) => x.state === 'wi')).toMatchObject({ localContestOnly: true, ifNeeded: true });
     expect(additions.find((x) => x.state === 'co')).toMatchObject({ areaKind: 'city', area: 'Denver', containingCounties: ['co/county-denver'] });
-    const moved = ELECTIONS_2027.filter((x) => ['fl', 'la', 'tx', 'va'].includes(x.state) && x.since === '2026-12-25');
+    // Louisiana moved again on December 28, when its deadlines were corrected.
+    const moved = ELECTIONS_2027.filter((x) => ['fl', 'la', 'tx', 'va'].includes(x.state) && x.since === (x.state === 'la' ? '2026-12-28' : '2026-12-25'));
     expect(moved.map(key)).toEqual(['fl 2027-01-26', 'la 2027-02-06', 'la 2027-03-13', 'va 2027-03-09', 'va 2027-03-16', 'fl 2027-04-06', 'va 2027-04-06', 'tx 2027-05-01']);
     for (const x of moved) expect(twoSourceProblem(x), key(x)).toBeNull();
     expect(moved.filter((x) => x.state === 'va').map((x) => x.areaKind)).toEqual(['town', 'county', 'county']);
