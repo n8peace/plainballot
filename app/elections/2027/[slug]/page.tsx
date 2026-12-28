@@ -20,6 +20,7 @@ import { lastChanged, newest } from '@/lib/page-dates';
 import { pageMetadata } from '@/lib/seo';
 import { SITE_URL } from '@/lib/share';
 import { STATES } from '@/lib/states';
+import { GUIDES } from '@/lib/voter-help';
 import '../../../paper.css';
 
 export const dynamicParams = false;
@@ -147,6 +148,9 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
           <p className="pp-next-step"><Link className="pp-btn" href={`/elections/2027#${anchor2027(p.code)}`}>See other 2027 elections</Link></p>
           {sisters.map((o) => (
             <p key={o.slug} className="pp-meta"><Link className="pp-next-link" href={o.path}>{o.heading}</Link></p>
+          ))}
+          {(p.slug === 'illinois-chicago-city-election' || p.slug === 'illinois-evanston-city-election') && GUIDES.map((g) => (
+            <p key={g.slug} className="pp-meta"><Link className="pp-next-link" href={`/${g.slug}`}>{g.q}</Link></p>
           ))}
         </div>
       </main>

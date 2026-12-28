@@ -1,34 +1,42 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Fragment } from 'react';
 import { ANSWERS, ANSWER_FILES, STATE_OFFICES, answer, answerDescription, answerJsonLd, answerTitle } from '@/lib/answers';
 import { ELECTION_DATE, longDate } from '@/lib/ballot/state-races';
 import { lastChanged } from '@/lib/page-dates';
 import { PAGE_NEXT_BALLOT } from '@/lib/elections-2027';
 import { ELECTION_OVER_SENTENCE, electionIsOver, todayEastern } from '@/lib/next-election';
 import { pageMetadata } from '@/lib/seo';
+import { GUIDES, guide as voterGuide, guideJsonLd, type Guide } from '@/lib/voter-help';
 
-// Only the answer slugs exist at the top level; every other path is a 404, as before.
+// Only answer and voter guide slugs exist at the top level.
 export const dynamicParams = false;
 export const revalidate = 86400;
 
 export function generateStaticParams() {
-  return ANSWERS.map((a) => ({ answer: a.slug }));
+  return [...ANSWERS, ...GUIDES].map((a) => ({ answer: a.slug }));
 }
 
 const guide = '/?ct=pb-answer';
 
 export async function generateMetadata({ params }: PageProps<'/[answer]'>): Promise<Metadata> {
-  const a = answer((await params).answer);
+  const slug = (await params).answer;
+  const g = voterGuide(slug);
+  if (g) return pageMetadata({ title: g.title, description: g.description, path: `/${g.slug}` });
+  const a = answer(slug);
   if (!a) return { title: 'Not found · Plain Ballot', robots: { index: false } };
   return pageMetadata({ title: answerTitle(a), description: answerDescription(a), path: `/${a.slug}` });
 }
 
 export default async function AnswerPage({ params }: PageProps<'/[answer]'>) {
-  const a = answer((await params).answer);
+  const slug = (await params).answer;
+  const g = voterGuide(slug);
+  if (g) return <GuidePage g={g} />;
+  const a = answer(slug);
   if (!a) notFound();
   const updated = lastChanged(ANSWER_FILES);
-  const others = ANSWERS.filter((o) => o.slug !== a.slug);
+  const others = [...ANSWERS, ...GUIDES].filter((o) => o.slug !== a.slug);
 
   return (
     <div className="wrap prose">
@@ -76,6 +84,36 @@ export default async function AnswerPage({ params }: PageProps<'/[answer]'>) {
           <li key={o.slug}><Link href={`/${o.slug}`}>{o.q}</Link></li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function GuidePage({ g }: { g: Guide }) {
+  const updated = lastChanged(ANSWER_FILES);
+  const others = [...ANSWERS, ...GUIDES].filter((o) => o.slug !== g.slug);
+  return (
+    <div className="wrap prose">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(guideJsonLd(g, updated)).replace(/</g, '\\u003c') }} />
+      <p className="back"><Link href={guide}>Plain Ballot</Link>{updated && <> · Updated <time dateTime={updated}>{longDate(updated)}</time></>}</p>
+      <h1 className="wordmark" style={{ fontSize: 40, textAlign: 'left' }}>{g.q}</h1>
+      <hr className="double" />
+      <p><b>{g.answer}</b></p>
+      <p>{g.scope} <Link href="/elections/2027/illinois-chicago-city-election">Chicago election</Link> · <Link href="/elections/2027/illinois-evanston-city-election">Evanston election</Link></p>
+      {g.sections.map((section) => (
+        <section key={section.h}>
+          <h2>{section.h}</h2>
+          <ul>
+            {section.items.map((item) => (
+              <li key={item.text}>{item.text}{[...new Map(item.cite.map((c) => [c.url, c])).values()].map((c) => <Fragment key={c.url}> <a href={c.url}>{c.label}</a></Fragment>)}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <h2>About these rules</h2>
+      <p>This page repeats what official sources say. It is not legal advice. Sources checked {longDate(g.checked)}.</p>
+      <p><Link href={guide}>Open the ballot guide</Link> · <Link href="/methodology">How the research works</Link></p>
+      <h2>More voter questions</h2>
+      <ul>{others.map((o) => <li key={o.slug}><Link href={`/${o.slug}`}>{o.q}</Link></li>)}</ul>
     </div>
   );
 }

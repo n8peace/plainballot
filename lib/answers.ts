@@ -266,7 +266,7 @@ export const answerDescription = (a: Answer) => a.description ?? searchDescripti
 export const answerUrl = (slug: string) => `${SITE_URL}/${slug}`;
 
 /** Files whose last change dates every answer page. */
-export const ANSWER_FILES = ['lib/answers.ts', 'app/[answer]/page.tsx'];
+export const ANSWER_FILES = ['lib/answers.ts', 'lib/voter-help.ts', 'app/[answer]/page.tsx'];
 
 export function answerJsonLd(a: Answer, updated: string | undefined) {
   return {

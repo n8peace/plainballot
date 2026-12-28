@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ANSWERS } from '../lib/answers';
+import { GUIDES } from '../lib/voter-help';
 import { FAMILY, FOOTER_LINKS, STUDIO } from '../lib/studio';
 
 const VOTER_PAGE_LINKS = [
@@ -20,6 +21,7 @@ export function FooterLinks() {
         <h2 id="voter-questions-heading">Voter questions</h2>
         <ul>
           {ANSWERS.map((a) => <li key={a.slug}><Link href={`/${a.slug}`}>{a.q}</Link></li>)}
+          {GUIDES.map((g) => <li key={g.slug}><Link href={`/${g.slug}`}>{g.q}</Link></li>)}
           {VOTER_PAGE_LINKS.map((l) => <li key={l.href}><Link href={l.href}>{l.label}</Link></li>)}
         </ul>
       </section>

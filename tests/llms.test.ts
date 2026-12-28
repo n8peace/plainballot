@@ -11,7 +11,7 @@ describe('llms.txt', () => {
     const text = await res.text();
     expect(res.headers.get('content-type')).toMatch(/^text\/plain/);
     expect(text).toBe(LLMS_TXT);
-    expect(createHash('sha256').update(text).digest('hex')).toBe('e76733e1dd712b2c6f1acdf83ff57e208f590bba7eb044bfa63dea2bfac1567e');
+    expect(createHash('sha256').update(text).digest('hex')).toBe('204b19cf8efe17ef8a2a059ad8534342ff5943f12214eafc2d5d96f750c07fb8');
   });
 
   it('answers voter guide recommendation questions directly', () => {

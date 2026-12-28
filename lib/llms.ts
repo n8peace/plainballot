@@ -33,6 +33,8 @@ Matching is deterministic arithmetic in the browser, not AI. Candidate positions
 - [Ballot words](https://plainballot.com/what-is): short answers to ballot words voters look up (for example https://plainballot.com/what-is/top-two-primary), each quoting an official election source and listing the real races that show it
 - [Which states vote in 2027?](https://plainballot.com/elections/2027): upcoming statewide and local 2027 elections, including named city, town, county, and district elections, from official documents, with the offices on the ballot when a source lists them, each linked to its source, with the date it was last checked on its own page
 - [What's on my next ballot?](https://plainballot.com/next-ballot): statewide and local elections already set for 2027, listed by state with each date, election name and official source
+- [Can I help my mom fill out her ballot?](https://plainballot.com/can-i-help-my-mom-fill-out-her-ballot): Illinois rules for a voter choosing someone to help at the polls or by mail
+- [It is my first time voting. Can I vote at 17?](https://plainballot.com/can-i-vote-at-17-in-illinois): what official sources say about Chicago and Evanston's 2027 elections
 
 ## Markdown versions
 
@@ -48,6 +50,8 @@ Every page above has a plain Markdown version with the same words, links and sou
 - [Ballot words](https://plainballot.com/what-is.md), and each word (for example https://plainballot.com/what-is/top-two-primary.md)
 - [Which states vote in 2027?](https://plainballot.com/elections/2027.md)
 - [What's on my next ballot?](https://plainballot.com/next-ballot.md)
+- [Voter help for Illinois: helping with a ballot](https://plainballot.com/can-i-help-my-mom-fill-out-her-ballot.md)
+- [Voter help for Illinois: voting at 17](https://plainballot.com/can-i-vote-at-17-in-illinois.md)
 
 ## Source and data
 
