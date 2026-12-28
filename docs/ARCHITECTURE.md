@@ -42,7 +42,7 @@ flowchart LR
 
 ## Held positions
 
-When a quote is no longer on its source page, the research data can take the position down and mark it held. The marker sits on the choice, next to `stances`, keyed by issue id:
+When a quote is no longer on its source page, or a recheck can’t confirm a position, the research data can take it down and mark it held. The marker sits on the choice, next to `stances`, keyed by issue id:
 
 ```json
 {
@@ -55,8 +55,8 @@ When a quote is no longer on its source page, the research data can take the pos
 ```
 
 - `held` is optional. Leave it out when nothing is held; data without it works as it always has.
-- `reason` is always `"source-changed"`.
-- `sourceUrl` is the address the position had, and must start with `http://` or `https://`. Don't add the side, the claim or the quote.
+- `reason` is `"source-changed"`, `"agents-disagreed"`, or `"no-source-found"`. The site must know a reason before the research repo writes it.
+- `sourceUrl` is the address the position had, and must start with `http://` or `https://`. The published data carries no side, claim, or quote. The research files keep the old position inside the hold, and the site ignores it.
 - Move the issue out of `stances` when you hold it, and back when the quote returns. If an issue is in both, held wins and the position is dropped on load.
 - Keep the issue in the contest's `issues` list, or the site has no row to show the label on.
 
@@ -67,7 +67,7 @@ When a quote is no longer on its source page, the research data can take the pos
 
 Race pages (`/r/...`) are cached for 24 hours, so an old quote can stay on one for up to a day after its hold is published.
 
-The site shows "Source changed. We are rechecking this." with a link to the original source ([lib/types.ts](../lib/types.ts), `HELD_LABEL`). A held position is never scored. If it is on an issue the voter set, nobody in that race gets a fit, a leader or a pick, and the race says "No best match shown. We are rechecking a source in this race." (`rechecking` in [lib/match.ts](../lib/match.ts)). AI assistants get it as `held`, apart from `positions`.
+The site shows a label for the reason ([lib/types.ts](../lib/types.ts), `HELD_LABELS`) with a link to the original source. A held position is never scored. If it is on an issue the voter set, nobody in that race gets a fit, a leader or a pick, and the race says "No best match shown. A position in this race is under review." (`rechecking` in [lib/match.ts](../lib/match.ts)). AI assistants get it as `held`, apart from `positions`.
 
 ## Checks on every change
 

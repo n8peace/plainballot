@@ -26,7 +26,7 @@ import { CURSOR_INSTALL_URL, SETUP_PROMPT } from '@/lib/setup';
 import { DATA_REPO_URL, GITHUB_URL, raceShareUrl, stateResearchUrl } from '@/lib/share';
 import type { Interpretation } from '@/lib/ai/interpret';
 import type { Ballot, Choice, Contest, Prefs, Stance } from '@/lib/types';
-import { HELD_LABEL, NO_MATCH_LABEL, VOICE_LABEL } from '@/lib/types';
+import { HELD_LABELS, NO_MATCH_LABEL, VOICE_LABEL } from '@/lib/types';
 import { sourceLabel } from '@/lib/source-label';
 import { sampleBallotHeader } from '@/lib/sample-ballot-header';
 import { DeadlineLines } from './DeadlineLines';
@@ -325,7 +325,7 @@ export function RaceStory({ contest, prefs, showParty, sample, showAllQuotes = f
     return rank(contest, prefs).map(({ choice, score: s }) => ({ choice, fit: s.match, on: used - s.missing.length }));
   }, [contest, prefs, personalized, used]);
 
-  // Issues where at least one choice has a sourced position, or one being rechecked; the voter's issues first.
+  // Issues where at least one choice has a sourced position, or one under review; the voter's issues first.
   const rows = contest.issues
     .filter((id) => contest.choices.some((ch) => ch.stances[id] || ch.held?.[id]))
     .sort((a, b) => Number(prefs.sel.includes(b)) - Number(prefs.sel.includes(a)) || ISSUES.findIndex((i) => i.id === a) - ISSUES.findIndex((i) => i.id === b));
@@ -369,7 +369,7 @@ export function RaceStory({ contest, prefs, showParty, sample, showAllQuotes = f
                   // The name inside each cell shows only on phones, where each choice gets its own line.
                   const who = <span className="pp-who">{choice.name}</span>;
                   const held = choice.held?.[id];
-                  if (held) return <div key={choice.id} role="cell" className="pp-cell none held">{who}<span>{HELD_LABEL}{held.sourceUrl && <> <a href={held.sourceUrl} target="_blank" rel="noopener noreferrer">Original source: {sourceLabel(held.sourceUrl)}</a></>}</span></div>;
+                  if (held) return <div key={choice.id} role="cell" className="pp-cell none held">{who}<span>{HELD_LABELS[held.reason]}{held.sourceUrl && <> <a href={held.sourceUrl} target="_blank" rel="noopener noreferrer">Original source: {sourceLabel(held.sourceUrl)}</a></>}</span></div>;
                   if (!s) return <div key={choice.id} role="cell" className="pp-cell none">{who}<span>No public position found</span></div>;
                   const side = sideOf(id, s);
                   const position = side.strong ? <><span className="pp-strong">Strongly</span> for {side.label.toLowerCase()}</> : side.label;

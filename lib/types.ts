@@ -23,21 +23,28 @@ export const VOICE_LABEL: Record<Voice, string> = {
   reported: 'A description, not their words',
 };
 
+/** Why a position is held: its quote left the source page, or a recheck could not confirm it. */
+export const HOLD_REASONS = ['source-changed', 'agents-disagreed', 'no-source-found'] as const;
+
 /**
- * A position we took down because its quote is no longer on its source page. It carries no
+ * A position we took down while it is under review. It carries no
  * side and no quote, so nothing can score or repeat it. See "Held positions" in docs/ARCHITECTURE.md.
  */
 export interface Held {
-  reason: 'source-changed';
+  reason: (typeof HOLD_REASONS)[number];
   /** The page the quote came from. Absent when the data's hold could not be read in full. */
   sourceUrl?: string;
 }
 
-/** Shown in place of a held position. It says what happened to the page, and nothing about the candidate. */
-export const HELD_LABEL = 'Source changed. We are rechecking this.';
+/** Shown in place of a held position. It says why it is held, and nothing about the candidate. */
+export const HELD_LABELS: Record<Held['reason'], string> = {
+  'source-changed': 'Source changed. We are rechecking this.',
+  'agents-disagreed': 'Under review. A recheck did not agree on this position.',
+  'no-source-found': 'Under review. A recheck did not find a source for this.',
+};
 
 /** Shown where a race's fit and leader would be, when a held position is on one of the voter's issues. */
-export const NO_MATCH_LABEL = 'No best match shown. We are rechecking a source in this race.';
+export const NO_MATCH_LABEL = 'No best match shown. A position in this race is under review.';
 
 export interface Choice {
   id: string;

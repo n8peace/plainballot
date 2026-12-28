@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { SAMPLE_BALLOT } from '@/lib/ballot/sample';
-import { HELD_LABEL, type Choice } from '@/lib/types';
+import { HELD_LABELS, type Choice } from '@/lib/types';
 import { issueById, type IssueId } from '@/lib/issues';
 
 export const alt = 'Plain Ballot: who’s on your ballot, and where they stand, with a quoted source for every position';
@@ -38,7 +38,8 @@ export default async function OpengraphImage() {
   const [a, b] = race.choices;
   const rows: IssueId[] = ['tax', 'schools', 'safety'];
   const cell = (choice: Choice, id: IssueId) => {
-    if (choice.held?.[id]) return <div style={{ display: 'flex', flex: 1, fontFamily: 'Franklin', fontSize: 20, color: '#77776f' }}>{HELD_LABEL}</div>;
+    const held = choice.held?.[id];
+    if (held) return <div style={{ display: 'flex', flex: 1, fontFamily: 'Franklin', fontSize: 20, color: '#77776f' }}>{HELD_LABELS[held.reason]}</div>;
     const pos = choice.stances[id]?.pos;
     if (pos === undefined) return <div style={{ display: 'flex', flex: 1, fontFamily: 'Franklin', fontSize: 22, color: '#77776f' }}>No public position</div>;
     const i = issueById[id];

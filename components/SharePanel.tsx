@@ -57,7 +57,7 @@ export function SharePanel({ picks, prefs, electionDate, sample = false }: { pic
           <>
             <ol>
               {picks.map((p) => (
-                <li key={p.office}><span className={`o ${p.pick ? 'f' : ''}`} /><span className="ro">{p.office}</span><span className="pk">{p.pick ?? (p.rechecking ? 'Rechecking a source' : 'Your call')}</span></li>
+                <li key={p.office}><span className={`o ${p.pick ? 'f' : ''}`} /><span className="ro">{p.office}</span><span className="pk">{p.pick ?? (p.rechecking ? 'Under review' : 'Your call')}</span></li>
               ))}
             </ol>
             <div className="foot">Matched to my own priorities on {issueCount} issues, with sources for every race.</div>
