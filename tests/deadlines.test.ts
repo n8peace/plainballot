@@ -36,7 +36,7 @@ describe('registration deadlines', () => {
     expect(d).toMatchObject({ state: 'fl', date: '2026-12-28', href: '/elections/2027/florida-special-election' });
     expect(deadlineText(d, true)).toBe(`${WHERE}: register by Monday, December 28, 2026 for the January 26 special primary.`);
     expect(deadlineText(d, false)).toBe(`${WHERE}. Registration deadline for the January 26 special primary: Monday, December 28, 2026.`);
-    expect(deadlineText(on('2026-12-29T17:00:00Z')[0], true)).toBe('Only in State House Districts 22, 61, 77, 94, 99, and 103, Louisiana: register by Wednesday, January 6, 2027 for the February 6 special legislative primary.');
+    expect(deadlineText(on('2026-12-29T17:00:00Z')[0], true)).toBe('Only in State Senate District 22 and State House Districts 22, 61, 77, 94, 99, and 103, Louisiana: register by Wednesday, January 6, 2027 for the February 6 special legislative primary.');
     expect(deadlineText(on('2027-01-07T17:00:00Z')[0], true)).toBe('Only where an area has a contest, in Oklahoma: register by Friday, January 15, 2027 for the February 9 board of education primary and special elections.');
   });
 

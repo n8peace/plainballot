@@ -64,6 +64,18 @@ describe('when do I vote next', () => {
       expect(picked([state('la'), upper('la', 1), lower('la', n)])).toEqual(['2027-02-06 yes district', '2027-03-13 yes district if-needed', '2027-10-09 yes', '2027-11-20 yes']);
     }
     expect(picked([state('la'), upper('la', 1), lower('la', 23)])).toEqual(['2027-10-09 yes', '2027-11-20 yes']);
+    expect(picked([state('la'), upper('la', 22), lower('la', 48)])).toEqual(['2027-02-06 yes district', '2027-03-13 yes district if-needed', '2027-10-09 yes', '2027-11-20 yes']);
+    expect(picked([state('la'), upper('la', 22), lower('la', 22)])).toEqual(['2027-02-06 yes district', '2027-03-13 yes district if-needed', '2027-10-09 yes', '2027-11-20 yes']);
+  });
+
+  it('puts a Senate 22 address on the February ballot with the same registration deadlines', async () => {
+    census.districts = [state('la'), upper('la', 22), lower('la', 48)];
+    const ballot = await getBallot(ADDRESS);
+    expect(ballot.nextVote).toMatchObject({ status: 'listed', elections: [
+      { date: '2027-02-06', match: 'yes', registerBy: { date: '2027-01-06', laterRegistration: { date: '2027-01-16' } } },
+      { date: '2027-03-13', match: 'yes', ifNeeded: true, registerBy: { date: '2027-02-10', laterRegistration: { date: '2027-02-20' } } },
+      { date: '2027-10-09' }, { date: '2027-11-20' },
+    ] });
   });
 
   it('D.C. inside and outside Ward 4, with no date listed twice', () => {
@@ -140,10 +152,11 @@ describe('when do I vote next', () => {
     expect(ward.why).toContain('only in Ward 4');
     expect(ward.why).toContain('might apply');
     expect(picked([state('dc')])).toEqual(['2027-04-06 yes', '2027-04-06 maybe district']);
-    // Found in the one chamber that has a held district, so a missing other chamber does not matter.
+    // A missing House district leaves the special election uncertain.
     expect(picked([state('la'), upper('la', 1)])[0]).toBe('2027-02-06 maybe district');
-    // The missing chamber could be a held district, so the answer says that first.
-    for (const districts of [[state('fl'), upper('fl', 36)], [state('la'), lower('la', 22)]]) expect(nextVote(districts, '2026-12-23').status).toBe('held');
+    expect(nextVote([state('la'), lower('la', 22)], '2026-12-23').status).toBe('listed');
+    // Florida still holds a House seat when its House district is missing.
+    expect(nextVote([state('fl'), upper('fl', 36)], '2026-12-23').status).toBe('held');
   });
 
   it('leaves a nonnumeric district key uncertain instead of ruling it out', () => {
@@ -156,8 +169,8 @@ describe('when do I vote next', () => {
     const id = (x: Election2027) => `${x.state} ${x.date} ${x.name} ${x.area ?? 'wide'}`;
     const before = [
       'fl 2027-01-26 Special Primary Election State Senate District 39 and State House Districts 111 and 112',
-      'la 2027-02-06 Special Legislative Primary Election State House Districts 22, 61, 77, 94, 99, and 103',
-      'la 2027-03-13 Special Legislative General Election State House Districts 22, 61, 77, 94, 99, and 103',
+      'la 2027-02-06 Special Legislative Primary Election State Senate District 22 and State House Districts 22, 61, 77, 94, 99, and 103',
+      'la 2027-03-13 Special Legislative General Election State Senate District 22 and State House Districts 22, 61, 77, 94, 99, and 103',
       'fl 2027-04-06 Special Election State Senate District 39 and State House Districts 111 and 112',
       'dc 2027-04-06 Special Election wide',
       'dc 2027-04-06 Special Election Ward 4',
@@ -223,7 +236,6 @@ describe('when do I vote next', () => {
       ['Texas House 93', [state('tx'), upper('tx', 12), lower('tx', 93)], [special('State House District 93')], ['2027-05-01']],
       ['Texas Senate 14', [state('tx'), upper('tx', 14), lower('tx', 49)], [special('State Senate District 14')], ['2027-05-01']],
       ['Texas Senate 16', [state('tx'), upper('tx', 16), lower('tx', 108)], [special('State Senate District 16')], ['2027-05-01']],
-      ['Louisiana Senate 22', [state('la'), upper('la', 22), lower('la', 48)], [special('State Senate District 22')], ['2027-10-09', '2027-11-20']],
       ['California Senate 11', [state('ca'), upper('ca', 11), lower('ca', 17)], [special('State Senate District 11', 'may need')], ['2028-03-07']],
       ['Florida House 14', fl(4, 14), [special('State House District 14', 'may need')], ['2028-03-21']],
       ['Mississippi Senate 33', [state('ms'), upper('ms', 33), lower('ms', 1)], [special('State Senate District 33')], ['2027-08-03', '2027-08-31', '2027-11-02', '2027-11-30']],
@@ -253,7 +265,7 @@ describe('when do I vote next', () => {
     });
 
     it('says "may" when the lookup did not return the district', () => {
-      expect(show([state('la')]).next.held).toEqual([`Your address may be in State Senate District 22, which needs a special election, and we have not confirmed the date. ${ASK}`]);
+      expect(show([state('la')]).next.held).toBeUndefined();
       expect(show([state('ca')]).next.held![0]).toContain('may be in State Senate District 11, which may need a special election');
       expect(show([state('ms')]).next.held).toEqual([`Your address may be in State Senate District 33 or State Senate District 45, which each need a special election, and we have not confirmed the dates. ${ASK}`]);
       expect(show([state('tx')]).next.held![0]).toContain('may be in State House District 93, State Senate District 14, or State Senate District 16, which each need');
@@ -345,9 +357,9 @@ describe('when do I vote next', () => {
     });
 
     it('goes to anyone who reads the ballot as data', async () => {
-      census.districts = [state('la'), upper('la', 22), lower('la', 48)];
+      census.districts = [state('tx'), upper('tx', 14), lower('tx', 48)];
       const ballot = await getBallot(ADDRESS);
-      expect(ballot.nextVote).toMatchObject({ status: 'held', held: [`${special('State Senate District 22')} ${ASK}`] });
+      expect(ballot.nextVote).toMatchObject({ status: 'held', held: [`${special('State Senate District 14')} ${ASK}`] });
     });
   });
 

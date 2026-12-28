@@ -28,7 +28,7 @@ describe('sample ballot header', () => {
   it('keeps an upcoming election through its day and removes it the day after', () => {
     const text = (today: string) => sampleBallotHeader(SAMPLE_BALLOT, today).next?.text;
     expect(text('2027-01-26')).toContain('Florida Special Primary Election on Tuesday, January 26, 2027');
-    expect(text('2027-01-27')).toContain('Louisiana Special Legislative Primary Election on Saturday, February 6, 2027, only in State House Districts 22, 61, 77, 94, 99, and 103.');
+    expect(text('2027-01-27')).toContain('Louisiana Special Legislative Primary Election on Saturday, February 6, 2027, only in State Senate District 22 and State House Districts 22, 61, 77, 94, 99, and 103.');
     expect(text('2027-02-07')).toContain('elections in Oklahoma (only where an area has a contest) and Washington (only where an area has a contest) on Tuesday, February 9, 2027');
     expect(text('2027-02-10')).toContain('Wisconsin Spring Primary (if needed) on Tuesday, February 16, 2027, only where an area has a contest that day');
     expect(text('2027-02-17')).toContain('Illinois District Council Election on Tuesday, February 23, 2027, only in Chicago');

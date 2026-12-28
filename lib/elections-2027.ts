@@ -254,7 +254,6 @@ export const HELD: Held[] = [
   { key: 'tx/sldl-93', seat: 'State House District 93', says: HD93_SAYS }, // the Tarrant County election page shows a special election, but no election day
   { key: 'tx/sldu-14', seat: 'State Senate District 14' }, // vacant, and no date was found
   { key: 'tx/sldu-16', seat: 'State Senate District 16' }, // vacant, and no date was found
-  { key: 'la/sldu-22', seat: 'State Senate District 22' }, // called, but the state's election site refuses scripts and no order was found
   { key: 'ca/sldu-11', seat: 'State Senate District 11', expected: true }, // opens in January 2027, and no date was found
   { key: 'fl/sldl-14', seat: 'State House District 14', expected: true }, // the member is resigning, and no date was found
   { key: 'fl/county-duval', seat: 'Duval County', unread: 'We could not read the election site for Duval County, which includes Jacksonville, so a local election there may be missing from this list.' },
@@ -266,7 +265,6 @@ export const HELD: Held[] = [
 /** Shown on the state's pages only. An address gets its own answer from HELD instead. */
 const heldNote = (places: string, dates = 'the date'): string =>
   `${places}, which may come sooner. We have not confirmed ${dates}. If you live there, ask your local election office.`;
-const LA_HELD = heldNote('State Senate District 22 (in Iberia, Lafayette, and St. Martin parishes) also needs a special election');
 const WI_HELD = heldNote('State Assembly District 15 may also need a special election');
 const FL_HELD = `${heldNote('State House District 14 may also need a special election')} We could not read the election site for Duval County, which includes Jacksonville, so a local election there may be missing.`;
 export const FL_PARTY_RULE: RulePart[] = [
@@ -494,11 +492,12 @@ const FL_ORDERS: Confirmation[] = FL_DISTRICTS.map(({ url, label, sha256, says }
 // Louisiana. The state's line names every district, so a district added or dropped fails the check.
 const LA_URL = 'https://www.sos.la.gov/elections-voting/election-dates';
 const LA_AREA = {
-  area: 'State House Districts 22, 61, 77, 94, 99, and 103',
-  districts: ['la/sldl-22', 'la/sldl-61', 'la/sldl-77', 'la/sldl-94', 'la/sldl-99', 'la/sldl-103'],
-  areaDetail: '22: Grant, LaSalle, and Natchitoches parishes; 61: East Baton Rouge; 77: St. Tammany; 94: Jefferson and Orleans; 99: Orleans; 103: St. Bernard',
+  area: 'State Senate District 22 and State House Districts 22, 61, 77, 94, 99, and 103',
+  districts: ['la/sldu-22', 'la/sldl-22', 'la/sldl-61', 'la/sldl-77', 'la/sldl-94', 'la/sldl-99', 'la/sldl-103'],
+  areaDetail: 'State Senate District 22: Iberia, Lafayette, and St. Martin parishes; State House District 22: Grant, LaSalle, and Natchitoches parishes; State House District 61: East Baton Rouge; State House District 77: St. Tammany; State House District 94: Jefferson and Orleans; State House District 99: Orleans; State House District 103: St. Bernard',
 };
 const LA_DISTRICTS = '22nd (Parishes of Grant, LaSalle, and Natchitoches), 61st (Parish of East Baton Rouge), 77th (Parish of St. Tammany), 94th (Parishes of Jefferson and Orleans), 99th (Parish of Orleans), and 103rd (Parish of St. Bernard) Representative Districts Only.';
+const LA_SENATE = 'State Senator, 22nd (Parishes of Iberia, Lafayette, and St. Martin) Senatorial District';
 const LA_ORDERS: Confirmation[] = [
   { n: 22, file: 'House%20District%20No.%2022%20Proclamation.pdf', sha256: '90229185ef3a450da71e0a65396f3c17c54510949d48f12508b433e6647e3015' },
   { n: 61, file: 'House%20District%20No.%2061%20Proclamation.pdf', sha256: '18037b245cc2b1857ab9fd79a20e2be580e717bc846993035e1b9c7645b3aa3a' },
@@ -507,11 +506,19 @@ const LA_ORDERS: Confirmation[] = [
   { n: 99, file: '12-7-26--District%2099%20Proclamation.pdf', sha256: '77b06528e9f401d7a545498e21c92224b9e997dc6badac01473ba5d9a2880d5d' },
   { n: 103, file: '1123_26-103-proclamation%20signed%20Bayham.pdf', sha256: '02b20dc0d828ea5e8829ec1c5cc8f3d4a5b7881895afe737e16ff558d949584c' },
 ].map(({ n, file, sha256 }) => ({
-  url: `https://house.louisiana.gov/H_Misc/proclamations/${file}`, label: `District ${n}`, sha256,
+  url: `https://house.louisiana.gov/H_Misc/proclamations/${file}`, label: `State House District ${n} proclamation`, sha256,
   // Two passages from the scan: whose seat it is, then the dates.
   snippet: `Representative District ${n} [...] I hereby fix the date of the primary election${n === 77 || n === 103 ? ' for' : ''} Saturday, February 6, 2027, and the date for the general election for Saturday, March 13, 2027`,
 }));
 const LA_CALENDAR = 'https://www.sos.la.gov/media/byfpyc5f/elections-calendar-2027.pdf';
+const LA_CONFIRM: Confirmation[] = [
+  {
+    url: LA_CALENDAR, label: 'State Senate District 22, Louisiana 2027 elections calendar',
+    snippet: 'Date of Election February 6 March 13', yearHeading: '2027 ELECTIONS',
+    moreSnippets: ['The Special Legislative Primary and General is for the 22nd State Senatorial District'],
+  },
+  ...LA_ORDERS,
+];
 // The state's own published dates. Counting 30 and 20 days back from the law lands a day late.
 const laRegisterBy = (dates: { date: string; says: string; online: string; onlineSays: string; row: string; onlineRow: string }) => ({
   date: dates.date,
@@ -555,12 +562,12 @@ export const ELECTIONS_2027: Election2027[] = [
       date: '2027-01-06', says: 'January 6, 2027', row: '1/6/2027 2/10/2027',
       online: '2027-01-16', onlineSays: 'January 16, 2027', onlineRow: '1/16/2027 2/20/2027',
     }),
-    heldNote: LA_HELD,
     sourceUrl: LA_URL,
     snippet: `February 6, 2027 - Special Legislative Primary Election* * The Special Legislative Primary is for State Representative ${LA_DISTRICTS}`,
-    confirm: LA_ORDERS, confirmBy: 'House Speaker’s proclamations',
+    moreSnippets: [`The Special Legislative Primary is for ${LA_SENATE}`],
+    confirm: LA_CONFIRM, confirmBy: 'Official documents',
     offices: [],
-    ...NEW, since: '2026-12-28',
+    ...NEW, checked: '2026-12-28', since: '2026-12-28',
   },
   {
     state: 'ok', date: '2027-02-09', name: 'Board of Education Primary and Special Elections', localContestOnly: true, mixedBallot: true,
@@ -712,14 +719,14 @@ export const ELECTIONS_2027: Election2027[] = [
       date: '2027-02-10', says: 'February 10, 2027', row: '1/6/2027 2/10/2027',
       online: '2027-02-20', onlineSays: 'February 20, 2027', onlineRow: '1/16/2027 2/20/2027',
     }),
-    heldNote: LA_HELD,
     sourceUrl: LA_URL,
     snippet: `March 13, 2027 - Special Legislative General Election* * The Special Legislative General is for State Representative ${LA_DISTRICTS}`,
+    moreSnippets: [`The Special Legislative General is for ${LA_SENATE}`],
     ifNeeded: true, ifNeededUrl: 'https://www.sos.la.gov/elections-voting/how-candidates-are-elected',
     ifNeededSnippet: 'a candidate who receives a majority of the votes cast for an office in a primary election is elected. If no candidate receives a majority, the top two candidates who receive the most votes advance to the general election',
-    confirm: LA_ORDERS, confirmBy: 'House Speaker’s proclamations',
+    confirm: LA_CONFIRM, confirmBy: 'Official documents',
     offices: [],
-    ...NEW, since: '2026-12-28',
+    ...NEW, checked: '2026-12-28', since: '2026-12-28',
   },
   {
     state: 'va', date: '2027-03-09', name: 'Town Council Special Election',
@@ -1131,11 +1138,10 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'la', date: '2027-10-09', name: 'Gubernatorial Primary',
-    heldNote: LA_HELD,
     sourceUrl: LA_ETHICS_URL,
     snippet: 'PRIMARY ELECTION – October 9, 2027',
     offices: [],
-    ...ON, since: SPRING.since,
+    ...ON, since: '2026-12-28',
   },
   {
     state: 'ky', date: '2027-11-02', name: 'General Election',

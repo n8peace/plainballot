@@ -29,7 +29,7 @@ export function pagePath(e: Pick<Election2027, 'state' | 'name' | 'area' | 'area
  *  (tests/election-pages.test.ts). A new page without a line gets the plain fallback. */
 const HEADINGS: Record<string, string> = {
   'florida-special-election': 'Florida House 111, 112, and Senate 39 special election 2027',
-  'louisiana-special-election': 'Louisiana House special election 2027',
+  'louisiana-special-election': 'Louisiana Senate 22 and House special election 2027',
   'district-of-columbia-special-election': 'D.C. special election 2027: At-Large and Ward 4 Council',
   'colorado-denver-city-election': 'Denver, Colorado General Municipal Election 2027',
   'illinois-chicago-city-election': 'Chicago, Illinois municipal election and runoff 2027',

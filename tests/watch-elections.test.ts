@@ -144,7 +144,7 @@ describe('election watch', () => {
     expect(problems.filter(Boolean)).toHaveLength(2);
     expect(problems.every((p) => p!.startsWith('needs a person'))).toBe(true);
     expect(verdict(problems, checked, new Date('2026-12-28T12:00:00Z')).status).toBe('UNREAD');
-    expect(verdict(problems, checked, new Date('2027-02-08T12:00:00Z')).status).toBe('FAIL');
+    expect(verdict(problems, checked, new Date('2027-02-15T12:00:00Z')).status).toBe('FAIL');
   });
 
   it('watches or hand checks every document our list cites', () => {

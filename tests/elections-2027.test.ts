@@ -44,13 +44,20 @@ describe('2027 elections', () => {
       const own = ELECTIONS_2027.filter((x) => x.state === state && x.area);
       expect(own).toHaveLength(2);
       for (const x of own) {
-        expect(x.area!.match(/\d+/g)).toEqual(districts);
-        expect(x.confirm!.map((c) => c.label.match(/\d+/)![0])).toEqual(districts);
+        expect(x.area!.match(/\d+/g)).toEqual(state === 'la' ? ['22', ...districts] : districts);
+        expect(x.confirm!.map((c) => c.label.match(/\d+/)![0])).toEqual(state === 'la' ? ['22', ...districts] : districts);
         const onPage = [x.snippet, ...(x.moreSnippets ?? [])].join(' ');
         for (const [i, d] of districts.entries()) {
-          expect(x.confirm![i].snippet).toContain(`District ${d}`);
-          expect(x.confirm![i].sha256).toMatch(/^[0-9a-f]{64}$/);
+          const order = x.confirm![i + (state === 'la' ? 1 : 0)];
+          expect(order.snippet).toContain(`District ${d}`);
+          expect(order.sha256).toMatch(/^[0-9a-f]{64}$/);
           expect(onPage).toMatch(new RegExp(`\\b${d}(st|nd|rd|th)?\\b`));
+        }
+        if (state === 'la') {
+          expect(x.districts).toEqual(['la/sldu-22', ...districts.map((d) => `la/sldl-${d}`)]);
+          expect(x.moreSnippets).toContain(`The Special Legislative ${x.date === '2027-02-06' ? 'Primary' : 'General'} is for State Senator, 22nd (Parishes of Iberia, Lafayette, and St. Martin) Senatorial District`);
+          expect(x.confirm![0]).toMatchObject({ url: 'https://www.sos.la.gov/media/byfpyc5f/elections-calendar-2027.pdf', moreSnippets: ['The Special Legislative Primary and General is for the 22nd State Senatorial District'] });
+          expect(x.confirm!.slice(1).every((c) => c.label.startsWith('State House District '))).toBe(true);
         }
       }
     }
@@ -97,9 +104,10 @@ describe('2027 elections', () => {
     expect(additions.find((x) => x.state === 'wi')).toMatchObject({ localContestOnly: true, ifNeeded: true });
     expect(additions.find((x) => x.state === 'co')).toMatchObject({ areaKind: 'city', area: 'Denver', containingCounties: ['co/county-denver'] });
     // Louisiana moved again on December 28, when its deadlines were corrected.
-    const moved = ELECTIONS_2027.filter((x) => ['fl', 'la', 'tx', 'va'].includes(x.state) && x.since === (x.state === 'la' ? '2026-12-28' : '2026-12-25'));
+    const moved = ELECTIONS_2027.filter((x) => ['fl', 'la', 'tx', 'va'].includes(x.state) && x.since === (x.state === 'la' ? '2026-12-28' : '2026-12-25') && !ONE_SOURCE.includes(key(x)));
     expect(moved.map(key)).toEqual(['fl 2027-01-26', 'la 2027-02-06', 'la 2027-03-13', 'va 2027-03-09', 'va 2027-03-16', 'fl 2027-04-06', 'va 2027-04-06', 'tx 2027-05-01']);
     for (const x of moved) expect(twoSourceProblem(x), key(x)).toBeNull();
+    expect(ELECTIONS_2027.find((x) => key(x) === 'la 2027-10-09')?.since).toBe('2026-12-28');
     expect(moved.filter((x) => x.state === 'va').map((x) => x.areaKind)).toEqual(['town', 'county', 'county']);
     expect(moved.find((x) => x.date === '2027-03-16')).toMatchObject({ unresolvedArea: 'Chancellor District' });
   });
