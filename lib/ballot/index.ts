@@ -1,4 +1,5 @@
 import { locate } from '../address/census';
+import { electionIsOver, todayEastern } from '../next-election';
 import { nextVote } from '../next-vote';
 import type { Ballot } from '../types';
 import { BallotLookupError, lookupGoogleCivic } from './google-civic';
@@ -19,9 +20,15 @@ const ELECTION = { electionName: 'General Election', electionDate: process.env.E
  * 4. Otherwise, the sample ballot, with the voter's real districts shown.
  */
 export async function getBallot(address: string): Promise<Ballot> {
-  if (address.trim().toLowerCase() === 'sample') return SAMPLE_BALLOT;
+  if (address.trim().toLowerCase() === 'sample') {
+    return { ...SAMPLE_BALLOT, electionPassed: electionIsOver(SAMPLE_BALLOT.electionDate, todayEastern()) };
+  }
   const ballot = await findBallot(address);
-  return { ...ballot, nextVote: nextVote(ballot.districts ?? []) };
+  return {
+    ...ballot,
+    electionPassed: electionIsOver(ballot.electionDate, todayEastern()),
+    nextVote: nextVote(ballot.districts ?? []),
+  };
 }
 
 async function findBallot(address: string): Promise<Ballot> {
