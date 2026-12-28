@@ -639,7 +639,7 @@ describe('when do I vote next', () => {
       vi.useFakeTimers({ now: new Date('2026-12-23T17:00:00Z'), toFake: ['Date'] });
       const html = renderToStaticMarkup(await ElectionPage({ params: Promise.resolve({ slug: pageSlug(e) }) } as never));
       if (e.nonpartisan) {
-        expect(words(html), `${e.state} ${e.date}`).toContain('This primary is nonpartisan under Wisconsin law.');
+        expect(words(html), `${e.state} ${e.date}`).toContain(e.nonpartisan.text);
         expect(words(html), `${e.state} ${e.date}`).not.toContain(NOTE);
       } else expect(words(html), `${e.state} ${e.date}`).toContain(NOTE);
     }

@@ -115,7 +115,7 @@ export function nextVote(
       officialOfficeUrl: e.officialOfficeUrl ?? null,
       officialOfficeText: e.officialOfficeText ?? null,
       party: showsPartyNote(e) ? partyNote(e.partyRule) : null,
-      nonpartisan: e.nonpartisan ? { text: 'This primary is nonpartisan under Wisconsin law.', url: e.nonpartisan.url } : null,
+      nonpartisan: e.nonpartisan ? { text: e.nonpartisan.text, url: e.nonpartisan.url } : null,
       registerBy: e.registerBy
         ? {
             date: e.registerBy.date,

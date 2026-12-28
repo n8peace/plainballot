@@ -61,7 +61,7 @@ describe('2027 election pages', () => {
   it('keeps these addresses, whatever the dates', () => {
     expect(pages.map((p) => p.slug).sort()).toEqual([
       'arizona-phoenix-city-election', 'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-special-election', 'georgia-local-election-day', 'idaho-local-election-day',
-      'illinois-chicago-city-election', 'indiana-local-election-day', 'kentucky', 'louisiana', 'louisiana-special-election',
+      'illinois-chicago-city-election', 'illinois-evanston-city-election', 'indiana-local-election-day', 'kentucky', 'louisiana', 'louisiana-special-election',
       'michigan-local-election-day', 'mississippi', 'missouri-local-election-day', 'new-hampshire-local-election-day', 'new-jersey',
       'new-york-local-election-day', 'north-carolina-charlotte-city-election', 'north-carolina-durham-city-election', 'north-carolina-local-election-day',
       'ohio-local-election-day', 'oklahoma-local-election-day', 'oregon-local-election-day', 'pennsylvania',

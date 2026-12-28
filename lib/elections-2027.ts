@@ -62,8 +62,9 @@ export type Election2027 = {
   officialOfficeUrl?: string;
   /** More specific link words when the kind of local office matters. */
   officialOfficeText?: string;
-  /** A primary described as nonpartisan by the linked law. Suppresses the generic party note. */
-  nonpartisan?: LawFact;
+  /** A primary the linked law or election office calls nonpartisan, and the words that say so.
+   *  Suppresses the generic party note. */
+  nonpartisan?: LawFact & { text: string };
   /** The state's party rule, only where we have read the law. */
   partyRule?: RulePart[];
   /** The name says "primary", but the same ballot day also holds local questions or special
@@ -402,8 +403,9 @@ const VA_CLOSE = { text: 'In person and on paper, the cutoff is the close of bus
 const LOUDOUN = 'https://www.loudoun.gov/UpcomingElections';
 const WI_URL = 'https://elections.wi.gov/sites/default/files/documents/2027%20Wisconsin%20Elections%20Calendar%20Portrait.pdf';
 const WI_LAW = 'https://docs.legis.wisconsin.gov/statutes/statutes/5/i/02';
-const WI_NONPARTISAN: LawFact = {
+const WI_NONPARTISAN: LawFact & { text: string } = {
   url: WI_LAW, label: 'Wisconsin law, section 5.02(22)', checked: '2026-12-24',
+  text: 'This primary is nonpartisan under Wisconsin law.',
   snippet: '“Spring primary” means the nonpartisan primary held on the 3rd Tuesday in February to nominate nonpartisan candidates to be voted for at the spring election.',
 };
 /** The calendar prints the day for mail and online, and the law sets it for in person too. Later
@@ -433,6 +435,9 @@ const IL_DATES_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/
 const CHICAGO_BOARD = 'https://chicagoelections.gov/';
 const CHICAGO_CITY = 'https://ccpsa.chicago.gov/2027dcelection/';
 const CHICAGO_RUNOFF_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/006500200K21-5.htm';
+// The address says 2025; the page is the City Clerk's page for the 2027 special mayoral election.
+const EVANSTON_CLERK = 'https://www.cityofevanston.org/government/city_clerks_office/2025_consolidated_elections/index.php';
+const IL_LAW = (section: string) => `https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K${section}.htm`;
 const MO_CALENDAR = 'https://www.sos.mo.gov/elections/calendar/2027cal';
 const MO_DATE_LAW = 'https://revisor.mo.gov/main/OneSection.aspx?section=115.121';
 const MO_REGISTRATION_LAW = 'https://revisor.mo.gov/main/OneSection.aspx?section=115.135';
@@ -644,6 +649,55 @@ export const ELECTIONS_2027: Election2027[] = [
     }],
     confirmBy: 'State law',
     ...SPRING,
+  },
+  {
+    // Cook County's clerk and the State Board of Elections close their sites to our reader, so the
+    // second documents are state law.
+    state: 'il', date: '2027-02-23', name: 'Consolidated Primary',
+    area: 'Evanston', areaKind: 'city', districts: ['il/place-evanston'], containingCounties: ['il/county-cook'],
+    note: [
+      { text: 'This special election fills the mayor’s office through May 2029. The two with the most votes go on to the April 6, 2027 election. The City Clerk lists Sunday, February 7 as the last day to register online, and February 23 as the last day a mail ballot can be postmarked.', url: null },
+    ],
+    registerBy: {
+      date: '2027-01-26', checked: '2026-12-28', method: 'with a deputy registrar or local election official',
+      confirm: [
+        { url: EVANSTON_CLERK, label: 'Evanston City Clerk', snippet: 'Tuesday, January 26, 2027 Voter registration closes for deputy registrars and local election officials' },
+        { url: IL_LAW('5-5'), label: 'Illinois law, 10 ILCS 5/5-5', law: true, snippet: 'registration may be taken in the office of the county clerk up to and including the 28th day prior to an election' },
+      ],
+      laterRegistration: {
+        url: IL_LAW('5-50'), label: 'Illinois law, 10 ILCS 5/5-50', checked: '2026-12-28',
+        text: 'After that, state law still allows registration in person, through Election Day.',
+        snippet: 'during the period from the close of registration for an election until and including the day of the election. During this grace period, an unregistered qualified elector may register to vote',
+      },
+      otherDeadline: {
+        date: '2027-02-18', url: EVANSTON_CLERK,
+        text: 'The last day to request a mail ballot by mail or online is Thursday, February 18.',
+        proof: [
+          { url: EVANSTON_CLERK, snippet: 'Thursday, February 18, 2027 Last day to request a mail ballot by mail or online' },
+          { url: IL_LAW('19-2'), snippet: 'by mail or electronically on the website of the appropriate election authority, not more than 90 nor less than 5 days prior to the date of such election' },
+        ],
+      },
+    },
+    nonpartisan: {
+      url: EVANSTON_CLERK, label: 'Evanston City Clerk', checked: '2026-12-28',
+      text: 'This primary is nonpartisan, so no party is listed beside a name.',
+      snippet: 'Evanston elects its Mayor in nonpartisan elections, so no party affiliation appears next to candidates’ names.',
+    },
+    sourceUrl: EVANSTON_CLERK, sourceLabel: 'Evanston City Clerk',
+    snippet: 'Consolidated Primary: Tuesday, February 23, 2027',
+    moreSnippets: [
+      'The top two candidates advance to the April 6, 2027, Consolidated Election. The winner serves the remainder of the current mayoral term, through May 2029.',
+      'Sunday, February 7, 2027 Last day to register to vote online',
+      'Tuesday, February 23, 2027 Consolidated Primary Election Day (polls open 6:00 AM to 7:00 PM); last day mail ballots can be postmarked',
+    ],
+    offices: ['Mayor'], officesSourceUrl: EVANSTON_CLERK,
+    officesSnippets: ['2027 Special Mayoral Election', 'For Mayor (Vote for One)'],
+    confirm: [{
+      url: IL_DATES_LAW, label: 'Illinois law, 10 ILCS 5/2A-1.1', law: true,
+      snippet: 'an election to be known as the consolidated primary election shall be held on the last Tuesday in February.',
+    }],
+    confirmBy: 'State law',
+    checked: '2026-12-28', since: '2026-12-28',
   },
   {
     state: 'vt', date: '2027-03-02', name: 'Town Meeting Day', localContestOnly: true,
