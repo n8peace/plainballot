@@ -170,6 +170,8 @@ export interface Ballot {
   electionDate: string; // YYYY-MM-DD
   /** True beginning the day after this ballot's election, in Eastern time. */
   electionPassed?: boolean;
+  /** Officially sourced 2027 dates. This list is not every election. */
+  nextElections?: string;
   place: string;
   sample: boolean;
   notice?: string;

@@ -36,7 +36,7 @@ const mcp = createMcpHandler((server) => {
   server.registerTool('get_ballot', {
     title: 'Get a ballot',
     annotations: READ_ONLY,
-    description: 'Every researched race on the ballot for a U.S. street address, with each choice\'s position on the issues that office decides, the exact quote, and the source URL. A choice\'s held list names issues whose position is under review: say its note, never that no position was found.',
+    description: 'Looks up a ballot record for a U.S. street address. Check electionPassed first: if true, say the election is over and use nextElections for officially sourced 2027 dates. That dates list is not every election and has no 2027 candidates or quotes. Each researched position has an exact quote and source URL. A choice\'s held list names issues whose position is under review: say its note, never that no position was found.',
     inputSchema: z.object({ address: z.string().min(5).max(200).describe('Full street address with city, state and ZIP') }),
   }, async ({ address }) => {
     await countAgent('Agent tool call', { tool: 'get_ballot' });
@@ -55,7 +55,7 @@ const mcp = createMcpHandler((server) => {
   server.registerTool('score_fit', {
     title: 'Score fit with the voter\'s priorities',
     annotations: READ_ONLY,
-    description: 'How closely each choice on the voter\'s ballot fits the priorities the voter stated, from 0 to 100. Plain arithmetic, the same as plainballot.com: issues where a choice has no sourced position (noPositionOn) are left out, never guessed. So are issues whose position is under review (heldOn). When a choice has one of the voter\'s issues held, every fit in that race is null and noBestMatch says why: read it, and don\'t rank or name a closest choice there. Only use priorities the voter actually gave you.',
+    description: 'Scores choices on the looked-up ballot, which may be a past election. Check electionPassed before presenting a fit. Fit uses the voter\'s stated priorities, from 0 to 100. Plain arithmetic: issues with no sourced position (noPositionOn) are left out, never guessed. So are issues under review (heldOn). If one is held, every fit in that race is null and noBestMatch says why: read it, and don\'t rank or name a closest choice there. Only use priorities the voter actually gave you.',
     inputSchema: z.object({
       address: z.string().min(5).max(200),
       priorities: z.array(z.object({
@@ -89,7 +89,7 @@ const mcp = createMcpHandler((server) => {
           return { name: ch.name, fit: s.match, noPositionOn: s.missing, ...(s.held.length ? { heldOn: s.held } : {}) };
         }).sort((a, b) => (b.fit ?? -1) - (a.fit ?? -1)),
       }));
-      const result = { note: `Fit compares stated positions only. It is not a recommendation or a prediction. ${USE_NOTE}`, contests };
+      const result = { note: `Fit compares stated positions only. It is not a recommendation or a prediction. ${USE_NOTE}`, election: { name: ballot.electionName, date: ballot.electionDate }, electionPassed: ballot.electionPassed, nextElections: ballot.nextElections, contests };
       return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: result };
     } catch (e) {
       const msg = e instanceof BallotLookupError ? e.message : 'Ballot lookup is down right now. Try again in a minute.';
