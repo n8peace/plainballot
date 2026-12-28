@@ -511,24 +511,23 @@ const LA_ORDERS: Confirmation[] = [
   // Two passages from the scan: whose seat it is, then the dates.
   snippet: `Representative District ${n} [...] I hereby fix the date of the primary election${n === 77 || n === 103 ? ' for' : ''} Saturday, February 6, 2027, and the date for the general election for Saturday, March 13, 2027`,
 }));
-const LA_REGISTRATION_LAW = 'https://www.legis.la.gov/Legis/LawPrint.aspx?d=81370';
-const laRegisterBy = (date: string, online: string, onlineText: string, onlinePassedText: string) => ({
-  date,
+const LA_CALENDAR = 'https://www.sos.la.gov/media/byfpyc5f/elections-calendar-2027.pdf';
+// The state's own published dates. Counting 30 and 20 days back from the law lands a day late.
+const laRegisterBy = (dates: { date: string; says: string; online: string; onlineSays: string; row: string; onlineRow: string }) => ({
+  date: dates.date,
   method: 'in person or by mail',
-  checked: '2026-12-25',
-  confirm: [{
-    url: LA_REGISTRATION_LAW, label: 'Louisiana state law, R.S. 18:135', law: true as const,
-    snippet: 'Registrars shall close the registration records thirty days prior to an election',
-    moreSnippets: ['if the deadline falls on a legal holiday, the registrars shall close the registration records on the first day after such holiday which is not a Saturday, Sunday, or other legal holiday'],
-  }],
+  checked: '2026-12-28',
+  confirm: [
+    { url: LA_URL, label: 'Louisiana Secretary of State', snippet: `The deadline to register to vote in person, by mail, or at an OMV Office is ${dates.says}.` },
+    { url: LA_CALENDAR, label: 'Louisiana 2027 elections calendar', snippet: `In Person/By Mail Registration ${dates.row}` },
+  ],
   laterRegistration: {
-    url: LA_REGISTRATION_LAW, label: 'Louisiana state law, R.S. 18:135', checked: '2026-12-25',
-    date: online, text: onlineText, passedText: onlinePassedText,
-    snippet: 'registrars shall close the registration records twenty days prior to an election for a person who makes application pursuant to R.S. 18:115.1',
-  },
-  calendarUnconfirmed: {
-    text: 'State law sets these dates. Confirm these dates with your parish registrar because we have not seen the state’s own calendar for this election.',
-    url: LA_REGISTRATION_LAW,
+    url: LA_URL, label: 'Louisiana Secretary of State', checked: '2026-12-28',
+    date: dates.online,
+    text: `Applications through the state’s online system close Saturday, ${dates.onlineSays}.`,
+    passedText: `The deadline for applications through the state’s online system was ${dates.onlineSays}.`,
+    snippet: `The deadline to register to vote through the GeauxVote Online Registration System is ${dates.onlineSays}.`,
+    also: [{ url: LA_CALENDAR, snippet: `Geaux Vote Online Registration ${dates.onlineRow}` }],
   },
 });
 
@@ -552,17 +551,16 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'la', date: '2027-02-06', name: 'Special Legislative Primary Election', ...LA_AREA,
-    registerBy: laRegisterBy(
-      '2027-01-07', '2027-01-17',
-      'Applications through the state’s online system close Sunday, January 17, 2027.',
-      'The deadline for applications through the state’s online system was January 17, 2027.',
-    ),
+    registerBy: laRegisterBy({
+      date: '2027-01-06', says: 'January 6, 2027', row: '1/6/2027 2/10/2027',
+      online: '2027-01-16', onlineSays: 'January 16, 2027', onlineRow: '1/16/2027 2/20/2027',
+    }),
     heldNote: LA_HELD,
     sourceUrl: LA_URL,
     snippet: `February 6, 2027 - Special Legislative Primary Election* * The Special Legislative Primary is for State Representative ${LA_DISTRICTS}`,
     confirm: LA_ORDERS, confirmBy: 'House Speaker’s proclamations',
     offices: [],
-    ...NEW, since: '2026-12-25',
+    ...NEW, since: '2026-12-28',
   },
   {
     state: 'ok', date: '2027-02-09', name: 'Board of Education Primary and Special Elections', localContestOnly: true, mixedBallot: true,
@@ -710,11 +708,10 @@ export const ELECTIONS_2027: Election2027[] = [
   },
   {
     state: 'la', date: '2027-03-13', name: 'Special Legislative General Election', ...LA_AREA,
-    registerBy: laRegisterBy(
-      '2027-02-11', '2027-02-21',
-      'Applications through the state’s online system close Sunday, February 21, 2027.',
-      'The deadline for applications through the state’s online system was February 21, 2027.',
-    ),
+    registerBy: laRegisterBy({
+      date: '2027-02-10', says: 'February 10, 2027', row: '1/6/2027 2/10/2027',
+      online: '2027-02-20', onlineSays: 'February 20, 2027', onlineRow: '1/16/2027 2/20/2027',
+    }),
     heldNote: LA_HELD,
     sourceUrl: LA_URL,
     snippet: `March 13, 2027 - Special Legislative General Election* * The Special Legislative General is for State Representative ${LA_DISTRICTS}`,
@@ -722,7 +719,7 @@ export const ELECTIONS_2027: Election2027[] = [
     ifNeededSnippet: 'a candidate who receives a majority of the votes cast for an office in a primary election is elected. If no candidate receives a majority, the top two candidates who receive the most votes advance to the general election',
     confirm: LA_ORDERS, confirmBy: 'House Speaker’s proclamations',
     offices: [],
-    ...NEW, since: '2026-12-25',
+    ...NEW, since: '2026-12-28',
   },
   {
     state: 'va', date: '2027-03-09', name: 'Town Council Special Election',
