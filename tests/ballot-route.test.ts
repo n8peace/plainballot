@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
-  getBallot: vi.fn(async (address: string) => ({ address, contests: [] })),
+  getBallot: vi.fn(async (address: string): Promise<{ address?: string; electionDate?: string; electionPassed?: boolean; nextElections?: string; contests: never[] }> => ({ address, contests: [] })),
   checkBotId: vi.fn(async () => ({ isBot: false })),
   countAgentUse: vi.fn(),
 }));
@@ -46,6 +46,19 @@ describe('ballot route', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(await res.json()).toEqual({ address: '1315 10th St, Sacramento, CA 95814', contests: [] });
     expect(mocks.getBallot).toHaveBeenCalledWith('1315 10th St, Sacramento, CA 95814');
+  });
+
+  it('passes the election status and next dates through POST', async () => {
+    mocks.getBallot.mockResolvedValueOnce({ electionDate: '2026-11-03', electionPassed: true, nextElections: 'https://plainballot.com/elections/2027', contests: [] });
+    const res = await POST(new Request('https://plainballot.com/api/ballot', {
+      method: 'POST',
+      body: JSON.stringify({ address: '1315 10th St, Sacramento, CA 95814' }),
+    }));
+    expect(await res.json()).toMatchObject({
+      electionDate: '2026-11-03',
+      electionPassed: true,
+      nextElections: 'https://plainballot.com/elections/2027',
+    });
   });
 
   it('keeps GET working', async () => {

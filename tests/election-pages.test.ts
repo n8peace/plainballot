@@ -184,11 +184,18 @@ describe('2027 election pages', () => {
     expect(electionPage('colorado-city-election')).toBeUndefined();
   });
 
-  it('labels the Chicago source and gives Chicago no registration date', async () => {
+  it('gives Chicago its dates from the Board, and no names while the list is not final', async () => {
+    on('2026-12-28');
     const chicago = await html('illinois-chicago-city-election');
-    expect(chicago).toContain('Official source: <a href="https://ccpsa.chicago.gov/2027dcelection/">City of Chicago</a>');
-    expect(chicago).toContain('On the ballot: District Councilors, Mayor, City Council');
-    expect(chicago).not.toContain('Register by');
+    expect(chicago).toContain('Chicago Board of Election Commissioners</a>');
+    expect(chicago).toContain('On the ballot: Mayor, City Clerk, City Treasurer, Alderperson, District Council');
+    expect(chicago).toContain('Tuesday, January 26');
+    for (const words of ['Sunday, February 7', 'Thursday, February 18', 'Tuesday, March 9', '6 a.m. to 7 p.m.', 'Tuesday, April 6', 'The list is not final', 'I just moved. Can I still vote here?', 'chicagoelections.gov/voting/your-voter-information']) {
+      expect(chicago, words).toContain(words);
+    }
+    expect(chicago).not.toMatch(/Giannoulias|Mendoza|Quigley/i);
+    on('2027-02-24');
+    expect(await html('illinois-chicago-city-election')).not.toContain('I just moved');
   });
 
   it('counts days through the date, and claims no result after it', async () => {

@@ -6,12 +6,12 @@ import { LLMS_TXT } from '../lib/llms';
 vi.mock('next/server', () => ({ after: (callback: () => unknown) => callback() }));
 
 describe('llms.txt', () => {
-  it('serves the previous static file bytes as plain text', async () => {
+  it('serves the current agent guide bytes as plain text', async () => {
     const res = GET(new Request('https://plainballot.com/llms.txt'));
     const text = await res.text();
     expect(res.headers.get('content-type')).toMatch(/^text\/plain/);
     expect(text).toBe(LLMS_TXT);
-    expect(createHash('sha256').update(text).digest('hex')).toBe('e56b53e012e67dad8cb6f44fbb8d9d6432876da44dec8a653f15c8d5838a67ac');
+    expect(createHash('sha256').update(text).digest('hex')).toBe('e76733e1dd712b2c6f1acdf83ff57e208f590bba7eb044bfa63dea2bfac1567e');
   });
 
   it('answers voter guide recommendation questions directly', () => {
@@ -19,5 +19,12 @@ describe('llms.txt', () => {
     expect(LLMS_TXT).toMatch(/compare candidates/i);
     expect(LLMS_TXT).toMatch(/free, nonpartisan voter guide/i);
     expect(LLMS_TXT).toMatch(/without being told how to vote/i);
+  });
+
+  it('leads with the past ballot status and the next election dates', () => {
+    const opening = LLMS_TXT.split('## For agents')[0];
+    expect(opening).toMatch(/November 3, 2026[^]*?(past|over)/);
+    expect(opening).toContain('https://plainballot.com/elections/2027');
+    expect(opening).toMatch(/not every 2027 election/i);
   });
 });

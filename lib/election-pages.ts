@@ -32,7 +32,7 @@ const HEADINGS: Record<string, string> = {
   'louisiana-special-election': 'Louisiana Senate 22 and House special election 2027',
   'district-of-columbia-special-election': 'D.C. special election 2027: At-Large and Ward 4 Council',
   'colorado-denver-city-election': 'Denver, Colorado General Municipal Election 2027',
-  'illinois-chicago-city-election': 'Chicago, Illinois municipal election and runoff 2027',
+  'illinois-chicago-city-election': 'Chicago, Illinois mayoral election 2027',
   'illinois-evanston-city-election': 'Evanston, Illinois mayor primary 2027',
   'arizona-phoenix-city-election': 'Phoenix, Arizona City Council runoff 2027',
   'georgia-local-election-day': 'Georgia November 2027 local elections',

@@ -354,6 +354,7 @@
 /* Races by state: plain lists of race links. */
 .pp-state-section { padding: 32px 0; border-top: 1px solid var(--rule-strong); }
 .pp-state-section .pp-kicker { margin-bottom: 16px; }
+.pp-state-section .pp-voter-heading { margin: 24px 0 4px; }
 .pp-state-list { list-style: none; margin: 0; padding: 0; }
 .pp-state-list li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; padding: 12px 0; border-top: 1px solid var(--rule); }
 .pp-state-list li:first-child { border-top: 0; }

@@ -124,7 +124,7 @@ describe('registration deadlines', () => {
     expect(openDeadlines(NOON)).toHaveLength(ELECTIONS_2027.filter((e) => e.registerBy && !e.registerBy.calendarUnconfirmed).length);
     expect(openDeadlines(NOON, ELECTIONS_2027.filter((e) => !e.registerBy))).toEqual([]);
     for (const e of ELECTIONS_2027.filter((x) => x.deadlineUnconfirmed)) expect(e.registerBy).toBeUndefined();
-    expect(ELECTIONS_2027.filter((x) => x.deadlineUnconfirmed).map((x) => `${x.state} ${x.date}`)).toEqual(['il 2027-02-23', 'il 2027-04-06']);
+    expect(ELECTIONS_2027.filter((x) => x.deadlineUnconfirmed).map((x) => `${x.state} ${x.date}`)).toEqual(['il 2027-04-06']);
   });
 
   it('marks the pages changed the day after a deadline', () => {

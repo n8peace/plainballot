@@ -164,4 +164,11 @@ describe('agent rules', () => {
   it('put the note on every ballot answer, since many apps drop server instructions', () => {
     expect(forAgents(ballot).note).toBe(USE_NOTE);
   });
+
+  it('passes the election status and next dates to ballot readers', () => {
+    expect(forAgents({ ...ballot, electionPassed: true })).toMatchObject({
+      electionPassed: true,
+      nextElections: 'https://plainballot.com/elections/2027',
+    });
+  });
 });

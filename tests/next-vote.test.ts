@@ -122,8 +122,8 @@ describe('when do I vote next', () => {
   it('gives Springfield no 2027 Illinois entry and Chicago exactly February 23 and April 6', () => {
     const chicago = nextVote([state('il'), county('il', 'Cook'), place('il', 'Chicago')], '2026-12-23').elections;
     expect(chicago.filter((x) => x.state === 'il' && x.date.startsWith('2027')).map((x) => [x.date, x.place, x.name])).toEqual([
-      ['2027-02-23', 'Chicago', 'District Council Election'],
-      ['2027-04-06', 'Chicago', 'Mayoral Runoff'],
+      ['2027-02-23', 'Chicago', 'Municipal General Election'],
+      ['2027-04-06', 'Chicago', 'Municipal Runoff'],
     ]);
     const outside = nextVote([state('il'), county('il', 'Sangamon'), place('il', 'Springfield')], '2026-12-23').elections;
     expect(outside.filter((x) => x.state === 'il' && x.date.startsWith('2027'))).toEqual([]);
@@ -654,7 +654,7 @@ describe('when do I vote next', () => {
     const ms = (today: string) => nextVote(both('ms'), today).elections;
     expect(ms('2027-08-01').map((e) => [e.date, e.ifNeeded])).toEqual([['2027-08-03', false], ['2027-08-31', true], ['2027-11-02', false], ['2027-11-30', true]]);
     const runoffs = ELECTIONS_2027.filter((e) => /runoff/i.test(e.name));
-    expect(runoffs.map(electionTitle)).toEqual(['City Council Runoff Election', 'Mayoral Runoff (if needed)', 'Primary Runoff Election (if needed)', 'General Runoff Election (if needed)']);
+    expect(runoffs.map(electionTitle)).toEqual(['City Council Runoff Election', 'Municipal Runoff (if needed)', 'Primary Runoff Election (if needed)', 'General Runoff Election (if needed)']);
     expect(runoffs.filter((e) => e.state === 'ms').every((e) => e.ifNeeded === undefined)).toBe(true); // no official words say "if necessary"
     expect(words(panel('2027-08-01', both('ms')))).toContain('Tuesday, August 31, 2027 (if needed)');
     expect(electionIcs(ms('2027-08-01')[1])).toContain('SUMMARY:Mississippi Primary Runoff Election (if needed)');

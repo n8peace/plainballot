@@ -66,7 +66,7 @@ export default async function AnswerPage({ params }: PageProps<'/[answer]'>) {
 
       <h2>About Plain Ballot</h2>
       <p>
-        Plain Ballot is a free, nonpartisan, open-source guide to your ballot. You type your address and see where the candidates it covers stand, each position quoted exactly, with a link to the source. Its November 3, 2026 ballot stays up as a sample. {electionIsOver(ELECTION_DATE, todayEastern()) && <>{ELECTION_OVER_SENTENCE} </>}<Link href={new URL(PAGE_NEXT_BALLOT).pathname}>What&apos;s on my next ballot</Link> lists upcoming elections already set for 2027.
+        Plain Ballot is a free, nonpartisan, open-source guide. You type your address and see the November 3, 2026 ballot record, with exact quotes and source links for covered positions. {electionIsOver(ELECTION_DATE, todayEastern()) && <>{ELECTION_OVER_SENTENCE} </>}<Link href={new URL(PAGE_NEXT_BALLOT).pathname}>What&apos;s on my next ballot</Link> lists upcoming elections already set for 2027.
       </p>
       <p><Link href={guide}>Open the ballot guide</Link> · <Link href="/methodology">How the research works</Link></p>
 

@@ -24,7 +24,7 @@ describe('next ballot page', () => {
     expect(page).toContain('href={e.sourceUrl}');
     for (const election of ELECTIONS_2027) {
       const host = new URL(election.sourceUrl).hostname;
-      expect(host === 'dcboe.org' || host === 'www.denvergov.org' || host === 'www.cityofevanston.org' || host.endsWith('.gov'), election.sourceUrl).toBe(true);
+      expect(host === 'dcboe.org' || host === 'www.denvergov.org' || host === 'www.cityofevanston.org' || host === 'cboeprod.blob.core.usgovcloudapi.net' || host.endsWith('.gov'), election.sourceUrl).toBe(true);
     }
   });
 

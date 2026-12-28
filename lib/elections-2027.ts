@@ -33,6 +33,11 @@ export type Confirmation = {
 /** Exact words from a law. npm run check:2027 reads each page again, so a changed law fails. */
 export type LawFact = { url: string; label: string; snippet: string; checked: string };
 
+/** One line in a city's dates box. `proof` is the exact words behind the line, checked every week.
+ *  It is empty only for a line that states no fact from a source, such as what we have not confirmed. */
+export type VoterItem = { label: string; text: string; links: { url: string; label: string }[]; proof: Proof[] };
+export type VoterInfo = { id: string; heading: string; items: VoterItem[] };
+
 /** A sentence in pieces, so that its words can link to the law behind them. */
 export type RulePart = { text: string; url: string | null };
 
@@ -72,6 +77,8 @@ export type Election2027 = {
   mixedBallot?: true;
   /** On a local election day, official documents also set a statewide question for the date. */
   statewideQuestion?: true;
+  /** On the election's own page: the other dates and questions a voter there has. */
+  voterInfo?: VoterInfo[];
   /** Sentences shown with the election everywhere, each fact linked to its official page. */
   note?: RulePart[];
   /** On the state's page only: other seats whose election dates we have not confirmed (see HELD). */
@@ -433,8 +440,100 @@ const DENVER_UPCOMING = 'https://www.denvergov.org/Government/Agencies-Departmen
 const IL_DATES_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K2A-1.1.htm';
 /** Linked for readers only: the site refuses scripts. */
 const CHICAGO_BOARD = 'https://chicagoelections.gov/';
-const CHICAGO_CITY = 'https://ccpsa.chicago.gov/2027dcelection/';
 const CHICAGO_RUNOFF_LAW = 'https://www.ilga.gov/documents/legislation/ilcs/documents/006500200K21-5.htm';
+// Files the Chicago Board of Election Commissioners publishes. Its own site refuses our reader.
+const CHICAGO_FILES = 'https://cboeprod.blob.core.usgovcloudapi.net/prod';
+const CHICAGO_CALENDAR = `${CHICAGO_FILES}/2026-08/2027%20Election%20Calendar-REV%2001-ADOPTED%2007-28-2026%20typo%20corrected.pdf`;
+const CHICAGO_LIST = `${CHICAGO_FILES}/2026-12/Candidate%20List_20261222-1.pdf`;
+const CHICAGO_LOOKUP = 'https://chicagoelections.gov/voting/your-voter-information';
+// Cook County's dates for the same election day. Online registration is one system statewide.
+const COOK_DATES = 'https://www.cookcountyclerkil.gov/sites/default/files/pdfs/important-dates-february-23%2C-2027.pdf';
+const CHICAGO_CALENDAR_LABEL = 'Chicago Board of Elections calendar (PDF)';
+/** Short, since it repeats on most lines under a source line that gives the full name. */
+const CHICAGO_CALENDAR_LINK = { url: CHICAGO_CALENDAR, label: 'Board calendar (PDF)' };
+const COOK_DATES_LINK = { url: COOK_DATES, label: 'Cook County Clerk dates (PDF)' };
+const calendar = (snippet: string): Proof => ({ url: CHICAGO_CALENDAR, snippet });
+const CHICAGO_INFO: VoterInfo[] = [
+  {
+    id: 'voting', heading: 'How and when to vote',
+    items: [
+      {
+        label: 'Register online', text: 'Online registration closes Sunday, February 7.',
+        links: [COOK_DATES_LINK], proof: [{ url: COOK_DATES, snippet: 'Sunday, February 7: Online voter registration closes' }],
+      },
+      { label: 'Register by mail', text: 'We have not confirmed the deadline. Ask the Board at 312-269-7900.', links: [], proof: [] },
+      {
+        label: 'Early voting', text: 'It can start as early as Thursday, January 14, and ends Monday, February 22. The Board will publish the places and hours.',
+        links: [CHICAGO_CALENDAR_LINK],
+        proof: [
+          calendar('Thursday, January 14, 2027 Earliest date upon which early voting may begin at the offices of the'),
+          calendar('Monday, February 22, 2027 Last day for early voting at the offices of the Board and at permanent'),
+        ],
+      },
+      {
+        label: 'Ask for a mail ballot', text: 'By mail or online, by Thursday, February 18. In person, by Monday, February 22.',
+        links: [CHICAGO_CALENDAR_LINK],
+        proof: [
+          calendar('Thursday, February 18, 2027 Last day registered voters may apply by mail or electronically on the'),
+          calendar('Monday, February 22, 2027 Last day for early voting at the offices of the Board and at permanent and temporary polling place locations designated by the Board (up until the day before election). (10 ILCS 5/19A-15) Last day registered voters may apply in person for a mail ballot for the February 23, 2027'),
+        ],
+      },
+      {
+        label: 'Return a mail ballot', text: 'Mail it on or before Tuesday, February 23. One that arrives after the polls close can still be counted if it gets there by Tuesday, March 9.',
+        links: [CHICAGO_CALENDAR_LINK],
+        proof: [calendar('Tuesday, March 9, 2027 Last day for the Board to complete the validation and counting of provisional ballots (within 14 calendar days of day of election). [10 ILCS 5/18A-15(a)] Last day for the Board to process and count vote-by-mail ballots mailed on or before election day but received after the close of the polls and by'),],
+      },
+      {
+        label: 'Election Day', text: 'Tuesday, February 23. Polls are open from 6 a.m. to 7 p.m.',
+        links: [CHICAGO_CALENDAR_LINK],
+        proof: [calendar('Tuesday, February 23, 2027 MUNICIPAL GENERAL ELECTION for the offices of Mayor, Clerk'), calendar('Polling places are open from 6:00 a.m. to 7:00 p.m.')],
+      },
+      {
+        label: 'Runoff', text: 'For Mayor, City Clerk, City Treasurer, and each ward’s Alderperson, if no one gets a majority, the top two go to a second vote on Tuesday, April 6.',
+        links: [CHICAGO_CALENDAR_LINK],
+        proof: [
+          calendar('declared elected. If no candidate receives a majority of the votes, a runoff election'),
+          calendar('shall be held on April 6, 2027, when only the names of the candidates receiving'),
+          calendar('such votes in any ward, a supplementary election shall be held on April 6, 2027,'),
+        ],
+      },
+      { label: 'Ward and sample ballot', text: 'Look them up with the Board.', links: [{ url: CHICAGO_LOOKUP, label: 'Your voter information' }], proof: [] },
+    ],
+  },
+  {
+    id: 'candidates', heading: 'Who is running',
+    items: [{
+      label: 'The list is not final',
+      text: 'The Board’s list, as of December 22, 2026, marks some names as challenged, and the Board says it will be updated if filings change. We do not list names here yet. Read the Board’s own list.',
+      links: [{ url: CHICAGO_LIST, label: 'Board candidate list, December 22 (PDF)' }],
+      proof: [
+        { url: CHICAGO_LIST, snippet: 'This list will be updated if filing change.' },
+        { url: CHICAGO_LIST, snippet: 'Status as of 12/22/2026' },
+        { url: CHICAGO_LIST, snippet: 'Challenged' },
+      ],
+    }],
+  },
+  {
+    id: 'moved', heading: 'I just moved. Can I still vote here?',
+    items: [
+      {
+        label: 'Through January 26', text: 'Register, or move your registration to your new address, by Tuesday, January 26.',
+        links: [CHICAGO_CALENDAR_LINK],
+        proof: [calendar('Tuesday, January 26, 2027 Last day for regular voter registration in the office of the Board of'), calendar('Election Commissioners or to transfer registration to a new address for')],
+      },
+      {
+        label: 'January 27 to February 23', text: 'You can still register, or change your address, in person at the Board’s office or a site it names. This is called grace period voting, and you vote there in person.',
+        links: [CHICAGO_CALENDAR_LINK],
+        proof: [
+          calendar('Wednesday, January 27, 2027 First day of “grace period” registration and voting (from the close of'),
+          calendar('qualified elector may register to vote, and a registered voter may submit a change of address, in person at the office of the Board or at a location'),
+          calendar('who wish to vote must do so either in person in the office of the Board or at a location specifically designated by the Board.'),
+        ],
+      },
+      { label: 'Not sure', text: 'We have not confirmed how a very recent move changes where you vote. Ask the Board at 312-269-7900 before you go.', links: [], proof: [calendar('312-269-7900')] },
+    ],
+  },
+];
 // The address says 2025; the page is the City Clerk's page for the 2027 special mayoral election.
 const EVANSTON_CLERK = 'https://www.cityofevanston.org/government/city_clerks_office/2025_consolidated_elections/index.php';
 const IL_LAW = (section: string) => `https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K${section}.htm`;
@@ -637,18 +736,35 @@ export const ELECTIONS_2027: Election2027[] = [
     ...SPRING, since: '2026-12-25',
   },
   {
-    state: 'il', date: '2027-02-23', deadlineUnconfirmed: CHICAGO_BOARD, name: 'District Council Election',
+    state: 'il', date: '2027-02-23', name: 'Municipal General Election',
     area: 'Chicago', areaKind: 'city', districts: ['il/place-chicago'], containingCounties: ['il/county-cook', 'il/county-dupage'],
-    sourceUrl: CHICAGO_CITY, sourceLabel: 'City of Chicago',
-    snippet: 'February 23, 2027 Election Day',
-    offices: ['District Councilors', 'Mayor', 'City Council'], officesSourceUrl: CHICAGO_CITY,
-    officesSnippets: ['February 23, 2027 Election Day', 'District Councilors serve four-year terms and are elected by voters in their police district on the same ballot as candidates for Mayor and City Council.'],
+    registerBy: {
+      date: '2027-01-26', checked: '2026-12-28', method: 'at the Board’s office',
+      confirm: [
+        { url: CHICAGO_CALENDAR, label: CHICAGO_CALENDAR_LABEL, snippet: 'Tuesday, January 26, 2027 Last day for regular voter registration in the office of the Board of' },
+        { url: COOK_DATES, label: COOK_DATES_LINK.label, yearHeading: '2027', snippet: 'Tuesday, January 26: Voter registration closes for deputy registrars and local election officials' },
+      ],
+      laterRegistration: {
+        url: CHICAGO_CALENDAR, label: CHICAGO_CALENDAR_LABEL, checked: '2026-12-28',
+        date: '2027-02-07',
+        text: 'You can also register online through Sunday, February 7, or in person through Election Day at the Board’s office or a site it names, where you also vote.',
+        passedText: 'You can still register in person, through Election Day, at the Board’s office or a site it names, where you also vote.',
+        snippet: 'registration until and including the day of the election). Unregistered',
+        moreSnippets: ['who wish to vote must do so either in person in the office of the Board or at a location specifically designated by the Board.'],
+        also: [{ url: COOK_DATES, snippet: 'Sunday, February 7: Online voter registration closes' }],
+      },
+    },
+    voterInfo: CHICAGO_INFO,
+    sourceUrl: CHICAGO_CALENDAR, sourceLabel: 'Chicago Board of Election Commissioners',
+    snippet: 'Tuesday, February 23, 2027 MUNICIPAL GENERAL ELECTION for the offices of Mayor, Clerk',
+    offices: ['Mayor', 'City Clerk', 'City Treasurer', 'Alderperson', 'District Council'], officesSourceUrl: CHICAGO_CALENDAR,
+    officesSnippets: ['FOR MAYOR, CITY CLERK, CITY TREASURER, ALDERPERSONS,', 'AND MEMBERS OF POLICE DISTRICT COUNCILS'],
     confirm: [{
       url: IL_DATES_LAW, label: 'Illinois law, 10 ILCS 5/2A-1.1', law: true,
       snippet: 'an election to be known as the consolidated primary election shall be held on the last Tuesday in February.',
     }],
     confirmBy: 'State law',
-    ...SPRING,
+    checked: '2026-12-28', since: '2026-12-28',
   },
   {
     // Cook County's clerk and the State Board of Elections close their sites to our reader, so the
@@ -848,20 +964,20 @@ export const ELECTIONS_2027: Election2027[] = [
   {
     // 10 ILCS 5/2A-1.1a moves this date only for a Passover conflict. Passover in 2027 begins the
     // evening of April 21, so the first Tuesday in April remains April 6.
-    state: 'il', date: '2027-04-06', deadlineUnconfirmed: CHICAGO_BOARD, name: 'Mayoral Runoff', ifNeeded: true,
+    state: 'il', date: '2027-04-06', deadlineUnconfirmed: CHICAGO_BOARD, name: 'Municipal Runoff', ifNeeded: true,
     area: 'Chicago', areaKind: 'city', districts: ['il/place-chicago'], containingCounties: ['il/county-cook', 'il/county-dupage'],
     sourceUrl: IL_DATES_LAW, sourceLabel: 'State law', sourceLaw: true,
     snippet: 'In odd-numbered years, an election to be known as the consolidated election shall be held on the first Tuesday in April',
     ifNeededUrl: CHICAGO_RUNOFF_LAW,
     ifNeededSnippet: 'If no candidate receives a majority of the votes, a runoff election shall be held at the consolidated election,',
-    offices: ['Mayor'], officesSourceUrl: CHICAGO_RUNOFF_LAW,
-    officesSnippets: ['Mayor; Term of office'],
+    offices: ['Mayor', 'City Clerk', 'City Treasurer', 'Alderperson'], officesSourceUrl: CHICAGO_CALENDAR,
+    officesSnippets: ['ELECTIONS (IF NECESSARY) FOR MAYOR, CITY CLERK, CITY TREASURER, AND ALDERPERSONS'],
     confirm: [{
       url: CHICAGO_RUNOFF_LAW, label: 'Illinois law, 65 ILCS 20/21-5', law: true,
       snippet: 'If no candidate receives a majority of the votes, a runoff election shall be held at the consolidated election,',
     }],
     confirmBy: 'State law',
-    ...SPRING,
+    checked: '2026-12-28', since: '2026-12-28',
   },
   {
     state: 'ok', date: '2027-04-06', name: 'Board of Education, Municipal General, and Special Elections', localContestOnly: true, statewideQuestion: true,
