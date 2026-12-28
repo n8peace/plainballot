@@ -41,6 +41,7 @@ const PAGES: Source[] = [
   { id: 'il-dates-law', state: 'il', kind: 'words', url: 'https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K2A-1.1.htm', anchors: ['consolidated election', 'consolidated primary election'] },
   { id: 'il-chicago-district-council', state: 'il', kind: 'rows', url: 'https://ccpsa.chicago.gov/2027dcelection/', anchors: ['2027 District Council Election'], keep: /Election Day/i },
   { id: 'il-chicago-runoff-law', state: 'il', kind: 'words', url: 'https://www.ilga.gov/documents/legislation/ilcs/documents/006500200K21-5.htm', anchors: ['runoff election'] },
+  { id: 'il-evanston-mayor', state: 'il', kind: 'words', url: 'https://www.cityofevanston.org/government/city_clerks_office/2025_consolidated_elections/index.php', anchors: ['2027 Special Mayoral Election', 'Consolidated Primary'] },
   { id: 'mo-municipal-date-law', state: 'mo', kind: 'words', url: 'https://revisor.mo.gov/main/OneSection.aspx?section=115.121', anchors: ['general municipal election day'] },
   { id: 'va-upcoming', state: 'va', kind: 'rows', url: 'https://www.elections.virginia.gov/casting-a-ballot/calendars-schedules/upcoming-elections.html', anchors: ['Upcoming Elections'], next: true },
   { id: 'dc-special', state: 'dc', kind: 'rows', url: 'https://dcboe.org/elections/at-large_member_of_the_council_special_election', anchors: ['Special Election'], also: /Member of the D\.C\. Council Special Election$/ },

@@ -174,6 +174,7 @@ describe('2027 elections', () => {
     const additions = ELECTIONS_2027.filter((x) => ['il', 'mo'].includes(x.state));
     expect(additions.map((x) => [x.state, x.date, x.area, x.name])).toEqual([
       ['il', '2027-02-23', 'Chicago', 'District Council Election'],
+      ['il', '2027-02-23', 'Evanston', 'Consolidated Primary'],
       ['il', '2027-04-06', 'Chicago', 'Mayoral Runoff'],
       ['mo', '2027-04-06', undefined, 'General Municipal Election Day'],
     ]);
@@ -181,7 +182,7 @@ describe('2027 elections', () => {
     expect(additions.find((x) => x.state === 'mo')!.registerBy?.date).toBe('2027-03-10');
     const illinois = additions.filter((x) => x.state === 'il');
     const chicago = illinois.filter((x) => x.area === 'Chicago');
-    expect(chicago).toEqual(illinois);
+    expect(illinois.filter((x) => x.area !== 'Chicago').map((x) => x.area)).toEqual(['Evanston']);
     expect(chicago.every((x) => x.registerBy === undefined)).toBe(true);
     expect(chicago[0]).toMatchObject({
       offices: ['District Councilors', 'Mayor', 'City Council'],
@@ -224,6 +225,7 @@ describe('2027 elections', () => {
   it('calls the Wisconsin spring primary nonpartisan only with its cited law', () => {
     const wi = ELECTIONS_2027.find((x) => x.state === 'wi' && x.date === '2027-02-16')!;
     expect(wi.nonpartisan).toMatchObject({ url: wi.confirm![0].url, snippet: expect.stringContaining('nonpartisan primary') });
+    expect(wi.nonpartisan!.text).toBe('This primary is nonpartisan under Wisconsin law.');
     expect(wi.partyRule).toBeUndefined();
     expect(faq2027('2026-12-23', [wi]).a).not.toContain('Who can vote in a primary depends on state rules.');
   });
