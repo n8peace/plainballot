@@ -87,10 +87,9 @@ describe('2027 elections', () => {
 
   it('lists every proved spring addition with two official date documents', () => {
     // The Wisconsin primary's `since` moved when it got its registration deadline.
-    const additions = ELECTIONS_2027.filter((x) => (x.since === '2026-12-24' || key(x) === 'wi 2027-02-16') && !ONE_SOURCE.includes(key(x)));
+    const additions = ELECTIONS_2027.filter((x) => (x.since === '2026-12-24' || key(x) === 'wi 2027-02-16' || key(x) === 'il 2027-04-06') && !ONE_SOURCE.includes(key(x)));
     expect(additions.map(key).sort()).toEqual([
       'co 2027-04-06',
-      'il 2027-02-23',
       'il 2027-04-06',
       'mo 2027-04-06',
       'wi 2027-02-16',
@@ -173,9 +172,9 @@ describe('2027 elections', () => {
   it('lists Chicago and Missouri only with the supplied pairs of official documents', () => {
     const additions = ELECTIONS_2027.filter((x) => ['il', 'mo'].includes(x.state));
     expect(additions.map((x) => [x.state, x.date, x.area, x.name])).toEqual([
-      ['il', '2027-02-23', 'Chicago', 'District Council Election'],
+      ['il', '2027-02-23', 'Chicago', 'Municipal General Election'],
       ['il', '2027-02-23', 'Evanston', 'Consolidated Primary'],
-      ['il', '2027-04-06', 'Chicago', 'Mayoral Runoff'],
+      ['il', '2027-04-06', 'Chicago', 'Municipal Runoff'],
       ['mo', '2027-04-06', undefined, 'General Municipal Election Day'],
     ]);
     for (const x of additions) expect(twoSourceProblem(x), `${key(x)} ${x.area ?? ''}`).toBeNull();
@@ -183,18 +182,25 @@ describe('2027 elections', () => {
     const illinois = additions.filter((x) => x.state === 'il');
     const chicago = illinois.filter((x) => x.area === 'Chicago');
     expect(illinois.filter((x) => x.area !== 'Chicago').map((x) => x.area)).toEqual(['Evanston']);
-    expect(chicago.every((x) => x.registerBy === undefined)).toBe(true);
+    expect(chicago[0].registerBy?.date).toBe('2027-01-26');
     expect(chicago[0]).toMatchObject({
-      offices: ['District Councilors', 'Mayor', 'City Council'],
-      sourceLabel: 'City of Chicago',
+      offices: ['Mayor', 'City Clerk', 'City Treasurer', 'Alderperson', 'District Council'],
+      sourceLabel: 'Chicago Board of Election Commissioners',
       confirmBy: 'State law',
     });
-    expect(chicago[0].officesSnippets).toContain('District Councilors serve four-year terms and are elected by voters in their police district on the same ballot as candidates for Mayor and City Council.');
+    // Until the Board's list is final, no name from it is on the page.
+    const info = JSON.stringify(chicago[0].voterInfo);
+    expect(info).toContain('The list is not final');
+    expect(info).not.toMatch(/Johnson|Giannoulias|Mendoza|Quigley/i);
+    // Every dated line carries the words behind it.
+    for (const item of chicago[0].voterInfo!.flatMap((g) => g.items)) {
+      if (/January|February|March|April|December/.test(item.text)) expect(item.proof.length, item.label).toBeGreaterThan(0);
+    }
     expect(chicago[1]).toMatchObject({ sourceLabel: 'State law', confirmBy: 'State law' });
     expect(JSON.stringify(illinois)).not.toContain('elections.il.gov');
     expect(readFileSync('lib/elections-2027.ts', 'utf8')).toContain('Passover in 2027 begins the\n    // evening of April 21, so the first Tuesday in April remains April 6.');
-    // The election board is linked for readers to check a deadline, and is never a source.
-    expect(JSON.stringify(additions, (k, v) => (k === 'deadlineUnconfirmed' && v === 'https://chicagoelections.gov/' ? undefined : v))).not.toMatch(/cboeprod|chicagoelections|Election Information Pamphlet/);
+    // The Board's documents are a source for Chicago only.
+    expect(JSON.stringify(illinois.filter((x) => x.area !== 'Chicago'))).not.toMatch(/cboeprod|chicagoelections/);
   });
 
   it('documents that every registration deadline needs two official documents', () => {

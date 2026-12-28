@@ -95,6 +95,9 @@ export async function problemsWith(e: Election2027, gate: Gate, today = todayEas
     await on(c.url, () => checkConfirmation(c, e.date), `second document "${c.label}"`);
   }
   if (e.ifNeededUrl && e.ifNeededSnippet) await term(e.ifNeededUrl, e.ifNeededSnippet, 'if needed');
+  for (const item of (e.voterInfo ?? []).flatMap((g) => g.items)) {
+    for (const p of item.proof) await term(p.url, p.snippet, `"${item.label}"`);
+  }
   // A registration deadline is its own date, and is off the site once it has passed.
   const by = e.registerBy;
   const registrationThrough = by && [by.date, by.laterRegistration?.date, by.otherDeadline?.date].filter((day): day is string => !!day).sort().at(-1);

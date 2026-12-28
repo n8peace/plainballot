@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Fragment } from 'react';
 import { CountyLine } from '@/components/CountyLine';
 import { ElectionCountdown } from '@/components/ElectionCountdown';
 import { ElectionSources, electionArea } from '@/components/ElectionSources';
@@ -112,6 +113,21 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
             {e.nonpartisan && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law"><a href={e.nonpartisan.url}>{e.nonpartisan.text}</a></p>}
             {e.registerBy && !electionIsOver(e.date, todayEastern()) && <RegisterBy date={e.registerBy.date} zone={deadlineZone(e)} cutoff={e.registerBy.cutoff} guide={e.registerBy.guide} otherDeadline={e.registerBy.otherDeadline} method={e.registerBy.method} calendarUnconfirmed={e.registerBy.calendarUnconfirmed} sources={e.registerBy.confirm} partyChange={e.registerBy.partyChange} laterRegistration={e.registerBy.laterRegistration} what={isPrimary(e) && !e.mixedBallot ? 'primary' : 'election'} className="pp-meta pp-law" />}
             {e.deadlineUnconfirmed && !electionIsOver(e.date, todayEastern()) && <p className="pp-meta pp-law">We have not confirmed the registration deadline. <a href={e.deadlineUnconfirmed}>Check the official page</a>.</p>}
+            {e.voterInfo && !electionIsOver(e.date, todayEastern()) && e.voterInfo.map((g) => (
+              <div key={g.id} id={g.id}>
+                <h3 className="pp-kicker pp-voter-heading">{g.heading}</h3>
+                <ul className="pp-state-list pp-elections">
+                  {g.items.map((item) => (
+                    <li key={item.label}>
+                      <span>{item.label}</span>
+                      <span className="pp-state-choices pp-law">
+                        {item.text}{item.links.map((l) => <Fragment key={l.url}>{' '}<a href={l.url}>{l.label}</a></Fragment>)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
             <p className="pp-meta">Date last checked against its source: {longDate(e.checked)}</p>
           </section>
         ))}
