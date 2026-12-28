@@ -30,7 +30,7 @@ export const GUIDES: Guide[] = [
   {
     slug: 'can-i-help-my-mom-fill-out-her-ballot',
     q: 'Can I help my mom fill out her ballot?',
-    answer: 'Yes, if she needs help because of blindness, a disability, or trouble reading or writing, and wants yours. You mark only what she chooses. Her employer, an agent of that employer, or her union\'s officer or agent cannot help.',
+    answer: 'Yes, if she needs help because of blindness, a disability, or not being able to read or write, and she chooses you. Mark only what she tells you. Her employer, an agent of that employer, or her union\'s officer or agent cannot help.',
     title: 'Can I help my mom fill out her ballot? Illinois rules',
     description: 'In Illinois, a voter who needs help with a ballot can choose a helper, with some limits. How it works at the polls and by mail, with official sources.',
     scope: `These are the rules in Illinois, for Chicago and Evanston voters. Both vote on ${electionDay(chicago.date)}.`,
@@ -66,7 +66,7 @@ export const GUIDES: Guide[] = [
   {
     slug: 'can-i-vote-at-17-in-illinois',
     q: 'It is my first time voting. Can I vote at 17?',
-    answer: `Evanston: state law says yes, if you turn 18 by ${longDate(runoff.date)}. Chicago: the official pages we read do not clearly settle it for ${monthDay(chicago.date)}, so ask the Chicago Board at 312-269-7900.`,
+    answer: `Maybe, so ask first. Illinois lets some 17 year olds vote in a primary, but no official page we found says whether that covers ${monthDay(chicago.date)}. Evanston: ask the Cook County Clerk. Chicago: call the Board, 312-269-7900.`,
     title: `Can I vote at 17? Chicago and Evanston, ${monthYear}`,
     description: `First time voting in Chicago or Evanston: who can register, whether a 17 year old can vote on ${longDate(chicago.date)}, what to bring, and first steps.`,
     scope: `For the ${electionDay(chicago.date)} elections in Chicago and Evanston.`,
@@ -75,7 +75,7 @@ export const GUIDES: Guide[] = [
       { h: 'Evanston, age 17', items: [
         { text: 'Illinois law lets a 17 year old vote in a consolidated primary if they will be 18 on the date of the consolidated election that follows it, for which candidates are nominated at that primary.', cite: il('3-6', 'a person who is 17 years old on the date of a caucus, general primary election, or consolidated primary election and who is otherwise qualified to vote is qualified to vote at that caucus, general primary, or consolidated primary', 'if that person will be 18 years old on the date of the immediately following general election or consolidated election for which candidates are nominated at that primary.') },
         { text: `The City Clerk calls ${electionDay(evanston.date)} the Consolidated Primary for the special election for mayor, with the top two going on to ${longDate(runoff.date)}.`, cite: [...city('Consolidated Primary: Tuesday, February 23, 2027'), ...city('The top two candidates advance to the April 6, 2027, Consolidated Election.')] },
-        { text: "We found no City or County page that applies the age rule to this special election by name. The County Clerk's qualifications page says 18 by the general election and does not mention 17. If you are unsure, ask the Cook County Clerk before you go.", cite: cite('https://www.cookcountyclerkil.gov/elections/voter-registration/voter-qualifications', 'Cook County Clerk: voter qualifications', 'At least 18 years old by the general election') },
+        { text: "We found no City or County page that applies the age rule to this special election by name. The County Clerk's qualifications page says 18 by the general election and does not mention 17. So check with the Cook County Clerk before you count on voting.", cite: cite('https://www.cookcountyclerkil.gov/elections/voter-registration/voter-qualifications', 'Cook County Clerk: voter qualifications', 'At least 18 years old by the general election') },
       ] },
       { h: 'Chicago, age 17', items: [
         { text: `State law calls Chicago's ${electionDay(chicago.date)} vote for mayor the consolidated primary. A majority wins then; if no one has a majority, there is a runoff on ${longDate(runoff.date)}.`, cite: cite(runoff.ifNeededUrl!, 'Illinois law, 65 ILCS 20/21-5', 'The candidate receiving a majority of the votes cast for mayor at the consolidated primary election shall be declared mayor. If no candidate receives a majority of the votes, a runoff election shall be held at the consolidated election') },
