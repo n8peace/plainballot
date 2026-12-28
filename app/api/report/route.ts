@@ -18,6 +18,9 @@ const NEXT = {
   byHand: 'This report needs a person. No automatic recheck has started.',
 };
 
+/** An @name in a voter's words must not notify anyone on GitHub: an invisible space breaks the mention. */
+const quiet = (words: string) => words.replace(/@/g, '@\u200b');
+
 // Reports go to the research repo, where the recheck runs and corrections are published.
 const REPO = DATA_REPO_URL.replace('https://github.com/', '');
 
@@ -49,7 +52,7 @@ export async function POST(req: Request) {
   const body = (next: string) => `A voter reported a problem on Plain Ballot.
 
 **What they said**
-> ${r.details.replace(/\n/g, '\n> ')}
+> ${quiet(r.details).replace(/\n/g, '\n> ')}
 
 ${r.sourceUrl ? `**Source they pointed to:** ${r.sourceUrl}\n\n` : ''}${next}
 
