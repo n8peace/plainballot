@@ -29,7 +29,8 @@ export const deadlineZone = (e: Pick<Election2027, 'state' | 'registerBy'>) => e
 
 function lead(e: Election2027): string {
   const state = e.state === 'dc' ? 'the District of Columbia' : STATES[e.state];
-  if (e.area) return `Only in ${electionPlace(e)}${e.areaDetail ? ` (${e.areaDetail}, ${state})` : `, ${state}`}`;
+  // A parish list for each district is too long for one line, and the linked page has it.
+  if (e.area) return `Only in ${electionPlace(e)}${e.areaDetail && !e.areaDetail.includes(';') ? ` (${e.areaDetail}, ${state})` : `, ${state}`}`;
   if (e.localContestOnly && !e.statewideQuestion) return `Only where an area has a contest, in ${state}`;
   return `In ${state}`;
 }
