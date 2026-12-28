@@ -161,6 +161,8 @@ export interface Ballot {
   /** True when only some of the ballot is covered (outside California: federal races only). */
   partial?: boolean;
   electionDate: string; // YYYY-MM-DD
+  /** True beginning the day after this ballot's election, in Eastern time. */
+  electionPassed?: boolean;
   place: string;
   sample: boolean;
   notice?: string;

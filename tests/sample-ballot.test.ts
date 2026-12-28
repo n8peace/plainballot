@@ -1,8 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SAMPLE_BALLOT } from '../lib/ballot/sample';
+import { getBallot } from '../lib/ballot';
 import { sampleBallotHeader } from '../lib/sample-ballot-header';
 
 describe('sample ballot header', () => {
+  it('tells API readers whether the election has passed', async () => {
+    vi.useFakeTimers({ now: new Date('2026-11-03T17:00:00Z'), toFake: ['Date'] });
+    expect((await getBallot('sample')).electionPassed).toBe(false);
+
+    vi.setSystemTime(new Date('2026-11-04T17:00:00Z'));
+    expect((await getBallot('sample')).electionPassed).toBe(true);
+  });
+
   it('labels a past election as an example and points to the next election', () => {
     const header = sampleBallotHeader(SAMPLE_BALLOT, '2026-12-06');
 
