@@ -10,10 +10,11 @@
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CITY_CANDIDATE_LISTS, type CityCandidateList } from '../lib/city-candidates';
 import { HAND_CHECKS, NEEDS_PERSON, polite, stale, type Gate } from '../lib/election-sources';
 import { ELECTIONS_2027, NOTE_FACTS, PARTY_LAWS, type Confirmation, type Election2027 } from '../lib/elections-2027';
 import { electionIsOver, todayEastern } from '../lib/next-election';
-import { checkEntry, fetchSource } from './check-next-elections';
+import { checkEntry, fetchSource, normalize, pageText } from './check-next-elections';
 import { checkTerm } from './check-terms';
 
 // One download per scan per run, however many entries cite it.
@@ -21,6 +22,27 @@ const prints = new Map<string, Promise<string>>();
 function fingerprint(url: string): Promise<string> {
   if (!prints.has(url)) prints.set(url, fetchSource(url).then(async (res) => createHash('sha256').update(Buffer.from(await res.arrayBuffer())).digest('hex')));
   return prints.get(url)!;
+}
+
+export function ballotOrderProblem(text: string, list: Pick<CityCandidateList, 'ballotStart' | 'ballotEnd' | 'candidates'>): string | null {
+  const content = normalize(text.replace(/&(?:ldquo|rdquo|quot);/gi, '"'));
+  const start = normalize(list.ballotStart);
+  const end = content.indexOf(normalize(list.ballotEnd));
+  const from = end === -1 ? -1 : content.lastIndexOf(start, end);
+  if (from === -1) return 'the official ballot order section was not found';
+  const shown = content.slice(from + start.length, end).trim();
+  const expected = normalize(list.candidates.map(({ name }) => name).join(' '));
+  return shown === expected ? null : 'the names in the official ballot order do not match';
+}
+
+async function checkCandidateList(list: CityCandidateList, gate: Gate): Promise<string | null> {
+  const closed = await gate(list.sourceUrl);
+  if (closed) return closed;
+  try {
+    return ballotOrderProblem(await pageText(list.sourceUrl), list);
+  } catch (err) {
+    return `could not read the source (${(err as Error).message})`;
+  }
 }
 
 async function checkConfirmation(c: Confirmation, date: string): Promise<string | null> {
@@ -124,9 +146,13 @@ async function main() {
   const current = ELECTIONS_2027.filter((e) => !electionIsOver(e.date, todayEastern(today)));
   let failed = 0;
   let unread = 0;
-  // The laws are checked on their own, so they stay checked after any one election has passed.
+  // Laws and published ballot lists stay checked after any one election has passed.
   const checks = [
     ...current.map((e) => ({ name: `${e.state} ${e.date}`, run: () => problemsWith(e, gate, todayEastern(today)) })),
+    ...CITY_CANDIDATE_LISTS.map((list) => ({
+      name: `${list.slug} ballot order`,
+      run: async () => ({ problems: [await checkCandidateList(list, gate)], checked: list.checked }),
+    })),
     ...[...PARTY_LAWS, ...NOTE_FACTS].map((law) => ({
       name: law.label,
       run: async () => ({ problems: [(await gate(law.url)) ?? (await checkTerm({ sourceUrl: law.url, snippet: law.snippet }))], checked: law.checked }),

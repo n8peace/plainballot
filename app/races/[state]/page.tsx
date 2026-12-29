@@ -11,6 +11,7 @@ import { anchor2027, has2027 } from '@/lib/elections-2027';
 import { DeadlineLines } from '@/components/DeadlineLines';
 import { openDeadlines } from '@/lib/deadlines';
 import { utcHour } from '@/lib/state-time';
+import { EVANSTON_ELECTION_PATH } from '@/lib/city-candidates';
 import '../../paper.css';
 
 export const revalidate = 86400;
@@ -92,6 +93,9 @@ export default async function StateRaces({ params }: PageProps<'/races/[state]'>
           </div>
           {has2027(page.code) && (
             <p className="pp-meta"><Link href={`/elections/2027#${anchor2027(page.code)}`}>Elections in {name} in 2027</Link></p>
+          )}
+          {page.code === 'il' && (
+            <p className="pp-meta"><Link className="pp-link" href={EVANSTON_ELECTION_PATH}>Evanston mayor candidates 2027</Link></p>
           )}
         </section>
         <p className="pp-race-return"><Link href="/">See every race on your ballot</Link></p>

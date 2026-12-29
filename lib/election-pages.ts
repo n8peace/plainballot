@@ -1,7 +1,8 @@
-// One page per election a voter would search for, built only from lib/elections-2027.ts. An entry's
+// One page per election a voter would search for, grouped from lib/elections-2027.ts. An entry's
 // page is its state plus what kind of election it is, so a primary, general, and runoff share a
 // page when their scope matches, and no address carries a date: a moved date never moves a page.
 import { ELECTIONS_2027, mayNotBeHeld, type Election2027 } from './elections-2027';
+import { cityCandidates } from './city-candidates';
 import { newest } from './newest';
 import { electionIsOver, todayEastern } from './next-election';
 import { SITE_URL } from './share';
@@ -89,11 +90,15 @@ export function electionPage(slug: string): ElectionPage | undefined {
 }
 
 export function pageTitle(p: ElectionPage): string {
+  const list = cityCandidates(p.slug);
+  if (list) return list.title;
   const full = `${p.heading} · Plain Ballot`;
   return full.length <= 60 ? full : p.heading;
 }
 
 export function pageDescription(p: ElectionPage): string {
+  const list = cityCandidates(p.slug);
+  if (list) return list.description;
   const days = new Map<string, boolean>();
   for (const e of p.elections) {
     const day = new Date(`${e.date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -120,5 +125,5 @@ export function pageChanged(p: ElectionPage, today = todayEastern()): string {
     after.setUTCDate(after.getUTCDate() + 1);
     return after.toISOString().slice(0, 10);
   });
-  return newest(...p.elections.map((e) => e.since), ...passed, ...closed)!;
+  return newest(cityCandidates(p.slug)?.checked, ...p.elections.map((e) => e.since), ...passed, ...closed)!;
 }

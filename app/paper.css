@@ -368,3 +368,9 @@
 .pp-state-list .pp-register-options li { display: list-item; padding: 0; border: 0; }
 .pp-state-index { border-top: 1px solid var(--rule-strong); }
 .pp-edition-head .pp-meta + .pp-headline { margin-top: 16px; }
+
+.pp-city-ballot { max-width: 640px; margin: 16px 0 32px; }
+.pp-city-ballot .pp-headline.sm { margin: 0 0 8px; text-wrap: wrap; }
+.pp-city-ballot p:not(.pp-meta) { margin: 0; }
+.pp-city-ballot ol { margin: 4px 0 12px; padding-left: 28px; }
+.pp-city-ballot li a { display: inline-flex; align-items: center; min-height: 44px; }

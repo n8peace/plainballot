@@ -10,6 +10,7 @@ import { RegisterBy } from '@/components/RegisterBy';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { STATE_OFFICES } from '@/lib/answers';
 import { longDate } from '@/lib/ballot/state-races';
+import { cityCandidates } from '@/lib/city-candidates';
 import { electionPage, electionPages, pageChanged, pageDescription, pageTitle } from '@/lib/election-pages';
 import { PAGE_2027, anchor2027, electionPlace, electionTitle, isPrimary, mayNotBeHeld, officesLabel, showsPartyNote } from '@/lib/elections-2027';
 import { deadlineZone } from '@/lib/deadlines';
@@ -43,6 +44,7 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
   const p = electionPage((await params).slug);
   if (!p) notFound();
   const state = STATES[p.code];
+  const list = cityCandidates(p.slug);
   const updated = newest(lastChanged(['app/elections/2027/[slug]/page.tsx']), pageChanged(p))!;
   // Where: each distinct area, and the whole state or district for an election with none.
   const wide = p.elections.some((e) => !e.area && !e.localContestOnly);
@@ -59,7 +61,7 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
     {
       '@context': 'https://schema.org',
       '@type': 'WebPage',
-      name: p.heading,
+      name: list?.question ?? p.heading,
       description: pageDescription(p),
       url: p.url,
       inLanguage: 'en-US',
@@ -85,11 +87,27 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
         <ThemeToggle />
       </header>
       <main className="pp-edition">
-        <div className="pp-edition-head">
-          <p className="pp-meta"><Link href="/elections/2027">Elections in 2027</Link> · {state} · Updated <time dateTime={updated}>{longDate(updated)}</time></p>
-          <h1 className="pp-headline sm">{p.heading}</h1>
-          <p className="pp-deck sm">{where.join(' ')}</p>
-        </div>
+        {list ? (
+          <section className="pp-city-ballot" aria-labelledby="city-ballot-heading">
+            <h1 id="city-ballot-heading" className="pp-headline sm">{list.question}</h1>
+            <p>{list.answer}</p>
+            <ol>
+              {list.candidates.map(({ name, campaignUrl }) => (
+                <li key={name}><a href={campaignUrl} rel="nofollow noopener">{name}</a></li>
+              ))}
+            </ol>
+            <p className="pp-meta">Updated <time dateTime={list.checked}>{longDate(list.checked)}</time></p>
+            <p className="pp-meta"><LinkedText parts={list.sourceNote} /></p>
+            <p className="pp-meta"><LinkedText parts={list.notice} /></p>
+            <p className="pp-meta">We list every name on the official ballot and don&apos;t endorse anyone.</p>
+          </section>
+        ) : (
+          <div className="pp-edition-head">
+            <p className="pp-meta"><Link href="/elections/2027">Elections in 2027</Link> · {state} · Updated <time dateTime={updated}>{longDate(updated)}</time></p>
+            <h1 className="pp-headline sm">{p.heading}</h1>
+            <p className="pp-deck sm">{where.join(' ')}</p>
+          </div>
+        )}
         {p.elections.map((e) => (
           <section key={`${e.date} ${e.area ?? ''}`} className="pp-state-section">
             <h2 className="pp-kicker">{electionTitle(e)}{e.area ? `, ${electionPlace(e)}` : ''}</h2>

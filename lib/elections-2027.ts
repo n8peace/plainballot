@@ -535,7 +535,7 @@ const CHICAGO_INFO: VoterInfo[] = [
   },
 ];
 // The address says 2025; the page is the City Clerk's page for the 2027 special mayoral election.
-const EVANSTON_CLERK = 'https://www.cityofevanston.org/government/city_clerks_office/2025_consolidated_elections/index.php';
+export const EVANSTON_CLERK = 'https://www.cityofevanston.org/government/city_clerks_office/2025_consolidated_elections/index.php';
 const IL_LAW = (section: string) => `https://www.ilga.gov/documents/legislation/ilcs/documents/001000050K${section}.htm`;
 const MO_CALENDAR = 'https://www.sos.mo.gov/elections/calendar/2027cal';
 const MO_DATE_LAW = 'https://revisor.mo.gov/main/OneSection.aspx?section=115.121';
