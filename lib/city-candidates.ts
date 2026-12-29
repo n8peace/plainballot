@@ -18,7 +18,7 @@ export type CityCandidateList = {
 export const EVANSTON_CANDIDATES: CityCandidateList = {
   slug: 'illinois-evanston-city-election',
   checked: '2026-12-28',
-  title: 'Evanston mayor candidates 2027: who is on the ballot',
+  title: 'Evanston mayor candidates 2027: Illinois primary ballot',
   description: 'Evanston mayor candidates 2027, in official ballot order for the February 23 primary, with links to campaign sites.',
   question: 'Who is running for mayor of Evanston in 2027?',
   answer: "Evanston's February 23, 2027, mayoral primary ballot lists six names in ballot order.",
