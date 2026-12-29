@@ -1,0 +1,21 @@
+name: Candidate list freshness
+# Every Tuesday, the day after the weekly recheck, checks that no candidate list shown on other
+# sites has gone blank or will by tomorrow. A failed run emails the repo owner. No network reads.
+on:
+  schedule:
+    - cron: '47 15 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check:list-freshness
