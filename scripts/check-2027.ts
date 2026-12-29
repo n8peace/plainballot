@@ -58,7 +58,7 @@ export function pdfCandidateProblem(text: string, list: CityCandidateList): stri
   return null;
 }
 
-async function checkCandidateList(list: CityCandidateList, gate: Gate): Promise<string | null> {
+export async function checkCandidateList(list: CityCandidateList, gate: Gate): Promise<string | null> {
   const closed = await gate(list.sourceUrl);
   if (closed) return closed;
   try {

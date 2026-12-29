@@ -27,9 +27,9 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'X-Frame-Options', value: 'DENY' },
         ],
       },
+      { source: '/:path((?!embed/).*)', headers: [{ key: 'X-Frame-Options', value: 'DENY' }] },
       { source: '/', headers: [{ key: 'Link', value: '</index.md>; rel="alternate"; type="text/markdown"' }] },
       { source: '/:path((?!api/|md/|mcp|_next/|d/)[^.]+)', headers: [{ key: 'Link', value: '</:path.md>; rel="alternate"; type="text/markdown"' }] },
     ];

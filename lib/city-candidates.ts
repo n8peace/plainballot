@@ -28,7 +28,7 @@ export type CityCandidateList = {
 
 export const EVANSTON_CANDIDATES: CityCandidateList = {
   slug: 'illinois-evanston-city-election',
-  checked: '2026-12-28',
+  checked: '2026-12-29',
   title: 'Evanston mayor candidates 2027: Illinois primary ballot',
   description: 'Evanston mayor candidates 2027, in official ballot order for the February 23 primary, with links to campaign sites.',
   question: 'Who is running for mayor of Evanston in 2027?',
@@ -63,7 +63,7 @@ const PHOENIX_RESULTS = 'https://www.phoenix.gov/content/dam/phoenix/cityclerksi
 const PHOENIX_RUNOFF = 'https://www.phoenix.gov/newsroom/city-clerk-news/3287.html';
 
 export const MIAMI_CANDIDATES: CityCandidateList = {
-  slug: 'florida-miami-dade-special-election', checked: '2026-12-28',
+  slug: 'florida-miami-dade-special-election', checked: '2026-12-29',
   title: 'Florida Senate 39 special election candidates 2027',
   description: 'Florida Senate District 39 and House Districts 111 and 112 Republican special primary candidates on January 26, 2027, in official sample ballot order.',
   question: 'Who is on the Miami-Dade special primary ballot?',
@@ -80,7 +80,7 @@ export const MIAMI_CANDIDATES: CityCandidateList = {
 };
 
 export const PHOENIX_CANDIDATES: CityCandidateList = {
-  slug: 'arizona-phoenix-city-election', checked: '2026-12-28',
+  slug: 'arizona-phoenix-city-election', checked: '2026-12-29',
   title: 'Phoenix City Council runoff candidates 2027, Arizona',
   description: 'Phoenix City Council runoff candidates for Districts 2 and 4 on March 9, 2027, from the City Clerk official November results.',
   question: 'Who is in the Phoenix City Council runoff?',
