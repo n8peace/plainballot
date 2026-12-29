@@ -22,6 +22,8 @@ export type CityCandidateList = {
     candidates: readonly string[];
   }[];
   details?: readonly string[];
+  /** When the list is not every name in its source, what it does hold. */
+  promise?: string;
 };
 
 export const EVANSTON_CANDIDATES: CityCandidateList = {
@@ -91,6 +93,7 @@ export const PHOENIX_CANDIDATES: CityCandidateList = {
     { label: 'District 4', sourceStart: 'Phoenix Dist 4-Councilmember', sourceEnd: 'Phoenix Dist 6-Councilmember', sourceNames: ['HARDER, ASHLEY', 'HERMES, ED', 'HERNANDEZ, CASSANDRA', 'JIMENEZ, PATRICIA', 'LAUER, ZACHARY', 'MAZZOCCO, MICHAEL', 'OLIVIERI, ROBB', 'SCHMITZ, MEGAN'], candidates: ['Ashley Harder', 'Ed Hermes'] },
   ],
   details: ['The top two from each district advance, according to the City Clerk. No runoff ballot was available when this list was compiled; these pairs are alphabetical by last name.'],
+  promise: "We list both finalists in each district and don't endorse anyone.",
 };
 
 export const CITY_CANDIDATE_LISTS = [EVANSTON_CANDIDATES, MIAMI_CANDIDATES, PHOENIX_CANDIDATES];
