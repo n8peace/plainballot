@@ -163,24 +163,41 @@ describe('ballot box output', () => {
     expect(framing.headers.find((header) => header.key === 'X-Frame-Options')?.value).toBe('DENY');
   });
 
-  it('provides three copyable, titled snippets and a live example', () => {
+  it('renders the soonest list and code before JavaScript, with all choices', () => {
+    on('2026-12-29');
     const html = renderToStaticMarkup(createElement(PutABallotOnYourSite));
     expect(String(metadata.title).length).toBeLessThanOrEqual(60);
     expect(String(metadata.description).length).toBeGreaterThanOrEqual(120);
     expect(String(metadata.description).length).toBeLessThanOrEqual(155);
     expect(html).toContain('class="pp-mast"');
-    expect(html).toContain('tabindex="0"');
+    expect(html).toContain('Your city, county, or state');
     expect(html).toContain('It sets no cookies, and we record nothing about your readers.');
-    expect(html).toContain('Live example');
-    expect(html.match(/>Copy the code</g)).toHaveLength(3);
+    expect(html).toContain('An example. Search or pick yours above.');
+    expect(html.match(/>Copy the code</g)).toHaveLength(1);
+    expect(html).toContain('Covers Senate 39 and House 111 and 112 only');
+    expect(html).toContain(`/embed/${CITY_CANDIDATE_LISTS[1].slug}`);
+    expect(html).not.toContain(`/embed/${CITY_CANDIDATE_LISTS[0].slug}`);
+    expect(html.indexOf('Your city, county, or state')).toBeLessThan(html.indexOf('Miami-Dade County, Florida'));
+    expect(html.indexOf('Miami-Dade County, Florida')).toBeLessThan(html.indexOf('Copy the code'));
+    expect(html.indexOf('Copy the code')).toBeLessThan(html.indexOf('<iframe'));
+    expect(html.indexOf('<iframe')).toBeLessThan(html.indexOf('candidate-list-code'));
+    expect(html.indexOf('candidate-list-code')).toBeLessThan(html.indexOf('How it works'));
     for (const list of CITY_CANDIDATE_LISTS) {
       const snippet = ballotBoxSnippet(list.slug)!;
       expect(snippet).toContain(`title="${electionPage(list.slug)!.heading}"`);
       expect(snippet).toContain('loading="lazy"');
       expect(snippet).toContain(`<a href="${ballotBoxOffice(list.slug)!.url}">${ballotBoxOffice(list.slug)!.name}</a>`);
-      expect(html).toContain(`/embed/${list.slug}`);
+      expect(html).toContain(list.electionDate!);
       expect(LLMS_TXT).not.toContain(`/embed/${list.slug}`);
     }
+  });
+
+  it('offers only elections that have not ended in Eastern time', () => {
+    on('2027-02-24');
+    const html = renderToStaticMarkup(createElement(PutABallotOnYourSite));
+    expect(html).not.toContain('/embed/illinois-evanston-city-election');
+    expect(html).not.toContain('/embed/florida-miami-dade-special-election');
+    expect(html).toContain('/embed/arizona-phoenix-city-election');
   });
 
   it('keeps embed URLs out of the sitemap', async () => {

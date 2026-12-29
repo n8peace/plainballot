@@ -1,20 +1,31 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { CopyBallotBox } from '@/components/CopyBallotBox';
+import { CandidateListPicker, type CandidateListChoice } from '@/components/CandidateListPicker';
 import { CITY_CANDIDATE_LISTS } from '@/lib/city-candidates';
+import { CANDIDATE_LIST_PLACES } from '@/lib/candidate-list-search';
 import { ballotBoxHeight, ballotBoxSnippet } from '@/lib/ballot-box-snippet';
 import { electionPage } from '@/lib/election-pages';
+import { electionIsOver, todayEastern } from '@/lib/next-election';
 import { pageMetadata } from '@/lib/seo';
 import '../paper.css';
 
 export const metadata: Metadata = pageMetadata({
   title: 'Put your local candidate list on your site',
-  description: 'Show readers who is on your local ballot. Paste our free candidate list into your site like a YouTube video. Names come from the election office.',
+  description: 'Add a free candidate list to your site like a YouTube video. Choose an available local election, copy the code, and show names from election offices.',
   path: '/put-a-ballot-on-your-site',
 });
 
 export default function PutABallotOnYourSite() {
-  const example = CITY_CANDIDATE_LISTS[0];
+  const choices: CandidateListChoice[] = CITY_CANDIDATE_LISTS
+    .filter((list) => list.electionDate && !electionIsOver(list.electionDate, todayEastern()))
+    .sort((a, b) => a.electionDate!.localeCompare(b.electionDate!))
+    .flatMap((list) => {
+      const page = electionPage(list.slug);
+      const snippet = ballotBoxSnippet(list.slug);
+      const place = CANDIDATE_LIST_PLACES[list.slug];
+      if (!page || !snippet || !place || !list.electionDate) return [];
+      return [{ slug: list.slug, place: place.label, election: place.election, date: list.electionDate, heading: page.heading, snippet, height: ballotBoxHeight(list.slug), scope: place.scope }];
+    });
   return <div className="paper">
     <header className="pp-mast">
       <p className="pp-title"><Link href="/">Plain Ballot</Link></p>
@@ -23,22 +34,9 @@ export default function PutABallotOnYourSite() {
     <main className="pp-edition">
       <div className="pp-edition-head">
         <h1 className="pp-headline sm">Put your local candidate list on your site</h1>
-        <p className="pp-deck sm">This is a list of who&apos;s on your local ballot. You paste it into your site the way you&apos;d paste in a YouTube video. The names come from the election office, and the list shows the day we last checked them.</p>
+        <p className="pp-deck sm">This is a list of who&apos;s on your local ballot. You paste it into your site the way you&apos;d paste in a YouTube video.</p>
       </div>
-      <section className="pp-state-section" aria-labelledby="example-heading">
-        <h2 id="example-heading" className="pp-kicker">Live example</h2>
-        <iframe src={`/embed/${example.slug}`} title={electionPage(example.slug)!.heading} loading="lazy" style={{ width: '100%', height: ballotBoxHeight(example.slug), border: 0 }} referrerPolicy="strict-origin-when-cross-origin" />
-      </section>
-      {CITY_CANDIDATE_LISTS.map((list) => {
-        const page = electionPage(list.slug);
-        const snippet = ballotBoxSnippet(list.slug);
-        if (!page || !snippet) return null;
-        return <section key={list.slug} className="pp-state-section" aria-labelledby={`snippet-${list.slug}`}>
-          <h2 id={`snippet-${list.slug}`} className="pp-kicker">{page.heading}</h2>
-          <p className="pp-meta"><CopyBallotBox snippet={snippet} /></p>
-          <pre tabIndex={0} aria-label={`${page.heading} embed code`} style={{ overflowX: 'auto', whiteSpace: 'pre', fontSize: 13 }}><code>{snippet}</code></pre>
-        </section>;
-      })}
+      <CandidateListPicker choices={choices} />
       <section className="pp-state-section" aria-labelledby="terms-heading">
         <h2 id="terms-heading" className="pp-kicker">How it works</h2>
         <p className="pp-meta">It&apos;s free, with no account and no ads. Remove it any time by deleting the code.</p>
