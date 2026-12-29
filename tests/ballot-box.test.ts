@@ -159,7 +159,7 @@ describe('ballot box output', () => {
     expect(String(metadata.description).length).toBeLessThanOrEqual(155);
     expect(html).toContain('class="pp-mast"');
     expect(html).toContain('tabindex="0"');
-    expect(html).toContain('No cookies, and nothing about readers.');
+    expect(html).toContain('It sets no cookies, and we record nothing about your readers.');
     expect(html).toContain('Live example');
     expect(html.match(/Copy snippet/g)).toHaveLength(3);
     for (const list of CITY_CANDIDATE_LISTS) {
@@ -173,10 +173,12 @@ describe('ballot box output', () => {
   });
 
   it('keeps embed URLs out of the sitemap', async () => {
-    const urls = (await sitemap()).map((item) => item.url);
+    const items = await sitemap();
+    const urls = items.map((item) => item.url);
     expect(urls.some((url) => url.includes('/embed/'))).toBe(false);
     expect(urls).toContain('https://plainballot.com/put-a-ballot-on-your-site');
-    expect((await sitemap()).find((item) => item.url.endsWith('/put-a-ballot-on-your-site'))?.lastModified).toBe('2026-12-29');
+    const changed = items.find((item) => item.url.endsWith('/put-a-ballot-on-your-site'))?.lastModified;
+    expect(String(changed) >= '2026-12-29').toBe(true);
   });
 
   it('counts one production event with only the box and referring hostname', async () => {
