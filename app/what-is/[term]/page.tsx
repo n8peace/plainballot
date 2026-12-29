@@ -52,7 +52,14 @@ export default async function TermPage({ params }: PageProps<'/what-is/[term]'>)
           <p className="pp-meta"><Link href="/what-is">Ballot words</Link> · {t.name} · Updated <time dateTime={updated}>{longDate(updated)}</time></p>
           <h1 className="pp-headline sm">{t.q}</h1>
           <p className="pp-deck sm">{t.answer}</p>
-          <p className="pp-meta">Source: <a href={t.sourceUrl}>{sourceHost(t.sourceUrl)}</a>, which says: “{t.snippet}”</p>
+          {t.holder && (
+            <>
+              <h2 className="pp-kicker">Who won the office?</h2>
+              <p>{t.holder.text}</p>
+              <p className="pp-meta">Sources: {t.holder.links.map((l, i) => <span key={l.url}>{i > 0 && '; '}<a href={l.url}>{l.name}</a></span>)}</p>
+            </>
+          )}
+          <p className="pp-meta">Source: <a href={t.sourceUrl}>{sourceHost(t.sourceUrl)}</a>{t.sourceNote && ` (${t.sourceNote})`}, which says: “{t.snippet}”</p>
         </div>
         <section className="pp-state-section">
           <h2 className="pp-kicker">{t.examplesTitle} ({examples.length})</h2>

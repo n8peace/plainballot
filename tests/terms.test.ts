@@ -87,6 +87,21 @@ describe('ballot words', () => {
   });
 });
 
+describe('who won an office', () => {
+  it('names the certified winner with an official source, and the superintendent answer follows the 2026 law', () => {
+    const held = TERMS.filter((t) => t.holder);
+    expect(held.map((t) => t.slug)).toEqual(['california-controller', 'california-insurance-commissioner', 'california-superintendent-of-public-instruction']);
+    for (const t of held) {
+      expect(t.holder!.text, t.slug).toMatch(/won the November 3, 2026, election with \d+\.\d% of the vote/);
+      expect(t.holder!.text, t.slug).not.toMatch(/[—–]/);
+      expect(new URL(t.holder!.links[0].url).hostname, t.slug).toMatch(/\.sos\.ca\.gov$/);
+    }
+    const chief = TERMS.find((t) => t.slug === 'california-superintendent-of-public-instruction')!;
+    expect(chief.answer).toContain('An education commissioner appointed by the governor runs the department');
+    expect(chief.answer).not.toContain('elected head');
+  });
+});
+
 describe('term page search tags', () => {
   it('fit the search limits', async () => {
     const { searchTitle, searchDescription } = await import('../lib/seo');
