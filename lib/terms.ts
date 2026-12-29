@@ -17,6 +17,10 @@ export type Term = {
   sourceUrl: string;
   /** Exact words from that page. */
   snippet: string;
+  /** Said beside the quote when the page is older than a change the answer describes. */
+  sourceNote?: string;
+  /** For an elected office: who won it last and when the term starts, each from an official page. */
+  holder?: { text: string; links: { name: string; url: string }[] };
   /** YYYY-MM-DD, the day the snippet was last matched on the page. */
   checked: string;
   /** YYYY-MM-DD, the day the answer went up or last changed. Bump it when the answer or source changes. */
@@ -26,6 +30,10 @@ export type Term = {
   /** Which researched races show the term. */
   shows: (c: RawContest) => boolean;
 };
+
+const SOV = 'https://elections.cdn.sos.ca.gov/statewide-elections/2026-general/sov';
+const CA_TERMS = { name: 'California Secretary of State, terms of office', url: 'https://elections.cdn.sos.ca.gov/statewide-elections/2026-primary/election-guide/section-01-general-info.pdf' };
+const certified = (file: string) => ({ name: 'California Secretary of State, certified results', url: `${SOV}/${file}.pdf` });
 
 const state = (c: RawContest) => String(c.division ?? '').split('/')[0];
 const localDivision = (c: RawContest) => {
@@ -119,8 +127,9 @@ export const TERMS: Term[] = [
     answer: 'The California State Controller takes in and pays out public money and reports on state and local finances. The office also runs some tax laws, collects money owed to the state, and enforces unclaimed property laws.',
     sourceUrl: 'https://lao.ca.gov/analysis_2003/general_govt/gen_12_0840_anl03.htm',
     snippet: 'The State Controller is responsible for (1) the receipt and disbursement of public funds, (2) reporting on the financial condition of the state and local governments, (3) administering certain tax laws and collecting amounts due the state, and (4) enforcing unclaimed property laws.',
-    checked: '2026-12-28',
-    since: '2026-12-28',
+    holder: { text: 'Malia M. Cohen, the incumbent, won the November 3, 2026, election with 65.6% of the vote. The four-year term starts January 4, 2027.', links: [certified('29-sco'), CA_TERMS] },
+    checked: '2026-12-29',
+    since: '2026-12-29',
     examplesTitle: 'California State Controller races on Plain Ballot',
     shows: (c) => state(c) === 'ca' && c.kind === 'candidate' && /^controller$/i.test(String(c.office ?? '').trim()),
   },
@@ -131,8 +140,9 @@ export const TERMS: Term[] = [
     answer: 'The California Insurance Commissioner runs the Department of Insurance, which regulates insurance. The department oversees rates, checks that insurers can pay claims, licenses agents and brokers, reviews insurers\' conduct, handles complaints, and investigates fraud.',
     sourceUrl: 'https://www.insurance.ca.gov/0500-about-us/02-department/',
     snippet: 'Under the Commissioner’s direction, the Department uses its authority to protect Californians from insurance rates that are excessive, inadequate, or unfairly discriminatory, oversee insurer solvency to pay claims, set standards for agents and broker licensing, perform market conduct reviews of insurance companies, resolve consumer complaints, and investigate and prosecute insurance fraud.',
-    checked: '2026-12-28',
-    since: '2026-12-28',
+    holder: { text: 'Jane Kim won the November 3, 2026, election with 54.3% of the vote. The four-year term starts January 4, 2027.', links: [certified('38-ic'), CA_TERMS] },
+    checked: '2026-12-29',
+    since: '2026-12-29',
     examplesTitle: 'California Insurance Commissioner races on Plain Ballot',
     shows: (c) => state(c) === 'ca' && c.kind === 'candidate' && /^insurance commissioner$/i.test(String(c.office ?? '').trim()),
   },
@@ -140,11 +150,13 @@ export const TERMS: Term[] = [
     slug: 'california-superintendent-of-public-instruction',
     q: "What is California's Superintendent of Public Instruction?",
     name: 'California Superintendent of Public Instruction',
-    answer: 'The California Superintendent of Public Instruction is the elected head of the California Department of Education. The department runs education programs, allocates funding, collects data, and checks that school districts follow the law.',
+    answer: 'California’s Superintendent of Public Instruction is a statewide elected official. Under a 2026 law, the job stops running the California Department of Education in January 2027. An education commissioner appointed by the governor runs the department instead, and the superintendent serves on state education boards.',
     sourceUrl: 'https://lao.ca.gov/Publications/Report/5165',
     snippet: 'The Superintendent of Public Instruction (SPI) is an elected official who implements laws and programs as head of the California Department of Education (CDE).',
-    checked: '2026-12-28',
-    since: '2026-12-28',
+    sourceNote: 'the state Legislative Analyst’s March 2026 report, written before the law passed',
+    holder: { text: 'Richard Barrera won the November 3, 2026, election with 59.0% of the vote. The four-year term starts January 4, 2027.', links: [certified('77-spi'), CA_TERMS, { name: 'CapRadio, on the new law', url: 'https://www.capradio.org/217959' }] },
+    checked: '2026-12-29',
+    since: '2026-12-29',
     examplesTitle: 'California Superintendent of Public Instruction races on Plain Ballot',
     shows: (c) => state(c) === 'ca' && c.kind === 'candidate' && /^superintendent of public instruction$/i.test(String(c.office ?? '').trim()),
   },
