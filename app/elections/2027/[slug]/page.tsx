@@ -178,7 +178,7 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
           </ul>
         </section>
         <div className="pp-race-return">
-          {list && <p className="pp-meta"><Link href="/put-a-ballot-on-your-site">Run a local site? Put this ballot on it</Link></p>}
+          {list && <p className="pp-meta"><Link href="/put-a-ballot-on-your-site">Run a local site? Put this candidate list on it</Link></p>}
           <p className="pp-next-step"><Link className="pp-btn" href={`/elections/2027#${anchor2027(p.code)}`}>See other 2027 elections</Link></p>
           {sisters.map((o) => (
             <p key={o.slug} className="pp-meta"><Link className="pp-next-link" href={o.path}>{o.heading}</Link></p>

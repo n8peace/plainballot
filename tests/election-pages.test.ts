@@ -89,7 +89,7 @@ describe('2027 election pages', () => {
 
   it('links each full ballot page to the box instructions', async () => {
     for (const slug of ['illinois-evanston-city-election', 'florida-miami-dade-special-election', 'arizona-phoenix-city-election']) {
-      expect(await html(slug)).toContain('href="/put-a-ballot-on-your-site">Run a local site? Put this ballot on it</a>');
+      expect(await html(slug)).toContain('href="/put-a-ballot-on-your-site">Run a local site? Put this candidate list on it</a>');
     }
   });
 
