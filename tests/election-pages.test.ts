@@ -85,6 +85,12 @@ describe('2027 election pages', () => {
     expect(await html('florida-special-election')).toContain('href="/elections/2027/florida-miami-dade-special-election"');
   });
 
+  it('links each full ballot page to the box instructions', async () => {
+    for (const slug of ['illinois-evanston-city-election', 'florida-miami-dade-special-election', 'arizona-phoenix-city-election']) {
+      expect(await html(slug)).toContain('href="/put-a-ballot-on-your-site">Run a local site? Put this ballot on it</a>');
+    }
+  });
+
   it('reaches every entry, from its page, both lists, and the sitemap', async () => {
     on('2026-12-23');
     expect(new Set(pages.flatMap((p) => p.elections)).size).toBe(ELECTIONS_2027.length);

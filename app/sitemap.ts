@@ -12,7 +12,7 @@ import { HOME_PAGE_SOURCES } from '@/lib/seo';
 import { ANSWERS, ANSWER_FILES, answerUrl } from '@/lib/answers';
 import { GUIDES, guideUrl } from '@/lib/voter-help';
 
-// Built once per deploy, while git history is on hand. Every date is read from git history or the data feed, never typed by hand.
+// Built once per deploy, while git history is on hand. Dates come from git history or the data feed; the new box copy page has a creation-date floor until its first commit.
 export const dynamic = 'force-static';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -29,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/compare`, lastModified: pageUpdated(citablePage('/compare')), changeFrequency: 'monthly', priority: 0.7 },
     { url: `${SITE_URL}/releases`, lastModified: pageUpdated(citablePage('/releases')), changeFrequency: 'weekly', priority: 0.6 },
     { url: `${SITE_URL}/privacy`, lastModified: lastChanged(['app/privacy']), changeFrequency: 'monthly', priority: 0.3 },
+    { url: `${SITE_URL}/put-a-ballot-on-your-site`, lastModified: newest('2026-12-29', lastChanged(['app/put-a-ballot-on-your-site/page.tsx'])), changeFrequency: 'monthly', priority: 0.3 },
     { url: `${SITE_URL}/terms`, lastModified: lastChanged(['app/terms']), changeFrequency: 'monthly', priority: 0.3 },
     ...(contests.length ? [{ url: `${SITE_URL}/races`, lastModified: newest(...statesCovered(contests).map((c) => statePageChanged(contests, c))), changeFrequency: 'monthly' as const, priority: 0.6 }] : []),
     ...statesCovered(contests).map((code) => ({ url: statePageUrl(code), lastModified: statePageChanged(contests, code), changeFrequency: 'monthly' as const, priority: 0.6 })),
