@@ -14,6 +14,8 @@ import sitemap from '../app/sitemap';
 import { track } from '@vercel/analytics/server';
 
 vi.mock('@vercel/analytics/server', () => ({ track: vi.fn() }));
+// These tests check addresses and the box, not page dates, so skip one git call per sitemap page.
+vi.mock('@/lib/page-dates', async (original) => ({ ...(await original<typeof import('@/lib/page-dates')>()), lastChanged: () => undefined }));
 afterEach(() => vi.useRealTimers());
 
 const response = (slug: string) => GET(new Request(`https://plainballot.com/embed/${slug}`), { params: Promise.resolve({ slug }) } as never);
@@ -161,7 +163,7 @@ describe('ballot box output', () => {
     expect(html).toContain('tabindex="0"');
     expect(html).toContain('It sets no cookies, and we record nothing about your readers.');
     expect(html).toContain('Live example');
-    expect(html.match(/Copy snippet/g)).toHaveLength(3);
+    expect(html.match(/>Copy the code</g)).toHaveLength(3);
     for (const list of CITY_CANDIDATE_LISTS) {
       const snippet = ballotBoxSnippet(list.slug)!;
       expect(snippet).toContain(`title="${electionPage(list.slug)!.heading}"`);
