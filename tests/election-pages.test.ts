@@ -8,6 +8,7 @@ import sitemap from '../app/sitemap';
 import { electionPage, electionPages, pageChanged, pageDescription, pagePath, pageSlug, pageTitle } from '../lib/election-pages';
 import { countdown } from '../lib/countdown';
 import { ELECTIONS_2027, electionTitle } from '../lib/elections-2027';
+import { htmlToMarkdown } from '../lib/markdown';
 import { electionDay } from '../lib/next-election';
 import { SITE_URL } from '../lib/share';
 
@@ -24,6 +25,37 @@ const LOCAL_CONTEST_LINE = 'Only where your area has a contest';
 
 describe('2027 election pages', () => {
   const pages = electionPages();
+
+  it('answers the Evanston mayor search before the election details', async () => {
+    on('2026-12-28');
+    const slug = 'illinois-evanston-city-election';
+    const out = await html(slug);
+    const opening = out.match(/<main[^>]*>(.*?)<\/ol>/)?.[1] ?? '';
+    const names = [...opening.matchAll(/<a href="([^"]+)" rel="nofollow noopener">([^<]+)<\/a>/g)]
+      .map(([, url, name]) => [name, url]);
+    expect(names).toEqual([
+      ['Jeffrey “Jeff” Boarini', 'https://www.jeffbformayor.com/'],
+      ['Stephanie Mendoza', 'https://stephanieformayor.com/'],
+      ['Jane Grover', 'https://www.groverforevanston.com/'],
+      ['Ann Rainey', 'https://www.annrainey.com/'],
+      ['Gilo Logan', 'https://www.giloforevanston.com/'],
+      ['Jeffrey P. “Jeff” Smith', 'https://www.jeff4evanston.org/'],
+    ]);
+    expect(opening).toContain('Who is running for mayor of Evanston in 2027?');
+    expect(opening.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length).toBeLessThanOrEqual(40);
+    expect(out).toContain('Updated <time dateTime="2026-12-28">December 28, 2026</time>');
+    expect(out).toContain('Stephanie Mendoza, is one of the candidates.');
+    expect(out).toContain('https://patch.com/illinois/evanston/evanston-mayoral-candidate-jeff-smith-withdraws-2027-election');
+    expect(out).toContain('a name stays on the ballot after December 17, 2026');
+    expect(out.match(/We list every name on the official ballot and don’t endorse anyone\./g)).toHaveLength(1);
+    const metadata = await generateMetadata(params(slug));
+    expect(metadata.title).toMatch(/Evanston mayor candidates 2027/);
+    expect(String(metadata.title).length).toBeLessThanOrEqual(60);
+    expect(metadata.description).toMatch(/Evanston mayor candidates 2027/);
+    const markdown = htmlToMarkdown(out, `${SITE_URL}/elections/2027/${slug}`);
+    for (const [name, url] of names) expect(markdown).toContain(`[${name}](${url})`);
+    expect(await html('illinois-chicago-city-election')).not.toContain('jeffbformayor.com');
+  });
 
   it('reaches every entry, from its page, both lists, and the sitemap', async () => {
     on('2026-12-23');

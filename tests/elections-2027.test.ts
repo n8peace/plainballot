@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { ELECTIONS_2027, ONE_SOURCE, anchor2027, changed2027, count2027, electionTitle, faq2027, has2027, states2027, wideStates, type Confirmation, type Election2027 } from '../lib/elections-2027';
 import { dateForms, dayForms } from '../scripts/check-next-elections';
 import { stale } from '../lib/election-sources';
-import { verdict } from '../scripts/check-2027';
+import { ballotOrderProblem, verdict } from '../scripts/check-2027';
 import { statePageChanged } from '../lib/ballot/state-races';
 import { STATES } from '../lib/states';
+import { EVANSTON_CANDIDATES } from '../lib/city-candidates';
 
 const e = (state: string, date: string): Election2027 => ({
   state, date, name: 'General Election', sourceUrl: 'https://example.gov', snippet: date, offices: [], checked: '2026-11-17', since: '2026-11-17',
@@ -24,6 +25,17 @@ function twoSourceProblem(x: Election2027): string | null {
 const key = (x: Election2027) => `${x.state} ${x.date}`;
 
 describe('2027 elections', () => {
+  it('requires the full Evanston ballot order inside the official ballot section', () => {
+    const names = ['Jeffrey “Jeff” Boarini', 'Stephanie Mendoza', 'Jane Grover', 'Ann Rainey', 'Gilo Logan', 'Jeffrey P. “Jeff” Smith'];
+    const page = (list: string[]) => `For Mayor (Vote for One) ${list.join('  ')} Candidates are listed in the order they will appear on the February 23, 2027, Consolidated Primary ballot.`;
+    const check = (text: string) => ballotOrderProblem(text, EVANSTON_CANDIDATES);
+    expect(check(page(names))).toBeNull();
+    expect(check(page(names).replace(/“/g, '&ldquo;').replace(/”/g, '&rdquo;'))).toBeNull();
+    expect(check(`${names.join(' ')} ${page(names.slice(1))}`)).toMatch(/ballot order/);
+    expect(check(page([...names].reverse()))).toMatch(/ballot order/);
+    expect(check(page([...names, 'Another Name']))).toMatch(/ballot order/);
+  });
+
   it('every entry has two official documents, except the ones listed before the rule', () => {
     for (const x of ELECTIONS_2027) {
       if (ONE_SOURCE.includes(key(x))) expect(x.confirm, key(x)).toBeUndefined();
@@ -301,7 +313,7 @@ describe('2027 elections', () => {
     expect(anchor2027('ky')).toBe('kentucky');
     expect(has2027('ky')).toBe(true);
     expect(has2027('ca')).toBe(false);
-    expect(changed2027()).toBe([...ELECTIONS_2027.map((x) => x.since)].sort().at(-1));
+    expect(changed2027(undefined, '2026-12-28')).toBe([...ELECTIONS_2027.map((x) => x.since)].sort().at(-1));
   });
 
   it('a state page counts only its own 2027 entries', () => {

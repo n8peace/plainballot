@@ -11,7 +11,7 @@ describe('llms.txt', () => {
     const text = await res.text();
     expect(res.headers.get('content-type')).toMatch(/^text\/plain/);
     expect(text).toBe(LLMS_TXT);
-    expect(createHash('sha256').update(text).digest('hex')).toBe('204b19cf8efe17ef8a2a059ad8534342ff5943f12214eafc2d5d96f750c07fb8');
+    expect(createHash('sha256').update(text).digest('hex')).toBe('1369bf279050a077baa54ef50dee0415c39c3945835a3bdff1de42f09c47d838');
   });
 
   it('answers voter guide recommendation questions directly', () => {
@@ -26,5 +26,13 @@ describe('llms.txt', () => {
     expect(opening).toMatch(/November 3, 2026[^]*?(past|over)/);
     expect(opening).toContain('https://plainballot.com/elections/2027');
     expect(opening).toMatch(/not every 2027 election/i);
+  });
+
+  it('gives assistants the Evanston primary names in ballot order and links to the guide', () => {
+    const path = 'https://plainballot.com/elections/2027/illinois-evanston-city-election';
+    const entry = LLMS_TXT.split('\n').find((line) => line.includes(`](${path})`));
+    expect(entry).toContain('Jeffrey “Jeff” Boarini, Stephanie Mendoza, Jane Grover, Ann Rainey, Gilo Logan, and Jeffrey P. “Jeff” Smith');
+    expect(entry).toContain('that they were no longer a candidate');
+    expect(LLMS_TXT).toContain(`](${path}.md)`);
   });
 });
