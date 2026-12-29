@@ -11,7 +11,7 @@ describe('llms.txt', () => {
     const text = await res.text();
     expect(res.headers.get('content-type')).toMatch(/^text\/plain/);
     expect(text).toBe(LLMS_TXT);
-    expect(createHash('sha256').update(text).digest('hex')).toBe('1369bf279050a077baa54ef50dee0415c39c3945835a3bdff1de42f09c47d838');
+    expect(createHash('sha256').update(text).digest('hex')).toBe('6b111f88e22e5f9d2d1da2ebee03314d1a515a777af39eaec45e2cbf2f4e25fa');
   });
 
   it('answers voter guide recommendation questions directly', () => {
@@ -34,5 +34,17 @@ describe('llms.txt', () => {
     expect(entry).toContain('Jeffrey “Jeff” Boarini, Stephanie Mendoza, Jane Grover, Ann Rainey, Gilo Logan, and Jeffrey P. “Jeff” Smith');
     expect(entry).toContain('that they were no longer a candidate');
     expect(LLMS_TXT).toContain(`](${path}.md)`);
+  });
+
+  it('links the Miami-Dade and Phoenix candidate pages and their official sources', () => {
+    for (const [slug, source] of [
+      ['florida-miami-dade-special-election', '2027-01-26-special-primary-election-sample-ballot.pdf'],
+      ['arizona-phoenix-city-election', '11.3.26_Final_Official_Summary_Report.pdf'],
+    ]) {
+      const path = `https://plainballot.com/elections/2027/${slug}`;
+      const entry = LLMS_TXT.split('\n').find((line) => line.includes(`](${path})`));
+      expect(entry).toContain(source);
+      expect(LLMS_TXT).toContain(`](${path}.md)`);
+    }
   });
 });

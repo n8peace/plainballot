@@ -35,11 +35,35 @@ export function ballotOrderProblem(text: string, list: Pick<CityCandidateList, '
   return shown === expected ? null : 'the names in the official ballot order do not match';
 }
 
+export function pdfCandidateProblem(text: string, list: CityCandidateList): string | null {
+  for (const contest of list.contests ?? []) {
+    const start = text.toLowerCase().indexOf(contest.sourceStart.toLowerCase());
+    const end = text.toLowerCase().indexOf(contest.sourceEnd.toLowerCase(), start + contest.sourceStart.length);
+    if (start < 0 || end < 0) return `${contest.label}: the official results section was not found`;
+    const section = text.slice(start, end);
+    const phoenix = list.slug.startsWith('arizona-');
+    const rows = phoenix
+      ? [...section.matchAll(/^\s*([A-Z][A-Z, .-]+?)\s+NON\s+([\d,]+)\s+/gm)].map((m) => ({ name: m[1].trim(), votes: Number(m[2].replaceAll(',', '')) }))
+      : [...section.matchAll(/^\s*(.+?)\s{2,}(2\d)\s*$/gm)].map((m) => ({ name: m[1].trim(), votes: 0 }));
+    if (normalize(rows.map((r) => r.name).join('|')) !== normalize(contest.sourceNames.join('|')))
+      return `${contest.label}: the names in the official document changed name or order`;
+    if (phoenix) {
+      const top = [...rows].sort((a, b) => b.votes - a.votes).slice(0, 2)
+        .map(({ name }) => name.split(', ').reverse().map((part) => part.toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase())).join(' '))
+        .sort((a, b) => a.split(' ').at(-1)!.localeCompare(b.split(' ').at(-1)!));
+      if (normalize(top.join('|')) !== normalize(contest.candidates.join('|')))
+        return `${contest.label}: the top two no longer match the runoff list`;
+    }
+  }
+  return null;
+}
+
 async function checkCandidateList(list: CityCandidateList, gate: Gate): Promise<string | null> {
   const closed = await gate(list.sourceUrl);
   if (closed) return closed;
   try {
-    return ballotOrderProblem(await pageText(list.sourceUrl), list);
+    const text = await pageText(list.sourceUrl);
+    return list.contests ? pdfCandidateProblem(text, list) : ballotOrderProblem(text, list);
   } catch (err) {
     return `could not read the source (${(err as Error).message})`;
   }

@@ -57,14 +57,43 @@ describe('2027 election pages', () => {
     expect(await html('illinois-chicago-city-election')).not.toContain('jeffbformayor.com');
   });
 
+  it('shows both official candidate lists before election details and uses past tense afterward', async () => {
+    on('2026-12-28');
+    for (const [slug, groups, source] of [
+      ['florida-miami-dade-special-election', [['David Borrero', 'Alex Rizo'], ['Roberto J. Alonso', 'Digna Cabral', 'Marco Insua', 'Ian Vallecillo'], ['Abdel Jimenez', 'Mery Lopez-Palma', 'Melissa &quot;La Candela&quot; Saldaña Ocasio', 'Jesus Tundidor']], '2027-01-26-special-primary-election-sample-ballot.pdf'],
+      ['arizona-phoenix-city-election', [['Matt Evans', 'Julie Read'], ['Ashley Harder', 'Ed Hermes']], '11.3.26_Final_Official_Summary_Report.pdf'],
+    ] as const) {
+      const out = await html(slug);
+      const opening = out.split('pp-state-section')[0];
+      expect(opening).toContain(source);
+      expect((opening.match(/<h1\b/g) ?? [])).toHaveLength(1);
+      expect((await generateMetadata(params(slug))).title!.toString().length).toBeLessThanOrEqual(60);
+      for (const group of groups) {
+        let last = -1;
+        for (const name of group) {
+          const found = opening.indexOf(name);
+          expect(found, name).toBeGreaterThan(last);
+          last = found;
+        }
+      }
+      expect(opening).toContain('We list every name in the official document and don’t endorse anyone.');
+      expect(opening).not.toMatch(/rel="nofollow noopener"/);
+    }
+    on('2027-03-10');
+    expect(await html('arizona-phoenix-city-election')).toContain('Who was in the Phoenix City Council runoff?');
+    expect(await html('illinois-evanston-city-election')).toContain('Who was on the ballot for mayor of Evanston in 2027?');
+    expect(await html('florida-special-election')).toContain('href="/elections/2027/florida-miami-dade-special-election"');
+  });
+
   it('reaches every entry, from its page, both lists, and the sitemap', async () => {
     on('2026-12-23');
-    expect(pages.flatMap((p) => p.elections)).toHaveLength(ELECTIONS_2027.length);
+    expect(new Set(pages.flatMap((p) => p.elections)).size).toBe(ELECTIONS_2027.length);
+    expect(electionPage('florida-miami-dade-special-election')!.elections.map((e) => e.date)).toEqual(['2027-01-26']);
     for (const e of ELECTIONS_2027) expect(electionPage(pageSlug(e))!.elections).toContain(e);
     expect(generateStaticParams().map((x) => x.slug)).toEqual(pages.map((p) => p.slug));
     for (const list of [Elections2027, NextBallot]) {
       const out = renderToStaticMarkup(createElement(list));
-      for (const p of pages) expect(out, p.slug).toContain(`href="${p.path}"`);
+      for (const p of pages.filter((p) => p.slug !== 'florida-miami-dade-special-election')) expect(out, p.slug).toContain(`href="${p.path}"`);
     }
     const urls = (await sitemap()).map((x) => x.url);
     for (const p of pages) expect(urls.filter((u) => u === p.url), p.slug).toHaveLength(1);
@@ -92,7 +121,7 @@ describe('2027 election pages', () => {
 
   it('keeps these addresses, whatever the dates', () => {
     expect(pages.map((p) => p.slug).sort()).toEqual([
-      'arizona-phoenix-city-election', 'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-special-election', 'georgia-local-election-day', 'idaho-local-election-day',
+      'arizona-phoenix-city-election', 'colorado-denver-city-election', 'district-of-columbia-special-election', 'florida-miami-dade-special-election', 'florida-special-election', 'georgia-local-election-day', 'idaho-local-election-day',
       'illinois-chicago-city-election', 'illinois-evanston-city-election', 'indiana-local-election-day', 'kentucky', 'louisiana', 'louisiana-special-election',
       'michigan-local-election-day', 'mississippi', 'missouri-local-election-day', 'new-hampshire-local-election-day', 'new-jersey',
       'new-york-local-election-day', 'north-carolina-charlotte-city-election', 'north-carolina-durham-city-election', 'north-carolina-local-election-day',

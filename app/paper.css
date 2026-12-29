@@ -374,3 +374,7 @@
 .pp-city-ballot p:not(.pp-meta) { margin: 0; }
 .pp-city-ballot ol { margin: 4px 0 12px; padding-left: 28px; }
 .pp-city-ballot li a { display: inline-flex; align-items: center; min-height: 44px; }
+.pp-contest-ballot .pp-contest { margin: 8px 0; }
+.pp-contest-ballot .pp-contest h2 { font-size: 1rem; margin: 0; }
+.pp-contest-ballot .pp-contest ol { margin: 2px 0; }
+.pp-contest-ballot .pp-contest li { line-height: 1.3; }
