@@ -100,7 +100,7 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
             <p className="pp-meta"><LinkedText parts={list.sourceNote} /></p>
             {list.details?.map((line) => <p key={line} className="pp-meta">{line}</p>)}
             <p className="pp-meta">Updated <time dateTime={list.checked}>{longDate(list.checked)}</time></p>
-            <p className="pp-meta">We list every name in the official document and don&apos;t endorse anyone.</p>
+            <p className="pp-meta">{list.promise ?? "We list every name in the official document and don't endorse anyone."}</p>
           </section>
         ) : list ? (
           <section className="pp-city-ballot" aria-labelledby="city-ballot-heading">

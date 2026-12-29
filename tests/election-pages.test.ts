@@ -76,7 +76,7 @@ describe('2027 election pages', () => {
           last = found;
         }
       }
-      expect(opening).toContain('We list every name in the official document and don’t endorse anyone.');
+      expect(opening).toContain(slug.startsWith('arizona') ? 'We list both finalists in each district and don’t endorse anyone.' : 'We list every name in the official document and don’t endorse anyone.');
       expect(opening).not.toMatch(/rel="nofollow noopener"/);
     }
     on('2027-03-10');
