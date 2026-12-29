@@ -5,6 +5,8 @@ import ElectionPage, { generateMetadata, generateStaticParams } from '../app/ele
 import Elections2027 from '../app/elections/2027/page';
 import NextBallot from '../app/next-ballot/page';
 import sitemap from '../app/sitemap';
+import { longDate } from '../lib/ballot/state-races';
+import { EVANSTON_CANDIDATES } from '../lib/city-candidates';
 import { electionPage, electionPages, pageChanged, pageDescription, pagePath, pageSlug, pageTitle } from '../lib/election-pages';
 import { countdown } from '../lib/countdown';
 import { ELECTIONS_2027, electionTitle } from '../lib/elections-2027';
@@ -27,8 +29,8 @@ describe('2027 election pages', () => {
   const pages = electionPages();
 
   it('answers the Evanston mayor search before the election details', async () => {
-    on('2026-12-28');
-    const slug = 'illinois-evanston-city-election';
+    const { slug, checked } = EVANSTON_CANDIDATES;
+    on(checked);
     const out = await html(slug);
     const opening = out.match(/<main[^>]*>(.*?)<\/ol>/)?.[1] ?? '';
     const names = [...opening.matchAll(/<a href="([^"]+)" rel="nofollow noopener">([^<]+)<\/a>/g)]
@@ -43,7 +45,7 @@ describe('2027 election pages', () => {
     ]);
     expect(opening).toContain('Who is running for mayor of Evanston in 2027?');
     expect(opening.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length).toBeLessThanOrEqual(40);
-    expect(out).toContain('Updated <time dateTime="2026-12-28">December 28, 2026</time>');
+    expect(out).toContain(`Updated <time dateTime="${checked}">${longDate(checked)}</time>`);
     expect(out).toContain('Stephanie Mendoza, is one of the candidates.');
     expect(out).toContain('https://patch.com/illinois/evanston/evanston-mayoral-candidate-jeff-smith-withdraws-2027-election');
     expect(out).toContain('a name stays on the ballot after December 17, 2026');

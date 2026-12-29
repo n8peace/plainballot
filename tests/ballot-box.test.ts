@@ -19,12 +19,14 @@ vi.mock('@/lib/page-dates', async (original) => ({ ...(await original<typeof imp
 afterEach(() => vi.useRealTimers());
 
 const response = (slug: string) => GET(new Request(`https://plainballot.com/embed/${slug}`), { params: Promise.resolve({ slug }) } as never);
+const daysFrom = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+const on = (day: string) => vi.useFakeTimers({ now: new Date(`${day}T17:00:00Z`), toFake: ['Date'] });
 
 describe('ballot box freshness', () => {
   it('accepts the 14-day and near-election 7-day boundaries, but never future or past dates', () => {
-    const list = { checked: '2026-12-28', electionDate: '2027-02-23' };
-    expect(ballotBoxIsCurrent(list, '2027-01-11')).toBe(true);
-    expect(ballotBoxIsCurrent(list, '2027-01-12')).toBe(false);
+    const list = { checked: '2027-01-01', electionDate: '2027-02-23' };
+    expect(ballotBoxIsCurrent(list, daysFrom(list.checked, 14))).toBe(true);
+    expect(ballotBoxIsCurrent(list, daysFrom(list.checked, 15))).toBe(false);
     expect(ballotBoxIsCurrent({ checked: '2027-02-02', electionDate: list.electionDate }, '2027-02-09')).toBe(true);
     expect(ballotBoxIsCurrent({ checked: '2027-02-02', electionDate: list.electionDate }, '2027-02-10')).toBe(false);
     expect(ballotBoxIsCurrent({ checked: '2027-01-26', electionDate: list.electionDate }, '2027-02-02')).toBe(true);
@@ -38,18 +40,20 @@ describe('ballot box freshness', () => {
   });
 
   it('hides all names when a contest is missing', () => {
-    expect(ballotBoxHasNames({ ...CITY_CANDIDATE_LISTS[1], contests: [{ ...CITY_CANDIDATE_LISTS[1].contests![0], candidates: [] }] }, '2026-12-29')).toBe(false);
+    const list = CITY_CANDIDATE_LISTS[1];
+    expect(ballotBoxHasNames(list, list.checked)).toBe(true);
+    expect(ballotBoxHasNames({ ...list, contests: [{ ...list.contests![0], candidates: [] }] }, list.checked)).toBe(false);
   });
 });
 
 describe('ballot box output', () => {
   it('uses every existing list in order, with its source, date, notes, and full-page link', () => {
     for (const list of CITY_CANDIDATE_LISTS) {
-      const html = ballotBoxHtml(list.slug, '2026-12-29')!;
+      const html = ballotBoxHtml(list.slug, list.checked)!;
       const page = electionPage(list.slug)!;
       expect(html).toContain(page.heading);
       expect(html).toContain(list.sourceUrl.replaceAll('&', '&amp;'));
-      expect(html).toContain('Checked <time datetime="2026-12-28"');
+      expect(html).toContain(`Checked <time datetime="${list.checked}"`);
       expect(html).toContain(`${page.path}?ct=pb-box`);
       expect(html).toContain('rel="canonical"');
       expect(html).toContain('noindex');
@@ -72,8 +76,8 @@ describe('ballot box output', () => {
   });
 
   it('shows only the safe fallback after expiry, including an election office link', async () => {
-    vi.useFakeTimers({ now: new Date('2027-01-12T17:00:00Z'), toFake: ['Date'] });
     for (const list of CITY_CANDIDATE_LISTS) {
+      on(daysFrom(list.checked, 15));
       const res = await response(list.slug);
       expect(res.headers.get('cache-control')).toBe('public, max-age=0, s-maxage=300');
       expect(res.headers.get('vary')).toBe('Referer');
@@ -92,6 +96,7 @@ describe('ballot box output', () => {
 
   it('fails closed on invalid source data', async () => {
     const list = CITY_CANDIDATE_LISTS[0];
+    on(list.checked);
     const original = list.electionDate;
     try {
       list.electionDate = 'invalid';
@@ -104,6 +109,7 @@ describe('ballot box output', () => {
 
   it('uses the same safe office fallback when rendering throws', async () => {
     for (const list of CITY_CANDIDATE_LISTS) {
+      on(list.checked);
       const original = list.sourceNote;
       try {
         list.sourceNote = null as never;
@@ -121,20 +127,23 @@ describe('ballot box output', () => {
   it('shows names only through the last fresh day and election day', async () => {
     for (const list of CITY_CANDIDATE_LISTS) {
       const firstName = list.contests?.[0].candidates[0] ?? list.candidates[0].name;
-      const lastFresh = list.slug === 'florida-miami-dade-special-election' ? '2027-01-04' : '2027-01-11';
-      const firstStale = list.slug === 'florida-miami-dade-special-election' ? '2027-01-05' : '2027-01-12';
+      const electionDate = list.electionDate!;
+      // The 14-day window ends once the election is within 21 days.
+      const lastFarDay = [daysFrom(list.checked, 14), daysFrom(electionDate, -22)].sort()[0];
+      const lastNearDay = [daysFrom(list.checked, 7), electionDate].sort()[0];
+      const lastFresh = [lastFarDay, lastNearDay].sort()[1];
+      const firstStale = daysFrom(lastFresh, 1);
       for (const [day, hasNames] of [[lastFresh, true], [firstStale, false]] as const) {
-        vi.useFakeTimers({ now: new Date(`${day}T17:00:00Z`), toFake: ['Date'] });
+        on(day);
         const res = await response(list.slug);
         expect(res.headers.get('cache-control')).toBe(`public, max-age=0, s-maxage=${hasNames ? 3600 : 300}`);
         expect(await res.text()).toContain(hasNames ? firstName : ballotBoxOffice(list.slug)!.name);
       }
       const original = list.checked;
       try {
-        list.checked = list.electionDate!;
-        const dayAfterElection = new Date(Date.parse(`${list.electionDate}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-        for (const [day, hasNames] of [[list.electionDate!, true], [dayAfterElection, false]] as const) {
-          vi.useFakeTimers({ now: new Date(`${day}T17:00:00Z`), toFake: ['Date'] });
+        list.checked = electionDate;
+        for (const [day, hasNames] of [[electionDate, true], [daysFrom(electionDate, 1), false]] as const) {
+          on(day);
           const res = await response(list.slug);
           expect(res.headers.get('cache-control')).toBe(`public, max-age=0, s-maxage=${hasNames ? 3600 : 300}`);
           expect(await res.text()).toContain(hasNames ? firstName : ballotBoxOffice(list.slug)!.name);
