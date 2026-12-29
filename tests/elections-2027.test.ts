@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { ELECTIONS_2027, ONE_SOURCE, anchor2027, changed2027, count2027, electionTitle, faq2027, has2027, states2027, wideStates, type Confirmation, type Election2027 } from '../lib/elections-2027';
 import { dateForms, dayForms } from '../scripts/check-next-elections';
 import { stale } from '../lib/election-sources';
-import { ballotOrderProblem, verdict } from '../scripts/check-2027';
+import { ballotOrderProblem, pdfCandidateProblem, verdict } from '../scripts/check-2027';
 import { statePageChanged } from '../lib/ballot/state-races';
 import { STATES } from '../lib/states';
-import { EVANSTON_CANDIDATES } from '../lib/city-candidates';
+import { EVANSTON_CANDIDATES, MIAMI_CANDIDATES, PHOENIX_CANDIDATES } from '../lib/city-candidates';
 
 const e = (state: string, date: string): Election2027 => ({
   state, date, name: 'General Election', sourceUrl: 'https://example.gov', snippet: date, offices: [], checked: '2026-11-17', since: '2026-11-17',
@@ -34,6 +34,17 @@ describe('2027 elections', () => {
     expect(check(`${names.join(' ')} ${page(names.slice(1))}`)).toMatch(/ballot order/);
     expect(check(page([...names].reverse()))).toMatch(/ballot order/);
     expect(check(page([...names, 'Another Name']))).toMatch(/ballot order/);
+  });
+
+  it('fails when either PDF changes a candidate name or order', () => {
+    const miami = MIAMI_CANDIDATES.contests!.map((c, i) => `${c.sourceStart}\n${c.sourceNames.map((name, j) => `${name}  ${20 + i * 2 + j}`).join('\n')}\n`).join('') + 'Early Voting and';
+    expect(pdfCandidateProblem(miami, MIAMI_CANDIDATES)).toBeNull();
+    expect(pdfCandidateProblem(miami.replace('David Borrero', 'David Borreo'), MIAMI_CANDIDATES)).toMatch(/changed name or order/);
+    expect(pdfCandidateProblem(miami.replace('David Borrero  20\nAlex Rizo  21', 'Alex Rizo  20\nDavid Borrero  21'), MIAMI_CANDIDATES)).toMatch(/changed name or order/);
+    const phoenix = `Phoenix Dist 2-Councilmember\nEVANS, MATT NON 19,348 34%\nMAZZA, DANNY NON 17,988 32%\nREAD, JULIE NON 18,490 33%\nPhoenix Dist 4-Councilmember\nHARDER, ASHLEY NON 4,620 12%\nHERMES, ED NON 15,190 40%\nHERNANDEZ, CASSANDRA NON 4,066 10%\nJIMENEZ, PATRICIA NON 4,208 11%\nLAUER, ZACHARY NON 2,076 5%\nMAZZOCCO, MICHAEL NON 2,330 6%\nOLIVIERI, ROBB NON 1,918 5%\nSCHMITZ, MEGAN NON 2,881 7%\nPhoenix Dist 6-Councilmember`;
+    expect(pdfCandidateProblem(phoenix, PHOENIX_CANDIDATES)).toBeNull();
+    expect(pdfCandidateProblem(phoenix.replace('EVANS, MATT', 'EVANS, MARK'), PHOENIX_CANDIDATES)).toMatch(/changed name or order/);
+    expect(pdfCandidateProblem(phoenix.replace('MAZZA, DANNY NON 17,988', 'MAZZA, DANNY NON 20,000'), PHOENIX_CANDIDATES)).toMatch(/top two/);
   });
 
   it('every entry has two official documents, except the ones listed before the rule', () => {

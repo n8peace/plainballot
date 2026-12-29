@@ -11,7 +11,7 @@ import { anchor2027, has2027 } from '@/lib/elections-2027';
 import { DeadlineLines } from '@/components/DeadlineLines';
 import { openDeadlines } from '@/lib/deadlines';
 import { utcHour } from '@/lib/state-time';
-import { EVANSTON_ELECTION_PATH } from '@/lib/city-candidates';
+import { EVANSTON_ELECTION_PATH, MIAMI_ELECTION_PATH } from '@/lib/city-candidates';
 import '../../paper.css';
 
 export const revalidate = 86400;
@@ -96,6 +96,9 @@ export default async function StateRaces({ params }: PageProps<'/races/[state]'>
           )}
           {page.code === 'il' && (
             <p className="pp-meta"><Link className="pp-link" href={EVANSTON_ELECTION_PATH}>Evanston mayor candidates 2027</Link></p>
+          )}
+          {page.code === 'fl' && (
+            <p className="pp-meta"><Link className="pp-link" href={MIAMI_ELECTION_PATH}>Florida Senate 39, House 111, and House 112 candidates 2027</Link></p>
           )}
         </section>
         <p className="pp-race-return"><Link href="/">See every race on your ballot</Link></p>
