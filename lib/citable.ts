@@ -27,7 +27,7 @@ export const CITABLE_PAGES: CitablePage[] = [
     sources: ['app/compare'],
     title: 'How Plain Ballot differs from other voter guides',
     description: 'Three good voter guides, what each one does well in its own words, and the few things Plain Ballot does differently.',
-    updated: '2026-11-17',
+    updated: '2026-12-29',
   },
   {
     path: '/releases',
