@@ -19,6 +19,7 @@ import { partyNote } from '@/lib/next-vote';
 import { electionDay, electionIsOver, scope, sourceHost, todayEastern } from '@/lib/next-election';
 import { lastChanged, newest } from '@/lib/page-dates';
 import { pageMetadata } from '@/lib/seo';
+import { CHECKED as REPLACEMENT_LEVY_CHECKED, PATH as REPLACEMENT_LEVY_PATH } from '@/lib/replacement-levy';
 import { SITE_URL } from '@/lib/share';
 import { STATES } from '@/lib/states';
 import { GUIDES } from '@/lib/voter-help';
@@ -45,7 +46,7 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
   if (!p) notFound();
   const state = STATES[p.code];
   const list = cityCandidates(p.slug);
-  const updated = newest(lastChanged(['app/elections/2027/[slug]/page.tsx']), pageChanged(p))!;
+  const updated = newest(lastChanged(['app/elections/2027/[slug]/page.tsx']), pageChanged(p), p.slug === 'washington-local-election-day' ? REPLACEMENT_LEVY_CHECKED : undefined)!;
   // Where: each distinct area, and the whole state or district for an election with none.
   const wide = p.elections.some((e) => !e.area && !e.localContestOnly);
   const localDay = p.elections.some((e) => e.localContestOnly);
@@ -178,6 +179,7 @@ export default async function ElectionPage({ params }: PageProps<'/elections/202
           </ul>
         </section>
         <div className="pp-race-return">
+          {p.slug === 'washington-local-election-day' && <p className="pp-meta"><Link href={REPLACEMENT_LEVY_PATH}>What is a replacement levy in Washington?</Link></p>}
           {list && <p className="pp-meta"><Link href="/put-a-ballot-on-your-site">Run a local site? Put this candidate list on it</Link></p>}
           <p className="pp-next-step"><Link className="pp-btn" href={`/elections/2027#${anchor2027(p.code)}`}>See other 2027 elections</Link></p>
           {sisters.map((o) => (
