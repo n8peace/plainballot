@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/seo';
 import { articleJsonLd, citablePage } from '@/lib/citable';
-import { COMPARE_FAQ } from '@/lib/compare';
+import { COMPARE_FAQ, NONPARTISAN_FAQ } from '@/lib/compare';
 import { DATA_REPO_URL } from '@/lib/share';
 
 const page = citablePage('/compare');
@@ -12,7 +12,7 @@ export const metadata: Metadata = pageMetadata({ title: page.title, description:
 const faqLd = {
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
-  mainEntity: [{ '@type': 'Question', name: COMPARE_FAQ.q, acceptedAnswer: { '@type': 'Answer', text: COMPARE_FAQ.a } }],
+  mainEntity: [COMPARE_FAQ, NONPARTISAN_FAQ].map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
 };
 
 // Each guide is described only by what its own site says, linked, with no ranking and no criticism.
@@ -25,6 +25,8 @@ export default function Compare() {
       <h1 className="wordmark" style={{ fontSize: 'clamp(32px, 10vw, 44px)', textAlign: 'left', textWrap: 'balance' }}>{COMPARE_FAQ.q}</h1>
       <hr className="double" />
       <p>Use them too. Each of these guides does something well, and a voter is better off with more than one.</p>
+      <h2>{NONPARTISAN_FAQ.q}</h2>
+      <p>{NONPARTISAN_FAQ.a}</p>
       <ul>
         <li><b><a href="https://ballotpedia.org">Ballotpedia</a></b> is a nonprofit whose staff writers and researchers cover politics at all levels of government (<a href="https://news.ballotpedia.org/about">its about page</a>).</li>
         <li><b><a href="https://www.vote411.org">VOTE411</a></b> is run by the League of Women Voters Education Fund. It offers ballot lookup, candidate information and voter resources (<a href="https://www.vote411.org/about">its about page</a>).</li>
