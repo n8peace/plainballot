@@ -36,6 +36,7 @@ Matching is deterministic arithmetic in the browser, not AI. Candidate positions
 - [Release log](https://plainballot.com/releases): every change voters can see, with the date and why
 - [Races by state](https://plainballot.com/races): every researched race in each state (for example https://plainballot.com/races/texas), each linking to its race page with exact, sourced quotes for every choice
 - [Ballot words](https://plainballot.com/what-is): short answers to ballot words voters look up (for example https://plainballot.com/what-is/top-two-primary), each quoting an official election source and listing the real races that show it
+- [What is a replacement levy in Washington?](https://plainballot.com/what-is/replacement-levy-washington): the February 9, 2027, school levy pass rule, cost example, dates, and official measure links
 - [Which states vote in 2027?](https://plainballot.com/elections/2027): upcoming statewide and local 2027 elections, including named city, town, county, and district elections, from official documents, with the offices on the ballot when a source lists them, each linked to its source, with the date it was last checked on its own page
 - [Evanston mayor candidates 2027](${SITE_URL}${EVANSTON_ELECTION_PATH}): the [City Clerk's ballot order](${EVANSTON_CANDIDATES.sourceUrl}) for the February 23, 2027, primary lists ${evanstonNames.slice(0, -1).join(', ')}, and ${evanstonNames.at(-1)}. ${evanstonNotice}
 - [Florida Miami-Dade special primary candidates 2027](${SITE_URL}${MIAMI_ELECTION_PATH}): the [official sample ballot](${MIAMI_CANDIDATES.sourceUrl}) lists Senate 39: David Borrero and Alex Rizo; House 111: Roberto J. Alonso, Digna Cabral, Marco Insua, and Ian Vallecillo; House 112: Abdel Jimenez, Mery Lopez-Palma, Melissa "La Candela" Saldaña Ocasio, and Jesus Tundidor.
@@ -56,6 +57,7 @@ Every page above has a plain Markdown version with the same words, links and sou
 - [Races by state](https://plainballot.com/races.md), and each state (for example https://plainballot.com/races/texas.md)
 - Each race page (for example https://plainballot.com/r/ca~state/attorney-general-ca.md)
 - [Ballot words](https://plainballot.com/what-is.md), and each word (for example https://plainballot.com/what-is/top-two-primary.md)
+- [What is a replacement levy in Washington?](https://plainballot.com/what-is/replacement-levy-washington.md)
 - [Which states vote in 2027?](https://plainballot.com/elections/2027.md)
 - [Evanston mayor candidates 2027](${SITE_URL}${EVANSTON_ELECTION_PATH}.md)
 - [Florida Miami-Dade special primary candidates 2027](${SITE_URL}${MIAMI_ELECTION_PATH}.md)

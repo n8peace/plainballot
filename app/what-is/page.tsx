@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { allContests } from '@/lib/ballot/data';
 import { SITE_URL } from '@/lib/share';
+import { CHECKED as REPLACEMENT_LEVY_CHECKED, PATH as REPLACEMENT_LEVY_PATH } from '@/lib/replacement-levy';
+import { newest } from '@/lib/page-dates';
 import { TERMS, termExamples, termsHubChanged } from '@/lib/terms';
 import '../paper.css';
 
@@ -28,7 +30,7 @@ export default async function BallotWords() {
     description,
     url: `${SITE_URL}/what-is`,
     inLanguage: 'en-US',
-    dateModified: termsHubChanged(terms, contests),
+    dateModified: newest(termsHubChanged(terms, contests), REPLACEMENT_LEVY_CHECKED),
     isPartOf: { '@type': 'WebSite', name: 'Plain Ballot', url: SITE_URL },
     hasPart: terms.map((t) => ({ '@type': 'WebPage', name: t.q, url: `${SITE_URL}/what-is/${t.slug}` })),
   };
@@ -46,6 +48,7 @@ export default async function BallotWords() {
           <p className="pp-deck sm">{description}</p>
         </div>
         <ul className="pp-state-list pp-state-index">
+          <li><Link href={REPLACEMENT_LEVY_PATH}>What is a replacement levy in Washington?</Link><span className="pp-state-choices">Washington</span></li>
           {terms.map((t) => (
             <li key={t.slug}>
               <Link href={`/what-is/${t.slug}`}>{t.q}</Link>
