@@ -19,7 +19,7 @@ import { BallotHero } from './BallotHero';
 import { FooterLinks, StudioLines } from './StudioFooter';
 import { issueById, ISSUES, type Importance, type IssueId, type Position } from '@/lib/issues';
 import { rank, rechecking } from '@/lib/match';
-import { sampleSource } from '@/lib/ballot/sample';
+import { SAMPLE_EXAMPLE_PREFS, sampleSource } from '@/lib/ballot/sample';
 import { countPull } from '@/lib/pulled';
 import { FAQ } from '@/lib/faq';
 import { CURSOR_INSTALL_URL, SETUP_PROMPT } from '@/lib/setup';
@@ -50,6 +50,7 @@ export function Paper({ sample, deadlines, builtAt }: { sample: Ballot; deadline
   const [error, setError] = useState<string | null>(null);
   const [canRetry, setCanRetry] = useState(false);
   const [prefs, setPrefs] = useState<Prefs>({ sel: [], pos: {}, imp: {} });
+  const [exampleApplied, setExampleApplied] = useState(false);
   const [personalizing, setPersonalizing] = useState(false);
   const [showParty, setShowParty] = useState(false);
 
@@ -91,6 +92,10 @@ export function Paper({ sample, deadlines, builtAt }: { sample: Ballot; deadline
         throw new Error(data.error ?? 'Something went wrong. Please try again.');
       }
       setBallot(data);
+      if (exampleApplied) {
+        setPrefs({ sel: [], pos: {}, imp: {} });
+        setExampleApplied(false);
+      }
       countPull(data);
       window.scrollTo({ top: 0 });
     } catch (err) {
@@ -104,6 +109,8 @@ export function Paper({ sample, deadlines, builtAt }: { sample: Ballot; deadline
   // Opens the sample ballot, at one race when asked.
   const openSample = (race?: string) => {
     setBallot(sample);
+    setPrefs({ sel: [], pos: {}, imp: {} });
+    setExampleApplied(false);
     window.scrollTo({ top: 0 });
     if (race) requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`race-${race}`)?.scrollIntoView()));
   };
@@ -123,18 +130,21 @@ export function Paper({ sample, deadlines, builtAt }: { sample: Ballot; deadline
     </form>
   );
   const countFor = (id: IssueId) => (ballot?.contests ?? []).filter((c) => c.issues.includes(id)).length;
-  const toggle = (id: IssueId) => setPrefs((p) => (p.sel.includes(id) ? { ...p, sel: p.sel.filter((x) => x !== id) } : { ...p, sel: [...p.sel, id] }));
-  const setPos = (id: IssueId, v: Position) => setPrefs((p) => ({ ...p, pos: { ...p.pos, [id]: v } }));
-  const setImp = (id: IssueId, v: Importance) => setPrefs((p) => ({ ...p, imp: { ...p.imp, [id]: v } }));
-  const applyWords = (r: Interpretation) => setPrefs((p) => {
-    const next: Prefs = { sel: [...p.sel], pos: { ...p.pos }, imp: { ...p.imp } };
-    for (const d of r.dials) {
-      if (!next.sel.includes(d.issue)) next.sel.push(d.issue);
-      next.pos[d.issue] = d.position;
-      next.imp[d.issue] = d.importance;
-    }
-    return next;
-  });
+  const toggle = (id: IssueId) => { setExampleApplied(false); setPrefs((p) => (p.sel.includes(id) ? { ...p, sel: p.sel.filter((x) => x !== id) } : { ...p, sel: [...p.sel, id] })); };
+  const setPos = (id: IssueId, v: Position) => { setExampleApplied(false); setPrefs((p) => ({ ...p, pos: { ...p.pos, [id]: v } })); };
+  const setImp = (id: IssueId, v: Importance) => { setExampleApplied(false); setPrefs((p) => ({ ...p, imp: { ...p.imp, [id]: v } })); };
+  const applyWords = (r: Interpretation) => {
+    setExampleApplied(false);
+    setPrefs((p) => {
+      const next: Prefs = { sel: [...p.sel], pos: { ...p.pos }, imp: { ...p.imp } };
+      for (const d of r.dials) {
+        if (!next.sel.includes(d.issue)) next.sel.push(d.issue);
+        next.pos[d.issue] = d.position;
+        next.imp[d.issue] = d.importance;
+      }
+      return next;
+    });
+  };
 
   return (
     <div className="paper" id="top">
@@ -190,6 +200,8 @@ export function Paper({ sample, deadlines, builtAt }: { sample: Ballot; deadline
           showParty={showParty}
           onParty={setShowParty}
           onPersonalize={() => setPersonalizing(true)}
+          onExample={() => { setPrefs(SAMPLE_EXAMPLE_PREFS); setExampleApplied(true); }}
+          exampleApplied={exampleApplied}
           onChangeAddress={() => setBallot(null)}
         />
       )}
@@ -235,10 +247,10 @@ function AgentSetup() {
   );
 }
 
-function Edition({ deadlines, builtAt, ballot, prefs, showParty, onParty, onPersonalize, onChangeAddress }: {
+function Edition({ deadlines, builtAt, ballot, prefs, showParty, onParty, onPersonalize, onExample, exampleApplied, onChangeAddress }: {
   deadlines: Deadline[]; builtAt: string;
   ballot: Ballot; prefs: Prefs; showParty: boolean;
-  onParty: (v: boolean) => void; onPersonalize: () => void; onChangeAddress: () => void;
+  onParty: (v: boolean) => void; onPersonalize: () => void; onExample: () => void; exampleApplied: boolean; onChangeAddress: () => void;
 }) {
   const researched = ballot.contests.filter((c) => c.researched);
   const measures = researched.filter(isMeasure).length;
@@ -263,9 +275,11 @@ function Edition({ deadlines, builtAt, ballot, prefs, showParty, onParty, onPers
           <p className="pp-meta"><a href={stateResearchUrl(ballot.districts?.find((d) => d.key.endsWith('/state'))?.label)} target="_blank" rel="noopener noreferrer">Help research your area</a>: pick one race, about 20 minutes, no coding needed.</p>
         )}
         <div className="pp-tools">
-          <button id="pp-personalize" className="pp-btn" onClick={onPersonalize}>{personalized ? `Personalized · ${plural(set, 'issue', 'issues')}` : 'Personalize'}</button>
+          <button id="pp-personalize" className="pp-btn" onClick={onPersonalize}>{exampleApplied ? `Example fit · ${plural(set, 'issue', 'issues')}` : personalized ? `Personalized · ${plural(set, 'issue', 'issues')}` : 'Personalize'}</button>
+          {ballot.sample && !personalized && <button className="pp-sample" onClick={onExample}>See example fit</button>}
           <label className="pp-switch"><input type="checkbox" checked={showParty} onChange={(e) => onParty(e.target.checked)} /> Show party</label>
         </div>
+        {ballot.sample && exampleApplied && <p className="pp-fine">These are example priorities. Tap Personalize to set your own.</p>}
       </div>
       {ballot.contests.length > 5 && (
         <nav className="pp-index" aria-label="Races on this ballot">
