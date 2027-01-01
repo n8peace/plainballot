@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_BALLOT } from '../lib/ballot/sample';
+import { SAMPLE_BALLOT, SAMPLE_EXAMPLE_PREFS } from '../lib/ballot/sample';
 import { explain, picksFor, rank, retentionMatch, score } from '../lib/match';
 import type { Contest, Prefs } from '../lib/types';
 
@@ -13,6 +13,12 @@ const voter: Prefs = {
 };
 
 describe('score', () => {
+  it('shows a useful example fit on the sample ballot', () => {
+    const results = rank(contest('us-house-7'), SAMPLE_EXAMPLE_PREFS);
+    expect(results[0].choice.name).toBe('Ruth Kessler');
+    expect(results[0].score.match).toBe(94);
+    expect(results[0].score.match).toBeGreaterThan(results[1].score.match!);
+  });
   it('is 100 when every chosen position matches exactly', () => {
     const c = contest('prop-a');
     expect(score(c.choices[0], c, voter).match).toBe(100);

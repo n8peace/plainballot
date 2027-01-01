@@ -2,7 +2,14 @@
 // ballot lookup isn't configured. Every name, office and record here is made up.
 
 import type { IssueId, Position } from '../issues';
-import type { Ballot, Choice, Stance } from '../types';
+import type { Ballot, Choice, Prefs, Stance } from '../types';
+
+/** Fictional voter's priorities for the one-tap sample fit, never the visitor's own. */
+export const SAMPLE_EXAMPLE_PREFS: Prefs = {
+  sel: ['tax', 'housing', 'safety', 'energy', 'schools'],
+  pos: { tax: 1, housing: 2, safety: -1, energy: 0, schools: 1 },
+  imp: { tax: 'medium', housing: 'high', safety: 'medium', energy: 'low', schools: 'high' },
+};
 
 // [side, claim] or, for the rows the front page shows, [side, claim, quote, source].
 type Raw = Partial<Record<IssueId, [Position, string] | [Position, string, string, string]>>;

@@ -72,7 +72,7 @@
 .pp-next { margin-top: 0; }
 .pp-next-link { display: inline-flex; align-items: center; min-height: 44px; }
 .pp-kicker { font-family: var(--sans); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); margin: 0; }
-.pp-tools { display: flex; gap: 24px; align-items: center; margin-top: 24px; }
+.pp-tools { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin-top: 24px; }
 .pp-switch { font-family: var(--sans); font-size: 14px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
 
 .pp-story { padding: 48px 0; border-top: 1px solid var(--rule-strong); }
